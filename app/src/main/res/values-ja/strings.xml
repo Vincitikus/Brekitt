@@ -154,9 +154,11 @@
     <string name="emulators_installed">インストール済み %s</string>
     <string name="emulators_latest">最新 %s</string>
     <string name="emulators_no_release">リリースなし</string>
+    <string name="emulators_no_store">このデバイスのストアで開けませんでした。</string>
     <string name="emulators_not_a_project">プロジェクトのアドレスではありません。</string>
     <string name="emulators_not_installed">未インストール</string>
     <string name="emulators_pick_file">インストーラーを選択</string>
+    <string name="emulators_store">ストア</string>
     <string name="emulators_title">エミュレーター</string>
     <string name="emulators_up_to_date">最新</string>
     <string name="error_bios_checksum">BIOSファイル %1$s は破損しています。チェックサムがソースの値と一致しません。ファイルは削除されました。もう一度ダウンロードしてください。</string>

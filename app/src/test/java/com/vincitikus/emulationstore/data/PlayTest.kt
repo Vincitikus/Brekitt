@@ -35,6 +35,25 @@ class PlayTest {
         assertTrue(EmulatorCatalog.installed(context, "switch").isEmpty())
     }
 
+    @Test fun theListedEmulatorComesFirstAndOneKnownOnlyOnceInstalledIsFound() {
+        install("io.github.vincitikus.dufolium", "dev.eden.eden_emulator", "com.retroarch.aarch64", "org.mupen64plusae.v3.fzurita")
+        assertEquals(listOf("Dufolium", "Eden"), EmulatorCatalog.installed(context, "switch-2").map { it.emulator.name })
+        assertEquals(listOf("Eden"), EmulatorCatalog.installed(context, "switch").map { it.emulator.name })
+        assertEquals(listOf("M64Plus FZ", "RetroArch"), EmulatorCatalog.installed(context, "n64").map { it.emulator.name })
+        // HakuX is known by the package its installer turned out to hold.
+        assertTrue(EmulatorCatalog.installed(context, "xbox").isEmpty())
+        install("example.hakux")
+        EmulatorCatalog.learned = mapOf("hakux" to listOf("example.hakux"))
+        try {
+            assertEquals(listOf("example.hakux"), EmulatorCatalog.installed(context, "xbox").map { it.packageName })
+        } finally {
+            EmulatorCatalog.learned = emptyMap()
+        }
+        // Every console of the list has a RetroArch core or an emulator of its own.
+        val covered = EmulatorCatalog.all.flatMap { it.systems }.toSet()
+        assertTrue(listOf("ps4", "xbox", "xbox360", "saturn", "scummvm", "atari-st", "philips-cd-i", "fairchild-channel-f", "pc-9800-series", "x68000", "ps2", "wiiu").all { it in covered })
+    }
+
     @Test fun retroArchIsStartedWithTheGameAndItsConsolesCore() {
         install("com.retroarch.aarch64")
         val game = File(context.cacheDir, "Game (USA).sfc").apply { writeText("rom") }

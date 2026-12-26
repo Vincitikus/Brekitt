@@ -18,7 +18,14 @@ import java.io.IOException
  * as the one Eden uses. Both answer in the same form.
  */
 @Serializable
-data class ReleaseSource(val owner: String, val project: String, val site: String = GitHub) {
+data class ReleaseSource(
+    val owner: String, val project: String, val site: String = GitHub,
+    /**
+     * For a project that announces versions here but keeps its installer on its own site: the
+     * installer's address, with {version} where the version goes.
+     */
+    val template: String? = null,
+) {
     val address: String get() = if (site == GitHub) "https://api.github.com/repos/$owner/$project/releases?per_page=10"
     else "${site.trimEnd('/')}/api/v1/repos/$owner/$project/releases?limit=10"
 
@@ -106,11 +113,11 @@ open class ReleaseFeed(private val client: OkHttpClient) {
         val request = Request.Builder().url(source.address).header("Accept", "application/json").build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            parse(response.body.string(), betas)
+            parse(response.body.string(), betas, source.template)
         }
     }
 
-    fun parse(answer: String, betas: Boolean): Release? =
+    fun parse(answer: String, betas: Boolean, template: String? = null): Release? =
         (json.parseToJsonElement(answer) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
             .filter { it.flag("draft") != true && (betas || it.flag("prerelease") != true) }
             .firstNotNullOfOrNull { release ->
@@ -120,7 +127,9 @@ open class ReleaseFeed(private val client: OkHttpClient) {
                     ReleaseFile(name, file.text("browser_download_url") ?: return@mapNotNull null, file["size"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0)
                 }
                 val tag = release.text("tag_name") ?: return@firstNotNullOfOrNull null
-                if (files.isEmpty()) null else Release(tag, release.flag("prerelease") == true, files)
+                val elsewhere = template?.replace("{version}", tag.removePrefix("v"))?.let { listOf(ReleaseFile(it.substringAfterLast('/'), it, 0)) }
+                val all = files.ifEmpty { elsewhere.orEmpty() }
+                if (all.isEmpty()) null else Release(tag, release.flag("prerelease") == true, all)
             }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content

@@ -154,9 +154,11 @@
     <string name="emulators_installed">Installé : %s</string>
     <string name="emulators_latest">Dernière : %s</string>
     <string name="emulators_no_release">Aucune version trouvée</string>
+    <string name="emulators_no_store">Aucune boutique sur cet appareil n\'a pu l\'ouvrir.</string>
     <string name="emulators_not_a_project">Ce n\'est pas une adresse de projet.</string>
     <string name="emulators_not_installed">Non installé</string>
     <string name="emulators_pick_file">Choisir Un Installeur</string>
+    <string name="emulators_store">Boutique</string>
     <string name="emulators_title">Émulateurs</string>
     <string name="emulators_up_to_date">À Jour</string>
     <string name="error_bios_checksum">Le fichier BIOS %1$s est arrivé endommagé : sa somme de contrôle ne correspond pas à celle indiquée par la source. Il a été supprimé. Réessayez le téléchargement.</string>

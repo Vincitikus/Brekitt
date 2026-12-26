@@ -52,6 +52,24 @@ class UpdatesTest {
         assertNull(feed.parse("""{"message":"Not Found"}""", betas = true))
     }
 
+    @Test fun aProjectThatKeepsItsInstallerOnItsOwnSiteIsFollowedThere() {
+        val feed = ReleaseFeed(OkHttpClient())
+        val answer = """[{"tag_name":"v1.21.0","prerelease":false,"draft":false,"assets":[]}]"""
+        assertNull(feed.parse(answer, betas = false))
+        val release = feed.parse(answer, betas = false, template = "https://downloads.example.org/stable/{version}/android/App_aarch64.apk")!!
+        assertEquals("v1.21.0", release.tag)
+        assertEquals("https://downloads.example.org/stable/1.21.0/android/App_aarch64.apk", release.installer()!!.url)
+        assertEquals("App_aarch64.apk", release.installer()!!.name)
+    }
+
+    @Test fun everyEmulatorTheAppStartsGamesInCanBeInstalledFromThePage() {
+        val offered = com.vincitikus.emulationstore.data.updates.AppInstaller.Known
+        val ids = offered.map { it.id }.toSet()
+        // NetherSX2 is the one exception: it is not published anywhere the app could fetch it from.
+        assertEquals(setOf("nethersx2"), com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.all.map { it.id }.toSet() - ids)
+        assertTrue(offered.all { (it.source != null) != (it.store != null) })
+    }
+
     @Test fun theSiteIsAskedAndAnErrorIsNotTakenForNoRelease() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse.Builder().body(answer).build())

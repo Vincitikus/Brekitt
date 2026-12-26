@@ -154,9 +154,11 @@
     <string name="emulators_installed">Installiert: %s</string>
     <string name="emulators_latest">Neueste: %s</string>
     <string name="emulators_no_release">Keine Version gefunden</string>
+    <string name="emulators_no_store">Kein App Store auf diesem Gerät konnte es öffnen.</string>
     <string name="emulators_not_a_project">Das ist keine Projektadresse.</string>
     <string name="emulators_not_installed">Nicht installiert</string>
     <string name="emulators_pick_file">Installer Wählen</string>
+    <string name="emulators_store">App Store</string>
     <string name="emulators_title">Emulatoren</string>
     <string name="emulators_up_to_date">Aktuell</string>
     <string name="error_bios_checksum">Die BIOS-Datei %1$s kam beschädigt an: Ihre Prüfsumme stimmt nicht mit der Angabe der Quelle überein. Sie wurde gelöscht. Versuche den Download erneut.</string>

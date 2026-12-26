@@ -23,11 +23,14 @@ import java.io.IOException
 data class Installable(
     val id: String,
     val name: String,
-    val source: ReleaseSource,
+    /** Where its releases are; null for an app that only an app store offers. */
+    val source: ReleaseSource? = null,
     /** The packages it may be installed as; empty until an added app has been installed once. */
     val packages: List<String> = emptyList(),
     /** True for an entry the person added. */
     val added: Boolean = false,
+    /** The package to show in the device's app store, for an app without [source]. */
+    val store: String? = null,
 )
 
 /** Where an [Installable] stands on this device. */
@@ -75,7 +78,8 @@ class AppInstaller(
         val betas = settings.current.prefs.betaUpdates
         for (app in apps()) {
             if (only != null && app.id != only) continue
-            val result = runCatching { feed.latest(app.source, betas) }
+            val source = app.source ?: continue
+            val result = runCatching { feed.latest(source, betas) }
             _states.update { all ->
                 val before = all[app.id] ?: InstallState(app)
                 all + (app.id to before.copy(app = app, installed = installedVersion(app), latest = result.getOrNull() ?: before.latest, error = result.exceptionOrNull()?.message))
@@ -139,6 +143,14 @@ class AppInstaller(
         }
     }
 
+    /** Shows [app] in the device's app store. False when the device has none that takes the request. */
+    fun openStore(app: Installable): Boolean {
+        val name = app.store ?: return false
+        return listOf("market://details?id=$name", "https://play.google.com/store/apps/details?id=$name").any { address ->
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        }
+    }
+
     suspend fun add(source: ReleaseSource) = settings.updatePrefs { prefs ->
         val id = "added:${source.site}/${source.owner}/${source.project}".lowercase()
         if (prefs.addedApps.any { it.id == id }) prefs else prefs.copy(addedApps = prefs.addedApps + Installable(id, source.project, source, added = true))
@@ -154,21 +166,37 @@ class AppInstaller(
 
         val Self = Installable("self", "Emulation Store", ReleaseSource("Vincitikus", "Emulation-Store"), )
 
-        private fun known(id: String, owner: String, project: String, site: String = ReleaseSource.GitHub): Installable {
-            val emulator = EmulatorCatalog.all.first { it.id == id }
-            return Installable(id, emulator.name, ReleaseSource(owner, project, site), emulator.packages)
-        }
+        private fun emulator(id: String) = EmulatorCatalog.all.first { it.id == id }
 
-        /** Emulators whose projects publish Android installers with their releases. */
+        private fun known(id: String, owner: String, project: String, site: String = ReleaseSource.GitHub, template: String? = null): Installable =
+            Installable(id, emulator(id).name, ReleaseSource(owner, project, site, template), emulator(id).packages)
+
+        /** An emulator whose project publishes no installer: the device's app store has it. */
+        private fun store(id: String, name: String): Installable = Installable(id, emulator(id).name, null, emulator(id).packages, store = name)
+
+        /** The emulators the app starts games in, each with the place its installer comes from. */
         val Known: List<Installable> = listOf(
-            known("eden", "eden-emu", "eden", "https://git.eden-emu.dev"),
-            known("melonds", "rafaelvcaetano", "melonDS-android"),
-            known("flycast", "flyinghead", "flycast"),
-            known("azahar", "azahar-emu", "azahar"),
+            // RetroArch and Dolphin announce versions on GitHub and keep the installer on their own sites.
+            known("retroarch", "libretro", "RetroArch", template = "https://buildbot.libretro.com/stable/{version}/android/RetroArch_aarch64.apk"),
+            known("m64plus", "mupen64plus-ae", "mupen64plus-ae"),
+            known("dolphin", "dolphin-emu", "dolphin", template = "https://dl.dolphin-emu.org/releases/{version}/dolphin-{version}.apk"),
             known("cemu", "SSimco", "Cemu"),
+            known("eden", "eden-emu", "eden", "https://git.eden-emu.dev"),
+            known("dufolium", "Vincitikus", "Dufolium"),
+            known("melonds", "rafaelvcaetano", "melonDS-android"),
+            known("azahar", "azahar-emu", "azahar"),
+            store("duckstation", "com.github.stenzek.duckstation"),
+            known("armsx2", "ARMSX2", "ARMSX2"),
             known("armsx3", "ARMSX2", "ARMSX3"),
+            known("rpcsx", "RPCSX", "rpcsx-ui-android"),
+            store("ppsspp", "org.ppsspp.ppsspp"),
             known("vita3k", "Vita3K", "Vita3K-Android"),
+            known("hakux", "rfandango", "hakuX"),
+            store("xendroid", "xendroid.compose"),
             Installable("gamenative", "GameNative", ReleaseSource("utkarshdalal", "GameNative"), com.vincitikus.emulationstore.data.steam.Steam.Launchers),
+            store("scummvm", "org.scummvm.scummvm"),
+            store("yabasanshiro", "org.devmiyax.yabasanshioro2"),
+            known("flycast", "flyinghead", "flycast"),
         )
     }
 }

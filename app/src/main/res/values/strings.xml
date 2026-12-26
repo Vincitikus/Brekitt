@@ -155,9 +155,11 @@
     <string name="emulators_installed">Installed %s</string>
     <string name="emulators_latest">Latest %s</string>
     <string name="emulators_no_release">No release found</string>
+    <string name="emulators_no_store">No app store on this device could open it.</string>
     <string name="emulators_not_a_project">That is not a project address.</string>
     <string name="emulators_not_installed">Not installed</string>
     <string name="emulators_pick_file">Pick An Installer</string>
+    <string name="emulators_store">App Store</string>
     <string name="emulators_title">Emulators</string>
     <string name="emulators_up_to_date">Up To Date</string>
     <string name="error_bios_checksum">The BIOS file %1$s arrived damaged: its checksum does not match the one the source lists. It was deleted. Try downloading it again.</string>

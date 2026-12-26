@@ -632,9 +632,9 @@ class ScreenshotTest {
         val latest = mapOf("Emulation-Store" to "v0.5.0", "eden" to "v0.2.1", "melonDS-android" to "2.0.1", "flycast" to "v2.6", "azahar" to "2125.1", "Cemu" to "0.4", "ARMSX3" to "1.9.10", "Vita3K-Android" to "v15")
         container.installer.feed = object : com.vincitikus.emulationstore.data.updates.ReleaseFeed(okhttp3.OkHttpClient()) {
             override suspend fun latest(source: com.vincitikus.emulationstore.data.updates.ReleaseSource, betas: Boolean) =
-                com.vincitikus.emulationstore.data.updates.Release(latest.getValue(source.project), false, listOf(com.vincitikus.emulationstore.data.updates.ReleaseFile("app.apk", "https://example.invalid/app.apk", 1)))
+                com.vincitikus.emulationstore.data.updates.Release(latest[source.project] ?: "v1.0", false, listOf(com.vincitikus.emulationstore.data.updates.ReleaseFile("app.apk", "https://example.invalid/app.apk", 1)))
         }
-        shootPopup("16-emulators", "Latest v0.2.1") {
+        shootPopup("16-emulators", "Dolphin") {
             com.vincitikus.emulationstore.ui.settings.EmulatorsDialog {}
         }
     }

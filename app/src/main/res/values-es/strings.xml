@@ -154,9 +154,11 @@
     <string name="emulators_installed">Instalado: %s</string>
     <string name="emulators_latest">Última: %s</string>
     <string name="emulators_no_release">No se encontró versión</string>
+    <string name="emulators_no_store">Ninguna tienda de este dispositivo pudo abrirlo.</string>
     <string name="emulators_not_a_project">Eso no es una dirección de proyecto.</string>
     <string name="emulators_not_installed">No instalado</string>
     <string name="emulators_pick_file">Elige Un Instalador</string>
+    <string name="emulators_store">Tienda</string>
     <string name="emulators_title">Emuladores</string>
     <string name="emulators_up_to_date">Al Día</string>
     <string name="error_bios_checksum">El archivo BIOS %1$s llegó dañado: su suma de comprobación no coincide con la que indica la fuente. Se ha eliminado. Intenta descargarlo de nuevo.</string>

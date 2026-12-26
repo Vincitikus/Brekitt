@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import com.vincitikus.emulationstore.data.library.GameBadges
@@ -104,6 +105,10 @@ class AppContainer(
     val thermal = ThermalGuard.of(context) { settings.current.prefs.slowWhenHot }
 
     val playTimes = com.vincitikus.emulationstore.data.library.PlayTimes(java.io.File(context.filesDir, "play-times.json"))
+    init {
+        // Emulators whose package is only known once they are installed are found by what the installer noted.
+        appScope.launch { settings.settings.collect { com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.learned = it.prefs.addedPackages } }
+    }
     val installer = com.vincitikus.emulationstore.data.updates.AppInstaller(context, httpClient, settings)
     val archivePeek = com.vincitikus.emulationstore.data.download.ArchivePeek(library, gateway, api, httpClient)
     val biosInstaller = BiosInstaller(bios, downloads, settings)

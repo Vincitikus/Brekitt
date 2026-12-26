@@ -102,6 +102,7 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
     val focus = remember { FocusRequester() }
     val (install, installPopups) = rememberInstall()
     val notAProject = str(R.string.emulators_not_a_project)
+    val noStore = str(R.string.emulators_no_store)
 
     LaunchedEffect(settings.prefs.addedApps, settings.prefs.betaUpdates) {
         checking = true
@@ -125,13 +126,13 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
         removing != null -> {
             val target = removing!!
             ConfirmDialog(
-                str(R.string.action_remove), target.app.source.label, str(R.string.action_remove),
+                str(R.string.action_remove), target.app.source?.label ?: target.app.name, str(R.string.action_remove),
                 onConfirm = { removing = null; scope.launch { container.installer.remove(target.app) } }, onDismiss = { removing = null }, destructive = true,
             )
         }
         else -> NeonPopup(
             str(R.string.emulators_title), onDismiss,
-            confirm = current?.takeIf { it.canUpdate && it.progress == null }?.let {
+            confirm = current?.takeIf { (it.canUpdate && it.progress == null) || (it.app.source == null && it.installed == null) }?.let {
                 PopupChoice(PadButton.A, str(if (it.installed == null) R.string.action_install else R.string.action_update))
             },
             extras = listOfNotNull(
@@ -146,7 +147,12 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
                     val shape = RoundedCornerShape(10.dp)
                     Row(
                         Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) focused = row.app.id }
-                            .neonClickable(shape, zoom = 1.01f) { if (row.canUpdate) install(row) }
+                            .neonClickable(shape, zoom = 1.01f) {
+                                when {
+                                    row.canUpdate -> install(row)
+                                    row.app.source == null && row.installed == null -> if (!container.installer.openStore(row.app)) note = noStore
+                                }
+                            }
                             .background(Neon.PanelHigh, shape).padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -163,6 +169,8 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
                         val progress = row.progress
                         when {
                             progress != null -> Pill("${(progress * 100).toInt()}%", Neon.Cyan)
+                            row.app.source == null && row.installed == null -> Pill(str(R.string.emulators_store), Neon.Cyan)
+                            row.app.source == null -> Pill(str(R.string.tab_installed), Neon.Success)
                             row.latest == null && checking -> Text(str(R.string.emulators_checking), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
                             row.latest == null -> Text(str(R.string.emulators_no_release), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
                             row.installed == null -> Pill(str(R.string.action_install), Neon.Cyan)

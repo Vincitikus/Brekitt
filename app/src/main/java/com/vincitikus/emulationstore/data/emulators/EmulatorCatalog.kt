@@ -50,6 +50,7 @@ object EmulatorCatalog {
         "nes" to "fceumm", "fds" to "fceumm", "snes" to "snes9x", "n64" to "mupen64plus_next_gles3",
         "gb" to "gambatte", "gbc" to "gambatte", "gba" to "mgba", "nds" to "melondsds", "virtualboy" to "mednafen_vb",
         "g-and-w" to "gw", "pokemon-mini" to "pokemini",
+        "atari-st" to "hatari", "philips-cd-i" to "same_cdi", "fairchild-channel-f" to "freechaf", "pc-9800-series" to "np2kai", "x68000" to "px68k",
         "psx" to "swanstation", "psp" to "ppsspp",
         "sg1000" to "genesis_plus_gx", "sms" to "genesis_plus_gx", "genesis" to "genesis_plus_gx", "gamegear" to "genesis_plus_gx",
         "segacd" to "genesis_plus_gx", "sega32" to "picodrive", "saturn" to "yabasanshiro", "dc" to "flycast", "naomi" to "flycast", "atomiswave" to "flycast",
@@ -76,9 +77,12 @@ object EmulatorCatalog {
     val all: List<Emulator> = listOf(
         retroArch,
         Emulator("duckstation", "DuckStation", listOf("com.github.stenzek.duckstation"), setOf("psx")) { extra(it, "com.github.stenzek.duckstation.EmulationActivity", "bootPath") },
+        Emulator("armsx2", "ARMSX2", emptyList(), setOf("ps2")) { view(it) },
         Emulator("nethersx2", "NetherSX2", listOf("xyz.aethersx2.android"), setOf("ps2")) { extra(it, "xyz.aethersx2.android.EmulationActivity", "bootPath") },
         Emulator("ppsspp", "PPSSPP", listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"), setOf("psp")) { view(it, "org.ppsspp.ppsspp.PpssppActivity") },
         Emulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii")) { extra(it, "org.dolphinemu.dolphinemu.ui.main.MainActivity", "AutoStartFile") },
+        // Its activities keep the name of the project, not of the package it is installed as.
+        Emulator("dufolium", "Dufolium", listOf("io.github.vincitikus.dufolium"), setOf("switch-2")) { view(it, "io.github.dufolium.activities.EmulationActivity") },
         Emulator("eden", "Eden", listOf("dev.eden.eden_emulator", "dev.legacy.eden_emulator"), setOf("switch", "switch-2")) {
             view(it, "org.yuzu.yuzu_emu.activities.EmulationActivity", "android.nfc.action.TECH_DISCOVERED")
         },
@@ -91,7 +95,18 @@ object EmulatorCatalog {
         Emulator("cemu", "Cemu", listOf("info.cemu.cemu"), setOf("wiiu")) { view(it) },
         Emulator("armsx3", "ARMSX3", listOf("com.armsx3", "com.armsx3.play"), setOf("ps3")) { view(it) },
         Emulator("vita3k", "Vita3K", listOf("org.vita3k.emulator"), setOf("psvita")) { view(it) },
+        Emulator("rpcsx", "RPCSX", listOf("net.rpcsx"), setOf("ps4")) { view(it) },
+        Emulator("hakux", "HakuX", emptyList(), setOf("xbox")) { view(it) },
+        Emulator("xendroid", "Xendroid", listOf("xendroid.compose"), setOf("xbox360")) { view(it) },
+        Emulator("yabasanshiro", "Yaba Sanshiro 2", listOf("org.devmiyax.yabasanshioro2.pro", "org.devmiyax.yabasanshioro2"), setOf("saturn")) { view(it) },
+        Emulator("scummvm", "ScummVM", listOf("org.scummvm.scummvm"), setOf("scummvm")) { view(it) },
     )
+
+    /**
+     * Packages found out on this device, by emulator id: an emulator installed from the Emulators
+     * page is known by the package its installer turned out to hold. Kept current by the app.
+     */
+    @Volatile var learned: Map<String, List<String>> = emptyMap()
 
     /** Every package the app may ask about, for the manifest's list of apps this one may see. */
     val packages: List<String> get() = all.flatMap { it.packages }
@@ -99,7 +114,7 @@ object EmulatorCatalog {
     /** The emulators for [system] that are on this device, standalone ones before RetroArch. */
     fun installed(context: Context, system: String): List<InstalledEmulator> =
         all.filter { system in it.systems }.mapNotNull { emulator ->
-            emulator.packages.firstOrNull { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }?.let { InstalledEmulator(emulator, it) }
+            (emulator.packages + learned[emulator.id].orEmpty()).firstOrNull { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }?.let { InstalledEmulator(emulator, it) }
         }.sortedBy { it.emulator.id == "retroarch" }
 
     /**
