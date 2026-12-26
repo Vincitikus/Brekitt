@@ -228,7 +228,9 @@
     <string name="language">Language</string>
     <string name="language_system">System language</string>
     <string name="layout_carousel">Carousel</string>
+    <string name="layout_continue">Continue</string>
     <string name="layout_grid">Grid</string>
+    <string name="layout_side_list">Side List</string>
     <string name="library">All Games</string>
     <string name="manual_failed">The manual could not be opened. A PDF viewer is needed.</string>
     <string name="move_down">Move down</string>

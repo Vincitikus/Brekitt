@@ -80,12 +80,17 @@ class ExtrasTest {
                 com.vincitikus.emulationstore.data.library.PlaySession(now - 400 * 24 * hour, hour),
             ),
             now, weeks = 4, zone = zone,
+            earned = listOf(
+                com.vincitikus.emulationstore.data.ra.Achievement(1, "First", "", 5, "", "", true, now - 23 * hour),
+                com.vincitikus.emulationstore.data.ra.Achievement(2, "Locked", "", 5, "", "", false),
+            ),
         )
         assertEquals(28, days.size)
-        val played = days.filter { it.second > 0 }.map { java.time.Instant.ofEpochMilli(it.first).toString().take(10) to it.second }
+        val played = days.filter { it.minutes > 0 }.map { java.time.Instant.ofEpochMilli(it.start).toString().take(10) to it.minutes }
+        assertEquals(listOf("2026-12-24" to listOf("First")), days.filter { it.achievements.isNotEmpty() }.map { java.time.Instant.ofEpochMilli(it.start).toString().take(10) to it.achievements.map { one -> one.title } })
         assertEquals(listOf("2026-12-24" to 120, "2026-12-25" to 75), played)
         // The last week shown is the one today is in.
-        assertTrue(days.last().first > now - 7 * 24 * hour && days.takeLast(7).first().first <= now)
+        assertTrue(days.last().start > now - 7 * 24 * hour && days.takeLast(7).first().start <= now)
     }
 
     private fun settings(vararg systems: Pair<String, SystemOptions>) =

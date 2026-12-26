@@ -227,7 +227,9 @@
     <string name="language">言語</string>
     <string name="language_system">システムの言語</string>
     <string name="layout_carousel">カルーセル</string>
+    <string name="layout_continue">つづきから</string>
     <string name="layout_grid">グリッド</string>
+    <string name="layout_side_list">サイドリスト</string>
     <string name="library">すべてのゲーム</string>
     <string name="manual_failed">説明書を開けませんでした。PDFビューアが必要です。</string>
     <string name="move_down">下へ</string>

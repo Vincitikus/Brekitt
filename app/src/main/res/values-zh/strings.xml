@@ -227,7 +227,9 @@
     <string name="language">语言</string>
     <string name="language_system">系统语言</string>
     <string name="layout_carousel">轮播</string>
+    <string name="layout_continue">继续</string>
     <string name="layout_grid">网格</string>
+    <string name="layout_side_list">侧边列表</string>
     <string name="library">全部游戏</string>
     <string name="manual_failed">无法打开说明书。需要 PDF 阅读器。</string>
     <string name="move_down">下移</string>

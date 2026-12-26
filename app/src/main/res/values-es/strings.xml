@@ -227,7 +227,9 @@
     <string name="language">Idioma</string>
     <string name="language_system">Idioma del sistema</string>
     <string name="layout_carousel">Carrusel</string>
+    <string name="layout_continue">Continuar</string>
     <string name="layout_grid">Cuadrícula</string>
+    <string name="layout_side_list">Lista Lateral</string>
     <string name="library">Todos los juegos</string>
     <string name="manual_failed">No se pudo abrir el manual. Se necesita un visor de PDF.</string>
     <string name="move_down">Bajar</string>

@@ -95,6 +95,7 @@ fun HomeScreen(
     onSources: () -> Unit,
     onOpenShelf: (String) -> Unit = {},
     onEditShelf: (String) -> Unit = {},
+    onOpenGame: (String) -> Unit = {},
 ) {
     val container = LocalContainer.current
     val library by container.library.library.collectAsState()
@@ -165,8 +166,12 @@ fun HomeScreen(
                 )
                 else -> {
                     val systems = remember(current, settings.prefs) { homeSystems(current, settings) }
-                    if (settings.prefs.homeLayout == HomeLayout.Carousel) HomeCarousel(systems, current.games.size, onOpenSystem, onOpenLibrary)
-                    else SystemGrid(systems, current.games.size, onOpenSystem, onOpenLibrary)
+                    when (settings.prefs.homeLayout) {
+                        HomeLayout.Carousel -> HomeCarousel(systems, current.games.size, onOpenSystem, onOpenLibrary)
+                        HomeLayout.Grid -> SystemGrid(systems, current.games.size, onOpenSystem, onOpenLibrary)
+                        HomeLayout.Continue -> HomeContinue(current, systems, onOpenGame, onOpenSystem, onOpenLibrary)
+                        HomeLayout.SideList -> HomeSideList(current, systems, onOpenGame, onOpenSystem, onOpenLibrary)
+                    }
                 }
             }
             ControllerHints(

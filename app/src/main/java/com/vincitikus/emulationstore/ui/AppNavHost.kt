@@ -83,6 +83,8 @@ import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.HomeLayout
+import com.vincitikus.emulationstore.ui.home.label
+import com.vincitikus.emulationstore.ui.home.next
 import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.detail.GameDetailScreen
@@ -178,6 +180,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
                     onSources = { nav.navigate(SourcesRoute) },
                     onOpenShelf = { nav.navigate(LibraryRoute(tab = it)) },
                     onEditShelf = { nav.navigate(ShelfEditRoute(it)) },
+                    onOpenGame = { nav.navigate(DetailRoute(it)) },
                 )
             }
             composable<LibraryRoute> { entry ->
@@ -287,7 +290,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsState()
     val sync by container.sync.state.collectAsState()
-    val carousel = settings.prefs.homeLayout == HomeLayout.Carousel
+    val layout = settings.prefs.homeLayout
     val actions = listOf(
         QuickAction(Icons.Filled.Home, str(R.string.home)) { go(HomeRoute) },
         QuickAction(Icons.Filled.Download, str(R.string.downloads_title)) { go(DownloadsRoute) },
@@ -295,10 +298,10 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
             container.sync.start()
         },
         QuickAction(
-            if (carousel) Icons.Filled.ViewCarousel else Icons.Filled.GridView,
-            str(R.string.home_layout), str(if (carousel) R.string.layout_carousel else R.string.layout_grid),
+            if (layout == HomeLayout.Carousel) Icons.Filled.ViewCarousel else Icons.Filled.GridView,
+            str(R.string.home_layout), str(layout.label),
         ) {
-            scope.launch { container.settings.updatePrefs { it.copy(homeLayout = if (carousel) HomeLayout.Grid else HomeLayout.Carousel) } }
+            scope.launch { container.settings.updatePrefs { it.copy(homeLayout = it.homeLayout.next()) } }
         },
         QuickAction(Icons.Filled.Dns, str(R.string.sources)) { go(SourcesRoute) },
         QuickAction(Icons.Filled.Settings, str(R.string.settings)) { go(SettingsRoute) },

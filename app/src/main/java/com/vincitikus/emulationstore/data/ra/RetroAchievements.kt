@@ -26,6 +26,8 @@ data class Achievement(
     val badgeUrl: String,
     val lockedBadgeUrl: String,
     val earned: Boolean,
+    /** When it was earned, where the site says. */
+    val earnedAt: Long? = null,
 )
 
 /** A game's achievements, the earned ones first, each group in the game's own order. */
@@ -102,6 +104,11 @@ class RetroAchievements(
         private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
         private fun JsonObject.number(name: String): Int? = (this[name] as? JsonPrimitive)?.let { it.intOrNull ?: it.contentOrNull?.toIntOrNull() }
 
+        /** The site writes times as "2024-05-07 23:12:03", in universal time. */
+        private fun time(text: String): Long? = runCatching {
+            java.time.LocalDateTime.parse(text.trim().replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        }.getOrNull()
+
         /** Reads the site's answer. A game without achievements sends an empty list where the others send a map by id. */
         fun parse(game: JsonObject, media: String = Media): GameAchievements {
             val all = (game["Achievements"] as? JsonObject)?.values.orEmpty().mapNotNull { it as? JsonObject }
@@ -115,6 +122,7 @@ class RetroAchievements(
                     badgeUrl = "$media$badge.png",
                     lockedBadgeUrl = "$media${badge}_lock.png",
                     earned = one.text("DateEarned") != null || one.text("DateEarnedHardcore") != null,
+                    earnedAt = listOfNotNull(one.text("DateEarned"), one.text("DateEarnedHardcore")).mapNotNull(::time).minOrNull(),
                 )
             }
             return GameAchievements(list.sortedByDescending { it.earned })

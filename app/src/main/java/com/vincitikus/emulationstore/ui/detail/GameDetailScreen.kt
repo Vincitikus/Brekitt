@@ -490,9 +490,11 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                     }
                                 }
                             }
-                            played[game.key]?.sessions?.takeIf { it.isNotEmpty() }?.let { sittings ->
+                            val sittings = played[game.key]?.sessions.orEmpty()
+                            val earned = achievements?.achievements.orEmpty().filter { it.earnedAt != null }
+                            if (sittings.isNotEmpty() || earned.isNotEmpty()) {
                                 SectionTitle(str(R.string.detail_play_calendar))
-                                PlayCalendar(sittings, Modifier.padding(top = 8.dp))
+                                PlayCalendar(sittings, Modifier.padding(top = 8.dp), earned)
                             }
                             if (page.notes.isNotEmpty()) {
                                 SectionTitle(str(R.string.detail_reviews))
@@ -709,7 +711,7 @@ fun UnzipQuestionDialog(systemName: String, advice: UnzipAdvice.Advice, onAnswer
 
 /** "3 h 20 min", or "45 min" under an hour. */
 @Composable
-private fun playedFor(ms: Long): String {
+internal fun playedFor(ms: Long): String {
     val minutes = (ms / 60_000).toInt()
     return if (minutes >= 60) str(R.string.duration_hours, minutes / 60, minutes % 60) else str(R.string.duration_minutes, minutes)
 }

@@ -422,6 +422,29 @@ class ScreenshotTest {
         shoot("07-game-play", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
     }
 
+    private fun homeWith(layout: com.vincitikus.emulationstore.data.settings.HomeLayout) = runBlocking {
+        container.settings.updatePrefs { it.copy(homeLayout = layout) }
+        container.settings.settings.first { it.prefs.homeLayout == layout }
+        val games = container.library.library.first { it?.games?.isNotEmpty() == true }!!.games
+        val hour = 3_600_000L
+        listOf("Chrono Trigger" to 1, "Advance Wars" to 3, "Mario Kart 64" to 6, "Crazy Taxi" to 9).forEach { (title, daysAgo) ->
+            games.firstOrNull { it.title.startsWith(title) }?.let {
+                container.playTimes.started(it.key, now = 1_798_250_000_000 - daysAgo * 24 * hour)
+                container.playTimes.returned(now = 1_798_250_000_000 - daysAgo * 24 * hour + 2 * hour)
+            }
+        }
+    }
+
+    @Test fun homeContinue() {
+        homeWith(com.vincitikus.emulationstore.data.settings.HomeLayout.Continue)
+        shoot("02-home-continue", "Chrono Trigger") { HomeScreen({}, {}, {}, {}, {}, {}) }
+    }
+
+    @Test fun homeSideList() {
+        homeWith(com.vincitikus.emulationstore.data.settings.HomeLayout.SideList)
+        shoot("02-home-side-list", "Super Nintendo") { HomeScreen({}, {}, {}, {}, {}, {}) }
+    }
+
     @Test fun playCalendar() {
         val hour = 3_600_000L
         val now = 1_798_200_000_000L
@@ -430,7 +453,10 @@ class ScreenshotTest {
         shoot("07-play-calendar", "Play Calendar") {
             androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
                 androidx.compose.material3.Text("Play Calendar")
-                com.vincitikus.emulationstore.ui.detail.PlayCalendar(sittings, Modifier.padding(top = 8.dp), now = now)
+                val earned = listOf(1 to 2, 6 to 1, 30 to 3, 59 to 1).flatMap { (daysAgo, count) ->
+                    List(count) { n -> com.vincitikus.emulationstore.data.ra.Achievement(daysAgo * 10 + n, "Badge", "", 5, "", "", true, now - daysAgo * 24 * hour) }
+                }
+                com.vincitikus.emulationstore.ui.detail.PlayCalendar(sittings, Modifier.padding(top = 8.dp), earned, now = now)
             }
         }
     }

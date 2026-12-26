@@ -66,7 +66,8 @@ import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.download.DownloadRepository
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
-import com.vincitikus.emulationstore.data.settings.HomeLayout
+import com.vincitikus.emulationstore.ui.home.label
+import com.vincitikus.emulationstore.ui.home.next
 import com.vincitikus.emulationstore.data.settings.UserPrefs
 import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.ui.AppLocale
@@ -214,8 +215,8 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                         SectionTitle(str(R.string.settings_look))
                         SettingRow(
                             Icons.Filled.ViewCarousel, str(R.string.home_layout),
-                            str(if (prefs.homeLayout == HomeLayout.Carousel) R.string.layout_carousel else R.string.layout_grid),
-                        ) { update { it.copy(homeLayout = if (it.homeLayout == HomeLayout.Carousel) HomeLayout.Grid else HomeLayout.Carousel) } }
+                            str(prefs.homeLayout.label),
+                        ) { update { it.copy(homeLayout = it.homeLayout.next()) } }
                         SwitchRow(Icons.Filled.VisibilityOff, str(R.string.hide_empty), str(R.string.hide_empty_detail), prefs.hideEmptySystems) { v -> update { it.copy(hideEmptySystems = v) } }
                         SettingRow(
                             Icons.Filled.Language, str(R.string.language),

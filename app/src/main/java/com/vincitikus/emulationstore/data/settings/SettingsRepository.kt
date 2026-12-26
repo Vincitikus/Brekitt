@@ -24,7 +24,7 @@ import java.io.File
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("settings")
 
-@Serializable enum class HomeLayout { Carousel, Grid }
+@Serializable enum class HomeLayout { Carousel, Grid, Continue, SideList }
 
 /**
  * The pad's button layout. Android reports buttons by position, so on Nintendo pads, where A and
