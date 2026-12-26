@@ -223,6 +223,12 @@
     <string name="home_empty">Noch keine Spiele. Synchronisiere deine Quellen, um sie zu laden.</string>
     <string name="home_layout">Startlayout</string>
     <string name="home_no_sources">Füge eine Quelle hinzu, um deine Bibliothek zu füllen.</string>
+    <string name="iisu_shortcuts">iiSU-Verknüpfungen Erstellen</string>
+    <string name="iisu_shortcuts_detail">Damit iiSU entpackte Switch-2- und PS3-Spiele anzeigt</string>
+    <string name="iisu_shortcuts_done">Verknüpfungen erstellt: %1$d. Schon vorhanden: %2$d. Entfernt: %3$d. In iiSU neu scannen, um sie zu sehen.</string>
+    <string name="iisu_shortcuts_failed">%1$d Verknüpfungen konnten nicht geschrieben werden. Prüfe, ob der Speicher Platz hat und beschreibbar ist.</string>
+    <string name="iisu_shortcuts_none">Keine entpackten Switch-2- oder PS3-Spiele gefunden.</string>
+    <string name="iisu_shortcuts_ready">Alle Verknüpfungen sind schon vorhanden.</string>
     <string name="import_config">Einstellungen importieren</string>
     <string name="import_config_detail">Quellen, Regale und Favoriten aus einer exportierten Datei laden.</string>
     <string name="import_done">Einstellungen importiert.</string>

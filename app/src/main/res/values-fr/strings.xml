@@ -223,6 +223,12 @@
     <string name="home_empty">Aucun jeu pour l\'instant. Synchronisez vos sources pour les charger.</string>
     <string name="home_layout">Disposition de l\'accueil</string>
     <string name="home_no_sources">Ajoutez une source pour remplir votre bibliothèque.</string>
+    <string name="iisu_shortcuts">Créer les Raccourcis iiSU</string>
+    <string name="iisu_shortcuts_detail">Permet à iiSU d\'afficher les jeux Switch 2 et PS3 décompressés</string>
+    <string name="iisu_shortcuts_done">Raccourcis créés : %1$d. Déjà présents : %2$d. Supprimés : %3$d. Relancez l\'analyse dans iiSU pour les voir.</string>
+    <string name="iisu_shortcuts_failed">Impossible d\'écrire %1$d raccourcis. Vérifiez que le stockage a de la place et accepte l\'écriture.</string>
+    <string name="iisu_shortcuts_none">Aucun jeu Switch 2 ou PS3 décompressé trouvé.</string>
+    <string name="iisu_shortcuts_ready">Tous les raccourcis sont déjà présents.</string>
     <string name="import_config">Importer les paramètres</string>
     <string name="import_config_detail">Charge les sources, étagères et favoris depuis un fichier exporté.</string>
     <string name="import_done">Paramètres importés.</string>

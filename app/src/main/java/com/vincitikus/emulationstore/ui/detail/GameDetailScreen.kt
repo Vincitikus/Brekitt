@@ -80,6 +80,7 @@ import com.vincitikus.emulationstore.ui.components.PopupOption
 import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.data.emulators.InstalledEmulator
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
+import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.ui.components.PopupChoice
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
@@ -239,7 +240,10 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         val game = ui.value.game ?: return
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
-                RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(RomStorage::delete)
+                RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let {
+                    IisuShortcuts.removeFor(game.system, it)
+                    RomStorage.delete(it)
+                }
             }
             container.downloads.remove(gameKey)
             container.installed.refreshNow()

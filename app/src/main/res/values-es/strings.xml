@@ -223,6 +223,12 @@
     <string name="home_empty">Aún no hay juegos. Sincroniza tus fuentes para cargarlos.</string>
     <string name="home_layout">Diseño de inicio</string>
     <string name="home_no_sources">Añade una fuente para llenar tu biblioteca.</string>
+    <string name="iisu_shortcuts">Crear Accesos para iiSU</string>
+    <string name="iisu_shortcuts_detail">Permite que iiSU muestre juegos descomprimidos de Switch 2 y PS3</string>
+    <string name="iisu_shortcuts_done">Accesos creados: %1$d. Ya existentes: %2$d. Eliminados: %3$d. Vuelve a escanear en iiSU para verlos.</string>
+    <string name="iisu_shortcuts_failed">No se pudieron escribir %1$d accesos. Comprueba que el almacenamiento tenga espacio y permita escribir.</string>
+    <string name="iisu_shortcuts_none">No se encontraron juegos descomprimidos de Switch 2 o PS3.</string>
+    <string name="iisu_shortcuts_ready">Todos los accesos ya existen.</string>
     <string name="import_config">Importar ajustes</string>
     <string name="import_config_detail">Carga fuentes, estantes y favoritos desde un archivo exportado.</string>
     <string name="import_done">Ajustes importados.</string>

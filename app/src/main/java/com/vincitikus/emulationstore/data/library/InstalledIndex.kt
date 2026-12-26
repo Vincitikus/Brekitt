@@ -1,6 +1,7 @@
 package com.vincitikus.emulationstore.data.library
 
 import com.vincitikus.emulationstore.data.download.RomStorage
+import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
 import com.vincitikus.emulationstore.data.systems.FileNameTags
@@ -61,10 +62,14 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
         _snapshot.value = withContext(Dispatchers.IO) { scan(current) }
     }
 
+    /** What [dir] holds besides unfinished downloads and the shortcuts made for iiSU. */
+    private fun games(dir: File): List<String>? =
+        dir.list()?.filterNot { RomStorage.isPartial(it) || IisuShortcuts.isShortcut(File(dir, it)) }
+
     private fun scan(current: AppSettings): Snapshot {
         val folders = buildMap {
             current.romRoot.listFiles()?.filter(File::isDirectory)?.forEach { dir ->
-                val children = dir.list()?.filterNot(RomStorage::isPartial) ?: return@forEach
+                val children = games(dir) ?: return@forEach
                 put(
                     dir.name.lowercase(),
                     Snapshot.Names(
@@ -77,7 +82,7 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
         // A console whose games are in a folder of their own is listed under its own name, which no folder can have.
         val own = current.prefs.systems.keys.mapNotNull { system -> RomStorage.ownDir(current, system)?.let { system to it } }.toMap()
         val all = folders + own.mapNotNull { (system, dir) ->
-            val children = dir.list()?.filterNot(RomStorage::isPartial) ?: return@mapNotNull null
+            val children = games(dir) ?: return@mapNotNull null
             "/$system" to Snapshot.Names(
                 exact = children.mapTo(HashSet()) { it.lowercase() },
                 bases = children.mapTo(HashSet()) { FileNameTags.stripExtension(it).lowercase() },

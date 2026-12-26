@@ -223,6 +223,12 @@
     <string name="home_empty">Nenhum jogo ainda. Sincronize suas fontes para carregá-los.</string>
     <string name="home_layout">Layout do início</string>
     <string name="home_no_sources">Adicione uma fonte para preencher sua biblioteca.</string>
+    <string name="iisu_shortcuts">Criar Atalhos do iiSU</string>
+    <string name="iisu_shortcuts_detail">Permite que o iiSU mostre jogos descompactados de Switch 2 e PS3</string>
+    <string name="iisu_shortcuts_done">Atalhos criados: %1$d. Já existentes: %2$d. Removidos: %3$d. Escaneie novamente no iiSU para vê-los.</string>
+    <string name="iisu_shortcuts_failed">Não foi possível gravar %1$d atalhos. Verifique se o armazenamento tem espaço e permite gravação.</string>
+    <string name="iisu_shortcuts_none">Nenhum jogo descompactado de Switch 2 ou PS3 encontrado.</string>
+    <string name="iisu_shortcuts_ready">Todos os atalhos já existem.</string>
     <string name="import_config">Importar configurações</string>
     <string name="import_config_detail">Carrega fontes, prateleiras e favoritos de um arquivo exportado.</string>
     <string name="import_done">Configurações importadas.</string>

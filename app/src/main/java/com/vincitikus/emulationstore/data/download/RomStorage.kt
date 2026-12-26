@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.data.download
 
+import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.systems.FileNameTags
 import java.io.File
@@ -61,7 +62,7 @@ object RomStorage {
         val dir = systemDir(settings, system)
         File(dir, safeName(fileName)).takeIf { it.exists() }?.let { return it }
         val base = FileNameTags.stripExtension(fileName).lowercase()
-        return dir.listFiles()?.firstOrNull { !isPartial(it.name) && FileNameTags.stripExtension(it.name).lowercase() == base }
+        return dir.listFiles()?.firstOrNull { !isPartial(it.name) && !IisuShortcuts.isShortcut(it) && FileNameTags.stripExtension(it.name).lowercase() == base }
     }
 
     fun delete(file: File): Boolean = if (file.isDirectory) file.deleteRecursively() else file.delete()
