@@ -445,6 +445,19 @@ class ScreenshotTest {
         shoot("02-home-side-list", "Super Nintendo") { HomeScreen({}, {}, {}, {}, {}, {}) }
     }
 
+    @Test fun playCalendarFull() {
+        val hour = 3_600_000L
+        val now = 1_798_200_000_000L
+        val sittings = listOf(0 to 1, 1 to 3, 1 to 2, 2 to 1, 6 to 5, 7 to 2, 9 to 1, 14 to 4, 15 to 1, 21 to 2)
+            .map { (daysAgo, halves) -> com.vincitikus.emulationstore.data.library.PlaySession(now - daysAgo * 24 * hour - 2 * hour, halves * hour / 2) }
+        val earned = listOf(1 to 2, 6 to 1, 14 to 3).flatMap { (daysAgo, count) ->
+            List(count) { n -> com.vincitikus.emulationstore.data.ra.Achievement(daysAgo * 10 + n, listOf("First Steps", "Secret Exit", "No Damage")[n], "", 5 * (n + 1), "", "", true, now - daysAgo * 24 * hour) }
+        }
+        shootPopup("07-play-calendar-full", "Play Calendar") {
+            com.vincitikus.emulationstore.ui.detail.PlayCalendarDialog(sittings, earned, {}, now = now)
+        }
+    }
+
     @Test fun steamConsole() {
         val names = listOf("Portal 2", "Hollow Depths", "Star Valley", "Rogue Legacy", "Dead Cells", "Hades", "Celeste", "Terraria")
         container.steam.save(names.mapIndexed { index, name -> com.vincitikus.emulationstore.data.steam.SteamGame(620 + index, name, 60 * index) })

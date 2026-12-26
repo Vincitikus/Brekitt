@@ -66,6 +66,9 @@
     <string name="bios_place_up_to_date">%s already has these files</string>
     <string name="bios_place_wrong_folder">That is not this emulator\'s folder.</string>
     <string name="bytes_of">%1$s of %2$s</string>
+    <string name="calendar_earlier">Earlier</string>
+    <string name="calendar_later">Later</string>
+    <string name="calendar_nothing">Not played</string>
     <string name="certificate_add_device">Set Device</string>
     <string name="certificate_add_server">Add Server</string>
     <string name="certificate_device">Device Certificate</string>

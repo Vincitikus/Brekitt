@@ -65,6 +65,9 @@
     <string name="bios_place_up_to_date">%s ya tiene estos archivos</string>
     <string name="bios_place_wrong_folder">Esa no es la carpeta de este emulador.</string>
     <string name="bytes_of">%1$s de %2$s</string>
+    <string name="calendar_earlier">Anterior</string>
+    <string name="calendar_later">Siguiente</string>
+    <string name="calendar_nothing">Sin jugar</string>
     <string name="certificate_add_device">Definir dispositivo</string>
     <string name="certificate_add_server">Añadir servidor</string>
     <string name="certificate_device">Certificado del dispositivo</string>

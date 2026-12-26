@@ -93,6 +93,19 @@ class ExtrasTest {
         assertTrue(days.last().start > now - 7 * 24 * hour && days.takeLast(7).first().start <= now)
     }
 
+    @Test fun aMonthLinesItsDaysUpUnderTheirWeekdays() {
+        val zone = java.util.TimeZone.getTimeZone("UTC")
+        val now = 1_798_200_000_000L
+        val days = com.vincitikus.emulationstore.ui.detail.monthDays(
+            2026, java.util.Calendar.DECEMBER, listOf(com.vincitikus.emulationstore.data.library.PlaySession(now, 3_600_000L)), emptyList(), zone,
+        )
+        // December 2026 begins on a Tuesday; the places before it are empty in whatever week the device uses.
+        val first = java.util.Calendar.getInstance(zone).firstDayOfWeek
+        assertEquals((java.util.Calendar.TUESDAY - first + 7) % 7, days.takeWhile { it == null }.size)
+        assertEquals(31, days.count { it != null })
+        assertEquals(listOf(60), days.filterNotNull().filter { it.minutes > 0 }.map { it.minutes })
+    }
+
     private fun settings(vararg systems: Pair<String, SystemOptions>) =
         AppSettings(UserPrefs(romRoot = "/storage/emulated/0/Emulation/roms", systems = systems.toMap()), emptyList())
 

@@ -28,7 +28,25 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.data.library.PlaySession
 import com.vincitikus.emulationstore.data.ra.Achievement
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.components.CoverImage
+import com.vincitikus.emulationstore.ui.components.NeonPopup
+import com.vincitikus.emulationstore.ui.components.PadButton
+import com.vincitikus.emulationstore.ui.components.PopupChoice
+import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.ui.components.neonClickable
+import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import java.text.DateFormat
 import java.text.DateFormatSymbols
@@ -139,6 +157,123 @@ fun PlayCalendar(
                     day.achievements.take(5).forEach { one ->
                         CoverImage(one.badgeUrl, one.title, Modifier.padding(end = 4.dp).size(18.dp).clip(RoundedCornerShape(4.dp)))
                     }
+                }
+            }
+        }
+    }
+}
+
+/** The days of one month, with empty places before the first so that weekdays line up in columns. */
+fun monthDays(
+    year: Int, month: Int, sittings: List<PlaySession>, earned: List<Achievement>, zone: TimeZone = TimeZone.getDefault(),
+): List<PlayDay?> {
+    val day = Calendar.getInstance(zone).apply { clear(); set(year, month, 1) }
+    val lead = (day.get(Calendar.DAY_OF_WEEK) - day.firstDayOfWeek + 7) % 7
+    val count = day.getActualMaximum(Calendar.DAY_OF_MONTH)
+    return List<PlayDay?>(lead) { null } + List(count) {
+        val start = day.timeInMillis
+        day.add(Calendar.DAY_OF_YEAR, 1)
+        val end = day.timeInMillis
+        PlayDay(start, (sittings.filter { it.startedAt in start until end }.sumOf { it.durationMs } / 60_000).toInt(), earned.filter { (it.earnedAt ?: 0) in start until end })
+    }
+}
+
+/**
+ * The play calendar over the whole screen, a month at a time. The pad moves between days, a
+ * press picks one, and the picked day's sittings and achievements are listed beside the month.
+ */
+@Composable
+fun PlayCalendarDialog(sittings: List<PlaySession>, earned: List<Achievement>, onDismiss: () -> Unit, now: Long = System.currentTimeMillis()) {
+    val today = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
+    // Months counted from year 0, so that stepping needs no care at the turn of a year.
+    val thisMonth = today.get(Calendar.YEAR) * 12 + today.get(Calendar.MONTH)
+    var month by remember { mutableIntStateOf(thisMonth) }
+    val days = remember(month, sittings, earned) { monthDays(month / 12, month % 12, sittings, earned) }
+    var picked by remember { mutableStateOf<Long?>(null) }
+    val shown = days.firstOrNull { it?.start == picked } ?: days.lastOrNull { it != null && it.active && it.start <= now } ?: days.lastOrNull { it != null && it.start <= now }
+    val symbols = remember { DateFormatSymbols.getInstance() }
+    val first = remember { FocusRequester() }
+    val weekdays = remember {
+        val calendar = Calendar.getInstance()
+        List(7) { symbols.shortWeekdays[(calendar.firstDayOfWeek - 1 + it) % 7 + 1].take(3) }
+    }
+    NeonPopup(
+        str(R.string.detail_play_calendar) + " · " + symbols.months[month % 12] + " " + month / 12, onDismiss,
+        confirm = PopupChoice(PadButton.A, str(R.string.hint_select)) {},
+        extras = listOfNotNull(
+            PopupChoice(PadButton.X, str(R.string.calendar_earlier)) { month -= 1; picked = null },
+            PopupChoice(PadButton.Y, str(R.string.calendar_later)) { month += 1; picked = null }.takeIf { month < thisMonth },
+        ),
+        fillScreen = true,
+    ) {
+        PopupFocus(first, month)
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.width(330.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    weekdays.forEach { Text(it, color = Neon.TextDim, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+                }
+                days.chunked(7).forEach { week ->
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        (week + List(7 - week.size) { null }).forEach { day ->
+                            if (day == null) Box(Modifier.weight(1f)) else {
+                                val shape = RoundedCornerShape(7.dp)
+                                val color = when {
+                                    day.start > now -> Color.Transparent
+                                    day.minutes <= 0 -> Neon.PanelHigh
+                                    day.minutes < 30 -> Neon.Cyan.copy(alpha = 0.3f)
+                                    day.minutes < 120 -> Neon.Cyan.copy(alpha = 0.55f)
+                                    else -> Neon.Cyan.copy(alpha = 0.85f)
+                                }
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight()
+                                        .then(if (day.start == shown?.start) Modifier.focusRequester(first) else Modifier)
+                                        .then(if (day.start <= now) Modifier.neonClickable(shape, zoom = 1.04f) { picked = day.start } else Modifier)
+                                        .background(color, shape)
+                                        .then(if (day.start == shown?.start) Modifier.border(1.5.dp, Color.White, shape) else Modifier),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    val number = remember(day.start) { Calendar.getInstance().apply { timeInMillis = day.start }.get(Calendar.DAY_OF_MONTH) }
+                                    Text("$number", color = if (day.start > now) Neon.TextDim.copy(alpha = 0.4f) else Neon.Text, style = MaterialTheme.typography.labelMedium)
+                                    if (day.achievements.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(6.dp).background(Gold, CircleShape))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val active = days.filterNotNull().filter { it.active }
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Total(Icons.Filled.Today, active.count { it.minutes > 0 }.toString(), Color.White)
+                    Total(Icons.Filled.Schedule, playedFor(active.sumOf { it.minutes } * 60_000L), Color.White)
+                    val trophies = active.sumOf { it.achievements.size }
+                    if (trophies > 0) Total(Icons.Filled.EmojiEvents, trophies.toString(), Gold)
+                }
+                if (shown != null) {
+                    Text(
+                        remember { DateFormat.getDateInstance(DateFormat.FULL) }.format(Date(shown.start)),
+                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp),
+                    )
+                    val time = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+                    val end = shown.start + 24 * 60 * 60 * 1000L
+                    val those = sittings.filter { it.startedAt in shown.start until end }
+                    if (!shown.active) Text(str(R.string.calendar_nothing), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                    those.take(3).forEach { one ->
+                        Row {
+                            Text(time.format(Date(one.startedAt)), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(96.dp))
+                            Text(playedFor(one.durationMs), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (those.size > 3) Text("+${those.size - 3}", color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                    val room = if (those.isEmpty()) 5 else 3
+                    shown.achievements.take(room).forEach { one ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CoverImage(one.badgeUrl, "", Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)))
+                            Text(one.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                            Text("${one.points}", color = Gold, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (shown.achievements.size > room) Text("+${shown.achievements.size - room}", color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

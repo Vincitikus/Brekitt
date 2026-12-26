@@ -65,6 +65,9 @@
     <string name="bios_place_up_to_date">%s にはすでにこれらのファイルがあります</string>
     <string name="bios_place_wrong_folder">それはこのエミュレーターのフォルダーではありません。</string>
     <string name="bytes_of">%1$s / %2$s</string>
+    <string name="calendar_earlier">前の月</string>
+    <string name="calendar_later">次の月</string>
+    <string name="calendar_nothing">プレイなし</string>
     <string name="certificate_add_device">デバイスを設定</string>
     <string name="certificate_add_server">サーバーを追加</string>
     <string name="certificate_device">デバイス証明書</string>

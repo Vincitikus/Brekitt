@@ -65,6 +65,9 @@
     <string name="bios_place_up_to_date">%s 已有这些文件</string>
     <string name="bios_place_wrong_folder">那不是这个模拟器的文件夹。</string>
     <string name="bytes_of">%1$s / %2$s</string>
+    <string name="calendar_earlier">更早</string>
+    <string name="calendar_later">更晚</string>
+    <string name="calendar_nothing">未游玩</string>
     <string name="certificate_add_device">设置设备</string>
     <string name="certificate_add_server">添加服务器</string>
     <string name="certificate_device">设备证书</string>

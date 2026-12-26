@@ -315,6 +315,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     var fullScreenshot by remember { mutableStateOf<String?>(null) }
     var achievement by remember { mutableStateOf<Achievement?>(null) }
     var extrasOpen by remember { mutableStateOf<ExtraKind?>(null) }
+    var calendarOpen by remember { mutableStateOf(false) }
     var playWith by remember { mutableStateOf<List<InstalledEmulator>?>(null) }
     val played by LocalContainer.current.playTimes.played.collectAsState()
     val noEmulator = str(R.string.play_no_emulator)
@@ -331,7 +332,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null && extrasOpen == null && unzipQuestion == null && playWith == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -502,7 +503,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                             val earned = achievements?.achievements.orEmpty().filter { it.earnedAt != null }
                             if (sittings.isNotEmpty() || earned.isNotEmpty()) {
                                 SectionTitle(str(R.string.detail_play_calendar))
-                                PlayCalendar(sittings, Modifier.padding(top = 8.dp), earned)
+                                val shape = RoundedCornerShape(12.dp)
+                                PlayCalendar(sittings, Modifier.padding(top = 8.dp).neonClickable(shape, zoom = 1.01f) { calendarOpen = true }.padding(8.dp), earned)
+                                if (calendarOpen) PlayCalendarDialog(sittings, earned, { calendarOpen = false })
                             }
                             if (page.notes.isNotEmpty()) {
                                 SectionTitle(str(R.string.detail_reviews))
