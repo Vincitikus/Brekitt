@@ -428,6 +428,12 @@
     <string name="status_kept_zipped">圧縮のまま保存: 展開には %1$s の空き容量が必要です</string>
     <string name="status_paused">一時停止中</string>
     <string name="status_queued">待機中</string>
+    <string name="steam_account">Steam IDまたはプロフィール名</string>
+    <string name="steam_key_hint">キーは steamcommunity.com/dev/apikey にあります</string>
+    <string name="steam_no_app">SteamのゲームにはGameNativeが必要です。設定 > エミュレーターからインストールしてください。</string>
+    <string name="steam_refused">Steamがこのアカウントとキーを受け付けませんでした。</string>
+    <string name="steam_title">Steam</string>
+    <string name="steam_unreachable">Steamに接続できませんでした。</string>
     <string name="storage_granted">ファイルアクセス許可済み</string>
     <string name="storage_granted_detail">ゲームはROMフォルダーに直接保存されます。</string>
     <string name="storage_needed">ファイルアクセスを許可</string>

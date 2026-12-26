@@ -132,6 +132,7 @@ class MainActivity : ComponentActivity() {
         container.sync.startOnOpen()
         container.playTimes.returned()
         container.installer.cameBack()
+        lifecycleScope.launch { container.steam.refresh(force = false) }
     }
 
     override fun onStop() {

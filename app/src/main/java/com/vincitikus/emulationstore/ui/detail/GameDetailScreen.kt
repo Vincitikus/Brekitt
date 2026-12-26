@@ -54,6 +54,7 @@ import com.vincitikus.emulationstore.data.download.UnzipAdvice
 import com.vincitikus.emulationstore.data.model.SystemOptions
 import kotlinx.coroutines.flow.first
 import com.vincitikus.emulationstore.data.extras.GamePage
+import com.vincitikus.emulationstore.data.steam.Steam
 import com.vincitikus.emulationstore.data.extras.ExtraKind
 import com.vincitikus.emulationstore.data.util.AppLog
 import androidx.compose.material.icons.filled.Extension
@@ -318,6 +319,8 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val played by LocalContainer.current.playTimes.played.collectAsState()
     val noEmulator = str(R.string.play_no_emulator)
     val manualFailed = str(R.string.manual_failed)
+    val noSteamApp = str(R.string.steam_no_app)
+    val playTimes = LocalContainer.current.playTimes
     val playFailed = context.getString(R.string.play_failed)
     val extras = LocalContainer.current.extras
     val settings by LocalContainer.current.settings.settings.collectAsState()
@@ -376,7 +379,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 detail?.tags?.forEach { Pill(it, Neon.TextDim) }
                                 detail?.revision?.let { Pill(it, Neon.TextDim) }
                             }
-                            Text(
+                            if (game.fileName.isNotBlank()) Text(
                                 listOfNotNull(
                                     game.fileName,
                                     game.sizeBytes.takeIf { it > 0 }?.let(::formatBytes),
@@ -405,6 +408,11 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                         ActionButton(Icons.Filled.PlayArrow, str(R.string.action_resume), Modifier.focusRequester(primary), filled = true) { vm.resume() }
                                         ActionButton(Icons.Filled.Close, str(R.string.action_cancel)) { vm.remove() }
                                     }
+                                    game.system == Steam.System -> {
+                                        ActionButton(Icons.Filled.PlayArrow, str(R.string.action_play), Modifier.focusRequester(primary), filled = true) {
+                                            if (!Steam.start(context, playTimes, game.key)) vm.say(noSteamApp)
+                                        }
+                                    }
                                     installed -> {
                                         ActionButton(Icons.Filled.PlayArrow, str(R.string.action_play), Modifier.focusRequester(primary), filled = true) {
                                             val found = vm.emulators(context)
@@ -426,7 +434,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 ActionButton(
                                     if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                     str(if (favorite) R.string.action_unfavorite else R.string.action_favorite),
-                                    if (!installed && !game.downloadable && download?.status?.isActive != true && download?.status != DownloadStatus.Paused) Modifier.focusRequester(primary) else Modifier,
+                                    if (!installed && !game.downloadable && game.system != Steam.System && download?.status?.isActive != true && download?.status != DownloadStatus.Paused) Modifier.focusRequester(primary) else Modifier,
                                 ) { vm.toggleFavorite() }
                                 ActionButton(Icons.Filled.Bookmarks, str(R.string.action_shelves)) { shelfPicker = true }
                                 ExtraKind.entries.forEach { kind ->

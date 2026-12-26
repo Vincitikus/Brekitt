@@ -428,6 +428,12 @@
     <string name="status_kept_zipped">Se conserva comprimido: descomprimirlo necesita %1$s de espacio libre</string>
     <string name="status_paused">En pausa</string>
     <string name="status_queued">En cola</string>
+    <string name="steam_account">ID De Steam O Nombre De Perfil</string>
+    <string name="steam_key_hint">Tu clave está en steamcommunity.com/dev/apikey</string>
+    <string name="steam_no_app">Los juegos de Steam necesitan GameNative. Instálalo en Ajustes > Emuladores.</string>
+    <string name="steam_refused">Steam no aceptó esta cuenta y clave.</string>
+    <string name="steam_title">Steam</string>
+    <string name="steam_unreachable">No se pudo conectar con Steam.</string>
     <string name="storage_granted">Acceso a archivos permitido</string>
     <string name="storage_granted_detail">Los juegos se guardan directamente en tu carpeta de ROM.</string>
     <string name="storage_needed">Permitir acceso a archivos</string>

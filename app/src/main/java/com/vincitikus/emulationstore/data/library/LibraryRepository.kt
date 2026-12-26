@@ -67,12 +67,15 @@ class LibraryRepository(
     private val settings: SettingsRepository,
     private val endpoints: EndpointSelector,
     scope: CoroutineScope,
+    /** Games that come from an account instead of a source, already in the library's form. */
+    accountGames: kotlinx.coroutines.flow.Flow<List<LibraryGame>> = kotlinx.coroutines.flow.flowOf(emptyList()),
 ) {
     /** Null until the first read of the cache finishes. */
     val library: StateFlow<Library?> = combine(
         database.games().observeRows(),
         settings.settings.map { it.sources to it.prefs.duplicateWinners }.distinctUntilChanged(),
-    ) { rows, (sources, winners) -> merge(rows, sources, winners) }
+        accountGames,
+    ) { rows, (sources, winners), others -> merge(rows, sources, winners, others) }
         .flowOn(Dispatchers.Default)
         .stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -134,7 +137,7 @@ class LibraryRepository(
         return base + "/" + reference.trimStart('/')
     }
 
-    private fun merge(rows: List<GameRow>, sources: List<Source>, winners: Map<String, String>): Library {
+    private fun merge(rows: List<GameRow>, sources: List<Source>, winners: Map<String, String>, others: List<LibraryGame> = emptyList()): Library {
         val byId = sources.filter { it.enabled }.associateBy { it.id }
         val order = compareBy<GameRow>(
             { if (winners.isNotEmpty() && winners[duplicateId(it.system, it.fileName)] == it.sourceId) 0 else 1 },
@@ -163,6 +166,7 @@ class LibraryRepository(
                     downloadable = sorted.any { byId.getValue(it.sourceId).type.isRemote },
                 )
             }
+            .plus(others)
             .sortedBy { it.sortKey }
         val systems = games.groupBy { it.system }.map { (slug, list) ->
             val info = SystemCatalog.get(slug)

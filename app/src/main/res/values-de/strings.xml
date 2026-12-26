@@ -428,6 +428,12 @@
     <string name="status_kept_zipped">Bleibt gepackt: Zum Entpacken werden %1$s freier Speicher benötigt</string>
     <string name="status_paused">Pausiert</string>
     <string name="status_queued">In Warteschlange</string>
+    <string name="steam_account">Steam-ID Oder Profilname</string>
+    <string name="steam_key_hint">Deinen Schlüssel findest du unter steamcommunity.com/dev/apikey</string>
+    <string name="steam_no_app">Steam-Spiele benötigen GameNative. Installiere es unter Einstellungen > Emulatoren.</string>
+    <string name="steam_refused">Steam hat dieses Konto und den Schlüssel nicht akzeptiert.</string>
+    <string name="steam_title">Steam</string>
+    <string name="steam_unreachable">Steam konnte nicht erreicht werden.</string>
     <string name="storage_granted">Dateizugriff erlaubt</string>
     <string name="storage_granted_detail">Spiele werden direkt in deinem ROM-Ordner gespeichert.</string>
     <string name="storage_needed">Dateizugriff erlauben</string>

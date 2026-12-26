@@ -79,6 +79,9 @@ data class UserPrefs(
     val raUser: String = "",
     /** The account's web API key, sealed so it is not readable in a backup of the app. */
     val raKeySealed: String = "",
+    /** The 17-digit id of the Steam account whose games are shown; blank for none. */
+    val steamId: String = "",
+    val steamKeySealed: String = "",
     /** The setup page that offers a RetroAchievements account was answered. */
     val raAsked: Boolean = false,
     /** Show a RomM server's collections as shelves. */
@@ -170,6 +173,13 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val se
     /** Saves the RetroAchievements account; blank values remove it. */
     suspend fun setRetroAccount(user: String, key: String) = updatePrefs {
         it.copy(raUser = user, raKeySealed = if (key.isEmpty()) "" else secrets.encrypt(key), raAsked = true)
+    }
+
+    val steamKey: String? get() = current.prefs.steamKeySealed.takeIf { it.isNotEmpty() }?.let(secrets::decrypt)?.takeIf { it.isNotEmpty() }
+
+    /** Saves the Steam account; blank values remove it. */
+    suspend fun setSteamAccount(id: String, key: String) = updatePrefs {
+        it.copy(steamId = id, steamKeySealed = if (key.isEmpty()) "" else secrets.encrypt(key))
     }
 
     /** Wipes every preference and source. */

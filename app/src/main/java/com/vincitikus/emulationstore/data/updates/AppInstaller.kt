@@ -168,6 +168,7 @@ class AppInstaller(
             known("cemu", "SSimco", "Cemu"),
             known("armsx3", "ARMSX2", "ARMSX3"),
             known("vita3k", "Vita3K", "Vita3K-Android"),
+            Installable("gamenative", "GameNative", ReleaseSource("utkarshdalal", "GameNative"), com.vincitikus.emulationstore.data.steam.Steam.Launchers),
         )
     }
 }

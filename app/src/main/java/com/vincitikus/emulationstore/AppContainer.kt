@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import com.vincitikus.emulationstore.data.library.GameBadges
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -45,6 +46,7 @@ class AppContainer(
     secrets: SecretCodec = SecretBox(),
     /** Where RetroAchievements is reached; tests point this at a server of their own. */
     retroSite: String = RetroAchievements.Site,
+    steamSite: String = com.vincitikus.emulationstore.data.steam.SteamLibrary.Site,
     retroMedia: String = RetroAchievements.Media,
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -83,13 +85,17 @@ class AppContainer(
 
     val installed = InstalledIndex(settings, appScope)
 
-    val library = LibraryRepository(database, settings, endpoints, appScope)
+    val steam = com.vincitikus.emulationstore.data.steam.SteamLibrary(httpClient, settings, java.io.File(context.filesDir, "steam-games.json"), steamSite.toHttpUrl())
+    val library = LibraryRepository(
+        database, settings, endpoints, appScope,
+        steam.games.map { games -> games.map(com.vincitikus.emulationstore.data.steam.Steam::toLibraryGame) },
+    )
 
     val shelves = ShelfRepository(database.shelves(), appScope)
 
     val bios = BiosRepository(File(context.filesDir, "bios.json"), settings)
 
-    val sync = LibrarySync(context, database, settings, gateway, installed, bios, shelves, appScope)
+    val sync = LibrarySync(context, database, settings, gateway, installed, bios, shelves, appScope).also { it.alsoSync = { steam.refresh() } }
 
     val downloads = DownloadRepository(context, database.downloads(), library, settings, appScope)
 

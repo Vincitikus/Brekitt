@@ -428,6 +428,12 @@
     <string name="status_kept_zipped">保持压缩状态：解压需要 %1$s 可用空间</string>
     <string name="status_paused">已暂停</string>
     <string name="status_queued">排队中</string>
+    <string name="steam_account">Steam ID 或个人资料名称</string>
+    <string name="steam_key_hint">密钥位于 steamcommunity.com/dev/apikey</string>
+    <string name="steam_no_app">Steam 游戏需要 GameNative。请在 设置 > 模拟器 中安装。</string>
+    <string name="steam_refused">Steam 未接受此账户和密钥。</string>
+    <string name="steam_title">Steam</string>
+    <string name="steam_unreachable">无法连接到 Steam。</string>
     <string name="storage_granted">已允许文件访问</string>
     <string name="storage_granted_detail">游戏将直接保存到 ROM 文件夹。</string>
     <string name="storage_needed">允许文件访问</string>

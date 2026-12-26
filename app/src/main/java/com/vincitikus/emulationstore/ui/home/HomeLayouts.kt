@@ -100,6 +100,7 @@ fun continueGames(library: Library, played: Map<String, Played>, limit: Int = 4)
  * False means the game's page should open instead, where the choice can be made.
  */
 suspend fun startNow(container: AppContainer, context: Context, game: LibraryGame): Boolean {
+    if (game.system == com.vincitikus.emulationstore.data.steam.Steam.System) return com.vincitikus.emulationstore.data.steam.Steam.start(context, container.playTimes, game.key)
     val found = EmulatorCatalog.installed(context, game.system)
     val chosen = container.settings.current.prefs.emulators[game.system]
     val with = found.firstOrNull { it.emulator.id == chosen } ?: found.singleOrNull() ?: return false

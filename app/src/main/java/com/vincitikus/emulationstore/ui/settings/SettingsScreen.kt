@@ -37,7 +37,9 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.InstallMobile
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Science
+import com.vincitikus.emulationstore.ui.home.gamesCount
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Update
@@ -122,6 +124,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
     val sync by container.sync.state.collectAsState()
     val covers by container.covers.progress.collectAsState()
     val certificates by container.certificates.state.collectAsState()
+    val steamGames by container.steam.games.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
     var dialog by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -264,6 +267,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                             else str(R.string.download_covers_detail),
                         ) { if (covers.running) container.covers.cancel() else container.covers.start() }
                         SettingRow(Icons.Filled.EmojiEvents, str(R.string.retro_title), prefs.raUser.ifBlank { str(R.string.retro_not_set) }) { dialog = "retro" }
+                        SettingRow(Icons.Filled.Cloud, str(R.string.steam_title), steamGames.size.takeIf { prefs.steamId.isNotBlank() }?.let { gamesCount(it) } ?: str(R.string.retro_not_set)) { dialog = "steam" }
                         SectionTitle(str(R.string.settings_updates))
                         SettingRow(Icons.Filled.SystemUpdate, str(R.string.emulators_title), str(R.string.emulators_detail)) { dialog = "emulators" }
                         SwitchRow(Icons.Filled.Update, str(R.string.update_checks), str(R.string.update_checks_detail), prefs.updateChecks) { v -> update { it.copy(updateChecks = v) } }
@@ -334,6 +338,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
         )
         "retro" -> RetroAccountDialog(::close)
         "emulators" -> EmulatorsDialog(::close)
+        "steam" -> SteamAccountDialog(::close)
         "certificates" -> CertificatesDialog(container.certificates, ::close)
         "clearLog" -> ConfirmDialog(
             str(R.string.clear_app_log), str(R.string.clear_app_log_confirm), str(R.string.action_clear),

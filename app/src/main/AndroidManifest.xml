@@ -31,6 +31,8 @@
 
     <!-- Emulators the app starts games in, hands files to, or asks about before it recommends unpacking a game. -->
     <queries>
+        <package android:name="app.gamenative" />
+        <package android:name="app.gamenative.gold" />
         <package android:name="com.retroarch" />
         <package android:name="com.retroarch.aarch64" />
         <package android:name="com.retroarch.ra32" />

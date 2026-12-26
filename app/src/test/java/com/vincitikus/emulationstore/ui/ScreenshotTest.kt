@@ -445,6 +445,17 @@ class ScreenshotTest {
         shoot("02-home-side-list", "Super Nintendo") { HomeScreen({}, {}, {}, {}, {}, {}) }
     }
 
+    @Test fun steamConsole() {
+        val names = listOf("Portal 2", "Hollow Depths", "Star Valley", "Rogue Legacy", "Dead Cells", "Hades", "Celeste", "Terraria")
+        container.steam.save(names.mapIndexed { index, name -> com.vincitikus.emulationstore.data.steam.SteamGame(620 + index, name, 60 * index) })
+        runBlocking { container.library.library.first { it?.systems?.any { system -> system.slug == "steam" } == true } }
+        shoot("17-steam-console", "Portal 2") { LibraryScreen("steam", null, {}, {}, {}, {}) }
+    }
+
+    @Test fun steamAccount() {
+        shootPopup("17-steam-account", "Steam ID Or Profile Name") { com.vincitikus.emulationstore.ui.settings.SteamAccountDialog {} }
+    }
+
     @Test fun playCalendar() {
         val hour = 3_600_000L
         val now = 1_798_200_000_000L

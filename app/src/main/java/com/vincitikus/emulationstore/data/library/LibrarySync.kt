@@ -65,6 +65,9 @@ class LibrarySync(
     private val shelves: ShelfRepository,
     private val scope: CoroutineScope,
 ) {
+    /** Run with every full sync, for libraries that are not sources. */
+    var alsoSync: (suspend () -> Unit)? = null
+
     private val _state = MutableStateFlow(SyncState())
     val state: StateFlow<SyncState> = _state.asStateFlow()
     private val lock = Mutex()
@@ -126,7 +129,10 @@ class LibrarySync(
                     AppLog.warn("Sync", "Source \"${source.name}\" (${source.type}) failed", e)
                 }
             }
-            if (onlySystem == null && onlySource == null) settings.updatePrefs { it.copy(lastSyncAt = System.currentTimeMillis()) }
+            if (onlySystem == null && onlySource == null) {
+                alsoSync?.invoke()
+                settings.updatePrefs { it.copy(lastSyncAt = System.currentTimeMillis()) }
+            }
             installed.refreshNow()
         } finally {
             _state.value = SyncState(running = false, errors = errors, done = sources.size, total = sources.size, finishedAt = System.currentTimeMillis())
