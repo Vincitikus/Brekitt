@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -63,9 +64,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.work.WorkManager
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.device.HomeApp
 import com.vincitikus.emulationstore.data.download.DownloadRepository
 import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
@@ -215,6 +218,21 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
         }
     }
 
+    // Android decides which home screen is used, and may be asked elsewhere, so this is read again each time.
+    var isHome by remember { mutableStateOf(HomeApp.isDefault(context)) }
+    LifecycleResumeEffect(Unit) {
+        isHome = HomeApp.isDefault(context)
+        onPauseOrDispose { }
+    }
+    val homeAsker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { isHome = HomeApp.isDefault(context) }
+    fun setHome(on: Boolean) {
+        AppLog.info("Home", if (on) "Asking Android to be the home screen" else "Opening Android's home screen choice")
+        runCatching {
+            if (on) HomeApp.offer(context)
+            homeAsker.launch(if (on) HomeApp.askIntent(context) else HomeApp.pickIntent())
+        }.onFailure { AppLog.warn("Home", "Android did not open its home screen choice", it) }
+    }
+
     val tabs = listOf(R.string.settings_general, R.string.settings_audio, R.string.settings_advanced, R.string.settings_about)
     PadHandler(enabled = dialog == null && logLines == null) {
         when (it) {
@@ -230,7 +248,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             tabs.forEachIndexed { index, label -> TabChip(str(label), tab == index) { tab = index } }
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(remember(tab) { ScrollState(0) }).padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,6 +265,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                             Icons.Filled.ViewCarousel, str(R.string.home_layout),
                             str(prefs.homeLayout.label),
                         ) { update { it.copy(homeLayout = it.homeLayout.next()) } }
+                        SwitchRow(Icons.Filled.Home, str(R.string.home_app), str(R.string.home_app_detail), isHome) { setHome(it) }
                         SwitchRow(Icons.Filled.VisibilityOff, str(R.string.hide_empty), str(R.string.hide_empty_detail), prefs.hideEmptySystems) { v -> update { it.copy(hideEmptySystems = v) } }
                         SettingRow(
                             Icons.Filled.Language, str(R.string.language),

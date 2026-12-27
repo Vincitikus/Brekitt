@@ -512,4 +512,8 @@
         <item quantity="one">Verbunden. %1$d Konsole mit Spielen.</item>
         <item quantity="other">Verbunden. %1$d Konsolen mit Spielen.</item>
     </plurals>
+    <string name="apps_title">Android-Apps</string>
+    <string name="android_settings">Android-Einstellungen</string>
+    <string name="home_app">Als Startbildschirm verwenden</string>
+    <string name="home_app_detail">Die Home-Taste öffnet diese App. Andere Apps stehen im Schnellmenü.</string>
 </resources>

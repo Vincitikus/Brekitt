@@ -302,6 +302,31 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun otherApps() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val packages = org.robolectric.Shadows.shadowOf(context.packageManager)
+        listOf("Chrome", "Dolphin", "RetroArch", "Settings").forEach { name ->
+            val app = android.content.ComponentName("example." + name.lowercase(), "example.Main")
+            packages.installPackage(android.content.pm.PackageInfo().apply {
+                packageName = app.packageName
+                applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = app.packageName; nonLocalizedLabel = name }
+            })
+            packages.addActivityIfNotPresent(app)
+            packages.addIntentFilterForActivity(app, android.content.IntentFilter(android.content.Intent.ACTION_MAIN).apply { addCategory(android.content.Intent.CATEGORY_LAUNCHER) })
+        }
+        shoot("18-apps", "RetroArch") { com.vincitikus.emulationstore.ui.apps.AppsScreen {} }
+        compose.onNodeWithText("Settings").assertExists()
+    }
+
+    @Test fun theAppIsOfferedAsHomeScreenOnlyWhenAsked() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage(context.packageName)
+        fun offered() = context.packageManager.queryIntentActivities(home, 0).size
+        check(offered() == 0)
+        com.vincitikus.emulationstore.data.device.HomeApp.offer(context)
+        check(offered() == 1)
+    }
+
     @Test fun homeExitDialog() {
         compose.setContent {
             EmulationStoreTheme {
@@ -589,6 +614,8 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("Games Folder").assertExists()
         compose.onNodeWithText("Updates And DLC Folder").assertExists()
+        // A focused text field would open the keyboard over the rows below it.
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.isFocused()).assertDoesNotExist()
         save("14-console-folder")
     }
 

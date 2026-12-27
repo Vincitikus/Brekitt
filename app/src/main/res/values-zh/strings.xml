@@ -505,4 +505,8 @@
     <plurals name="test_ok_platforms">
         <item quantity="other">已连接。有游戏的主机：%1$d 个</item>
     </plurals>
+    <string name="apps_title">安卓应用</string>
+    <string name="android_settings">安卓设置</string>
+    <string name="home_app">用作主屏幕</string>
+    <string name="home_app_detail">按主屏幕键会打开本应用。其他应用在快捷菜单中。</string>
 </resources>

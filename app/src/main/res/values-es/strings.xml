@@ -512,4 +512,8 @@
         <item quantity="one">Conectado. %1$d consola con juegos.</item>
         <item quantity="other">Conectado. %1$d consolas con juegos.</item>
     </plurals>
+    <string name="apps_title">Apps de Android</string>
+    <string name="android_settings">Ajustes de Android</string>
+    <string name="home_app">Usar como pantalla de inicio</string>
+    <string name="home_app_detail">El botón de inicio abre esta app. Las demás están en el menú rápido.</string>
 </resources>

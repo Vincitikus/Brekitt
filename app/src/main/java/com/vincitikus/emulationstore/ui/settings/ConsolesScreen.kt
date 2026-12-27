@@ -153,17 +153,18 @@ fun ConsolesScreen(onBack: () -> Unit) {
             confirm = PopupChoice(PadButton.Start, str(R.string.action_save)) { save() },
             backLabel = str(R.string.action_cancel), maxWidth = 580.dp,
         ) {
+            // Not the text field: that would open the keyboard over everything else in here.
             PopupFocus(focus, system.slug)
             Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(
                     folder, { folder = it }, singleLine = true, label = { Text(str(R.string.console_folder)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 // Shown where the folder would be with the games folder as it is picked in this popup.
                 val extrasDefault = ExtraStorage.defaultDir(settings.copy(prefs = settings.prefs.copy(systems = settings.prefs.systems + (system.slug to options.copy(gamesFolder = gamesFolder)))), system.slug).path
-                FolderRow(Icons.Filled.FolderOpen, str(R.string.console_games_folder), gamesFolder, File(settings.romRoot, RomStorage.safeName(folder.trim().ifEmpty { system.slug })).path, str(R.string.console_games_default), { runCatching { gamesPicker.launch(null) } }) { gamesFolder = null }
+                FolderRow(Icons.Filled.FolderOpen, str(R.string.console_games_folder), gamesFolder, File(settings.romRoot, RomStorage.safeName(folder.trim().ifEmpty { system.slug })).path, str(R.string.console_games_default), { runCatching { gamesPicker.launch(null) } }, Modifier.focusRequester(focus)) { gamesFolder = null }
                 FolderRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder, defaultBiosFolder, str(R.string.console_bios_default), { runCatching { biosPicker.launch(null) } }) { biosFolder = null }
                 FolderRow(Icons.Filled.Extension, str(R.string.console_extras_folder), extrasFolder, extrasDefault, str(R.string.console_extras_default), { runCatching { extrasPicker.launch(null) } }) { extrasFolder = null }
                 if (emulators.isNotEmpty()) FolderRow(
@@ -183,10 +184,10 @@ fun ConsolesScreen(onBack: () -> Unit) {
  * another folder; once one is picked, a second line below puts it back where it was.
  */
 @Composable
-private fun FolderRow(icon: ImageVector, title: String, picked: String?, default: String, backLabel: String, onPick: () -> Unit, onBack: () -> Unit) {
+private fun FolderRow(icon: ImageVector, title: String, picked: String?, default: String, backLabel: String, onPick: () -> Unit, modifier: Modifier = Modifier, onBack: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
-        Modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f, onClick = onPick).background(Neon.Panel, shape).padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f, onClick = onPick).background(Neon.Panel, shape).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = Neon.Cyan, modifier = Modifier.size(18.dp))

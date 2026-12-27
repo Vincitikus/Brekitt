@@ -2,6 +2,7 @@ package com.vincitikus.emulationstore
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.input.InputManager
 import android.os.Build
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.vincitikus.emulationstore.ui.AppLocale
 import com.vincitikus.emulationstore.ui.AppNavHost
@@ -62,6 +64,9 @@ class MainActivity : ComponentActivity() {
         deviceSwapped = { deviceSwapped },
         log = { AppLog.info("Pad", it) },
     )
+
+    /** The Home button, pressed while the app is the home screen and already in front. */
+    private val homePresses = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Whether the device's own button mode already swaps A/B, read again every time the app comes to the front. */
     private var deviceSwapped = false
@@ -115,7 +120,7 @@ class MainActivity : ComponentActivity() {
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                             // The keyboard pushes the app up instead of covering it, and lets it down again when it closes.
                             .imePadding()) {
-                        AppNavHost()
+                        AppNavHost(homePresses = homePresses)
                         com.vincitikus.emulationstore.ui.settings.UpdatePrompt()
                     }
                 }
@@ -133,6 +138,12 @@ class MainActivity : ComponentActivity() {
         container.playTimes.returned()
         container.installer.cameBack()
         lifecycleScope.launch { container.steam.refresh(force = false) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Coming back from a game leaves the screen it was started from; a press from inside the app goes to the first screen.
+        if (intent.hasCategory(Intent.CATEGORY_HOME) && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) homePresses.tryEmit(Unit)
     }
 
     override fun onStop() {

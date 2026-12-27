@@ -77,7 +77,7 @@ object EmulatorCatalog {
     val all: List<Emulator> = listOf(
         retroArch,
         Emulator("duckstation", "DuckStation", listOf("com.github.stenzek.duckstation"), setOf("psx")) { extra(it, "com.github.stenzek.duckstation.EmulationActivity", "bootPath") },
-        Emulator("armsx2", "ARMSX2", emptyList(), setOf("ps2")) { view(it) },
+        Emulator("armsx2", "ARMSX2", listOf("com.armsx2"), setOf("ps2")) { view(it, "com.armsx2.Main") },
         Emulator("nethersx2", "NetherSX2", listOf("xyz.aethersx2.android"), setOf("ps2")) { extra(it, "xyz.aethersx2.android.EmulationActivity", "bootPath") },
         Emulator("ppsspp", "PPSSPP", listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"), setOf("psp")) { view(it, "org.ppsspp.ppsspp.PpssppActivity") },
         Emulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii")) { extra(it, "org.dolphinemu.dolphinemu.ui.main.MainActivity", "AutoStartFile") },
@@ -87,7 +87,7 @@ object EmulatorCatalog {
             view(it, "org.yuzu.yuzu_emu.activities.EmulationActivity", "android.nfc.action.TECH_DISCOVERED")
         },
         Emulator("melonds", "melonDS", listOf("me.magnum.melonds"), setOf("nds")) { extra(it, "me.magnum.melonds.ui.emulator.EmulatorActivity", "uri") },
-        Emulator("m64plus", "M64Plus FZ", listOf("org.mupen64plusae.v3.fzurita.pro", "org.mupen64plusae.v3.fzurita"), setOf("n64")) {
+        Emulator("m64plus", "M64Plus FZ", listOf("org.mupen64plusae.v3.fzurita.pro", "org.mupen64plusae.v3.fzurita", "org.mupen64plusae.v3.alpha"), setOf("n64")) {
             view(it, "paulscode.android.mupen64plusae.SplashActivity")
         },
         Emulator("flycast", "Flycast", listOf("com.flycast.emulator"), setOf("dc", "naomi", "atomiswave")) { view(it, "com.flycast.emulator.MainActivity") },
@@ -96,8 +96,12 @@ object EmulatorCatalog {
         Emulator("armsx3", "ARMSX3", listOf("com.armsx3", "com.armsx3.play"), setOf("ps3")) { view(it) },
         Emulator("vita3k", "Vita3K", listOf("org.vita3k.emulator"), setOf("psvita")) { view(it) },
         Emulator("rpcsx", "RPCSX", listOf("net.rpcsx"), setOf("ps4")) { view(it) },
-        Emulator("hakux", "HakuX", emptyList(), setOf("xbox")) { view(it) },
-        Emulator("xendroid", "Xendroid", listOf("xendroid.compose"), setOf("xbox360")) { view(it) },
+        Emulator("hakux", "HakuX", listOf("com.rfandango.haku_x"), setOf("xbox")) { view(it, "com.rfandango.haku_x.LauncherActivity") },
+        // Xendroid+ is installed as the fork and keeps the names of the original. Both ask for the plain path.
+        Emulator("xendroid", "Xendroid", listOf("xendroid.compose", "xendroid.compose.fork"), setOf("xbox360")) {
+            Intent("xendroid.intent.action.xendroid").setComponent(ComponentName(it.packageName, "xendroid.compose.EmulatorHostActivity"))
+                .putExtra("game_uri", it.file.absolutePath)
+        },
         Emulator("yabasanshiro", "Yaba Sanshiro 2", listOf("org.devmiyax.yabasanshioro2.pro", "org.devmiyax.yabasanshioro2"), setOf("saturn")) { view(it) },
         Emulator("scummvm", "ScummVM", listOf("org.scummvm.scummvm"), setOf("scummvm")) { view(it) },
     )

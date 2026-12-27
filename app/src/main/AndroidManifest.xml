@@ -46,6 +46,11 @@
         <package android:name="me.magnum.melonds" />
         <package android:name="org.mupen64plusae.v3.fzurita" />
         <package android:name="org.mupen64plusae.v3.fzurita.pro" />
+        <package android:name="org.mupen64plusae.v3.alpha" />
+        <package android:name="com.armsx2" />
+        <package android:name="com.rfandango.haku_x" />
+        <package android:name="xendroid.compose" />
+        <package android:name="xendroid.compose.fork" />
         <package android:name="com.flycast.emulator" />
         <package android:name="io.github.azahar_emu.azahar" />
         <package android:name="org.azahar_emu.azahar" />
@@ -88,6 +93,19 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The app as the device's home screen. Off until the user turns it on in the settings. -->
+        <activity-alias
+            android:name=".HomeScreenActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Lets the share sheet read a game file or the error log. -->
         <provider

@@ -11,6 +11,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.background
 import android.app.Activity
 import android.content.ContextWrapper
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,6 +50,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
@@ -81,10 +85,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.vincitikus.emulationstore.ui.components.systemBarHeight
 import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.device.HomeApp
 import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.HomeLayout
 import com.vincitikus.emulationstore.ui.home.label
 import com.vincitikus.emulationstore.ui.home.next
+import com.vincitikus.emulationstore.ui.apps.AppsScreen
 import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.detail.GameDetailScreen
@@ -100,6 +106,8 @@ import com.vincitikus.emulationstore.ui.shelves.ShelfEditScreen
 import com.vincitikus.emulationstore.ui.sources.SourceEditScreen
 import com.vincitikus.emulationstore.ui.sources.SourcesScreen
 import com.vincitikus.emulationstore.ui.theme.Neon
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -113,13 +121,14 @@ import kotlinx.serialization.Serializable
 @Serializable object SearchRoute
 @Serializable object SettingsRoute
 @Serializable object ConsolesRoute
+@Serializable object AppsRoute
 @Serializable object SourcesRoute
 /** [id] null adds a new source of [type]; [scan] opens the QR scanner at once. */
 @Serializable data class SourceEditRoute(val id: String? = null, val type: String = "RomM", val scan: Boolean = false, val firstRun: Boolean = false)
 @Serializable data class ShelfEditRoute(val id: String)
 
 @Composable
-fun AppNavHost(nav: NavHostController = rememberNavController()) {
+fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Flow<Unit> = emptyFlow()) {
     val container = LocalContainer.current
     val onboarded = remember { container.settings.current.prefs.onboarded }
     var quickMenu by remember { mutableStateOf(false) }
@@ -138,6 +147,13 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
         if (it == PadButton.Start && container.settings.current.prefs.onboarded) {
             quickMenu = !quickMenu
             AppLog.info("Menu", if (quickMenu) "Quick menu opened" else "Quick menu closed with Start")
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        homePresses.collect {
+            quickMenu = false
+            nav.popBackStack(HomeRoute, inclusive = false)
         }
     }
 
@@ -213,6 +229,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
                     onReset = { nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } },
                 )
             }
+            composable<AppsRoute> { AppsScreen(onBack = { nav.popBackStack() }) }
             composable<ConsolesRoute> { ConsolesScreen(onBack = { nav.popBackStack() }) }
             composable<SourcesRoute> {
                 SourcesScreen(
@@ -251,7 +268,8 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
 private fun ExitOnBack() {
     var asking by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    BackHandler { asking = true }
+    // There is nothing to go back to behind the home screen, so Back does nothing there.
+    BackHandler { asking = !HomeApp.isDefault(context) }
     if (asking) ExitDialog(
         onExit = {
             asking = false
@@ -291,6 +309,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
     val settings by container.settings.settings.collectAsState()
     val sync by container.sync.state.collectAsState()
     val layout = settings.prefs.homeLayout
+    val context = LocalContext.current
     val actions = listOf(
         QuickAction(Icons.Filled.Home, str(R.string.home)) { go(HomeRoute) },
         QuickAction(Icons.Filled.Download, str(R.string.downloads_title)) { go(DownloadsRoute) },
@@ -305,6 +324,11 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
         },
         QuickAction(Icons.Filled.Dns, str(R.string.sources)) { go(SourcesRoute) },
         QuickAction(Icons.Filled.Settings, str(R.string.settings)) { go(SettingsRoute) },
+        QuickAction(Icons.Filled.Apps, str(R.string.apps_title)) { go(AppsRoute) },
+        QuickAction(Icons.Filled.Android, str(R.string.android_settings)) {
+            onDismiss()
+            runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        },
     )
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
@@ -328,16 +352,18 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
             Text(str(R.string.quick_menu), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             ControllerHints(listOf(Hint(PadButton.A, str(R.string.hint_select)), Hint(PadButton.B, str(R.string.action_close))))
         }
-        actions.chunked(3).forEachIndexed { row, chunk ->
+        actions.chunked(QuickColumns).forEachIndexed { row, chunk ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 chunk.forEachIndexed { column, action ->
                     QuickTile(action, Modifier.weight(1f).then(if (row == 0 && column == 0) Modifier.focusRequester(first) else Modifier))
                 }
-                repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
+                repeat(QuickColumns - chunk.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
 }
+
+private const val QuickColumns = 4
 
 @Composable
 private fun QuickTile(action: QuickAction, modifier: Modifier) {

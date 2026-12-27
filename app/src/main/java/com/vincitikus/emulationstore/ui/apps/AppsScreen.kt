@@ -1,0 +1,108 @@
+package com.vincitikus.emulationstore.ui.apps
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.device.DeviceApp
+import com.vincitikus.emulationstore.data.device.DeviceApps
+import com.vincitikus.emulationstore.data.util.AppLog
+import com.vincitikus.emulationstore.ui.components.LoadingState
+import com.vincitikus.emulationstore.ui.components.NeonTopBar
+import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.ui.components.neonClickable
+import com.vincitikus.emulationstore.ui.str
+import com.vincitikus.emulationstore.ui.theme.Neon
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** The other apps on the device, so nothing is out of reach while this app is the home screen. */
+@Composable
+fun AppsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var apps by remember { mutableStateOf<List<DeviceApp>?>(null) }
+    var visits by remember { mutableIntStateOf(0) }
+    val first = remember { FocusRequester() }
+    // Read again whenever the app is back in front: something may have been installed or removed.
+    LifecycleResumeEffect(Unit) {
+        visits++
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(visits) { apps = withContext(Dispatchers.IO) { DeviceApps.list(context) } }
+
+    Column(Modifier.fillMaxSize()) {
+        NeonTopBar(title = str(R.string.apps_title), onBack = onBack)
+        val list = apps
+        if (list == null) LoadingState()
+        else {
+            PopupFocus(first)
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(112.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(list, key = { _, app -> app.component.flattenToString() }) { index, app ->
+                    AppTile(app, if (index == 0) Modifier.focusRequester(first) else Modifier) {
+                        AppLog.info("Apps", "Opening ${app.component.packageName}")
+                        runCatching { context.startActivity(DeviceApps.intent(app)) }
+                            .onFailure { AppLog.warn("Apps", "${app.component.packageName} did not open", it) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppTile(app: DeviceApp, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier.fillMaxWidth().neonClickable(shape, onClick = onClick).clip(shape).background(Neon.Panel).padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            if (app.icon != null) Image(remember(app) { app.icon.asImageBitmap() }, null, Modifier.fillMaxSize())
+            else Icon(Icons.Filled.Android, null, tint = Color.White, modifier = Modifier.fillMaxSize())
+        }
+        Text(
+            app.name, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}

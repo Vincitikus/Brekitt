@@ -40,7 +40,7 @@ class PlayTest {
         assertEquals(listOf("Dufolium", "Eden"), EmulatorCatalog.installed(context, "switch-2").map { it.emulator.name })
         assertEquals(listOf("Eden"), EmulatorCatalog.installed(context, "switch").map { it.emulator.name })
         assertEquals(listOf("M64Plus FZ", "RetroArch"), EmulatorCatalog.installed(context, "n64").map { it.emulator.name })
-        // HakuX is known by the package its installer turned out to hold.
+        // A build under another name is known by the package its installer turned out to hold.
         assertTrue(EmulatorCatalog.installed(context, "xbox").isEmpty())
         install("example.hakux")
         EmulatorCatalog.learned = mapOf("hakux" to listOf("example.hakux"))
@@ -52,6 +52,19 @@ class PlayTest {
         // Every console of the list has a RetroArch core or an emulator of its own.
         val covered = EmulatorCatalog.all.flatMap { it.systems }.toSet()
         assertTrue(listOf("ps4", "xbox", "xbox360", "saturn", "scummvm", "atari-st", "philips-cd-i", "fairchild-channel-f", "pc-9800-series", "x68000", "ps2", "wiiu").all { it in covered })
+    }
+
+    @Test fun emulatorsAreFoundUnderTheNamesTheirGitHubBuildsAreInstalledAs() {
+        install("org.mupen64plusae.v3.alpha", "com.armsx2", "com.rfandango.haku_x", "xendroid.compose.fork")
+        fun only(system: String) = EmulatorCatalog.installed(context, system).single()
+        assertEquals("org.mupen64plusae.v3.alpha", only("n64").packageName)
+        assertEquals("com.armsx2", only("ps2").packageName)
+        assertEquals("com.rfandango.haku_x", only("xbox").packageName)
+        val game = File(context.cacheDir, "Game.iso").apply { writeText("iso") }
+        val intent = only("xbox360").let { it.emulator.intent(context, it.packageName, game, "xbox360") }
+        assertEquals("xendroid.compose.fork", intent.component!!.packageName)
+        assertEquals("xendroid.compose.EmulatorHostActivity", intent.component!!.className)
+        assertEquals(game.absolutePath, intent.getStringExtra("game_uri"))
     }
 
     @Test fun retroArchIsStartedWithTheGameAndItsConsolesCore() {

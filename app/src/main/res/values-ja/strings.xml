@@ -505,4 +505,8 @@
     <plurals name="test_ok_platforms">
         <item quantity="other">接続しました。ゲームのある本体: %1$d</item>
     </plurals>
+    <string name="apps_title">Androidアプリ</string>
+    <string name="android_settings">Android設定</string>
+    <string name="home_app">ホーム画面として使う</string>
+    <string name="home_app_detail">ホームボタンでこのアプリを開きます。ほかのアプリはクイックメニューにあります。</string>
 </resources>
