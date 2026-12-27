@@ -135,9 +135,14 @@ class MainActivity : ComponentActivity() {
         container.feedback.setForeground(true)
         container.installed.refresh()
         container.sync.startOnOpen()
-        container.playTimes.returned()
         container.installer.cameBack()
         lifecycleScope.launch { container.steam.refresh(force = false) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Not in onStart: an emulator that closes at once never hides this app, only pauses it.
+        container.playTimes.returned()
     }
 
     override fun onNewIntent(intent: Intent) {

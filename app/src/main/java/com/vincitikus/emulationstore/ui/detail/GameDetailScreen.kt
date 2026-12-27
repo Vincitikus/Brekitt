@@ -3,7 +3,7 @@ package com.vincitikus.emulationstore.ui.detail
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -339,9 +339,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val playTimes = LocalContainer.current.playTimes
     val playFailed = context.getString(R.string.play_failed)
     val vitaNotInstalled = str(R.string.play_vita_install)
-    LifecycleStartEffect(vm) {
+    LifecycleResumeEffect(vm) {
         vm.cameBack(vitaNotInstalled)
-        onStopOrDispose { }
+        onPauseOrDispose { }
     }
     val extras = LocalContainer.current.extras
     val settings by LocalContainer.current.settings.settings.collectAsState()
