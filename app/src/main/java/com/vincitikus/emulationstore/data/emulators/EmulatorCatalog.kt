@@ -55,7 +55,7 @@ object EmulatorCatalog {
 
     /** The RetroArch core that plays each console. A core the user has not downloaded in RetroArch makes RetroArch say so. */
     val RetroArchCores = mapOf(
-        "nes" to "fceumm", "fds" to "fceumm", "snes" to "snes9x", "n64" to "mupen64plus_next_gles3",
+        "nes" to "fceumm", "fds" to "fceumm", "snes" to "snes9x",
         "gb" to "gambatte", "gbc" to "gambatte", "gba" to "mgba", "nds" to "melondsds", "virtualboy" to "mednafen_vb",
         "g-and-w" to "gw", "pokemon-mini" to "pokemini",
         "atari-st" to "hatari", "philips-cd-i" to "same_cdi", "fairchild-channel-f" to "freechaf", "pc-9800-series" to "np2kai", "x68000" to "px68k",

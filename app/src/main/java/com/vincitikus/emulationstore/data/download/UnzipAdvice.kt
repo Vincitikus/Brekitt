@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.data.download
 
+import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.data.systems.DeviceKind
 import com.vincitikus.emulationstore.data.systems.GameFiles
 import com.vincitikus.emulationstore.data.systems.SystemCatalog
@@ -76,7 +77,7 @@ object UnzipAdvice {
         if (members != null && holdsDiscFiles(members)) return Advice(true, Reason.HoldsDiscFiles)
         NeedFiles.firstOrNull { system in it.systems && it.packages.any(installed) }?.let { return Advice(true, Reason.EmulatorNeedsFiles, it.name) }
         if (SystemCatalog.unzipByDefault(system)) return Advice(true, Reason.ConsoleNeedsFiles)
-        if (RetroArch.any(installed)) return Advice(false, Reason.EmulatorOpensPacked, "RetroArch")
+        if (system in EmulatorCatalog.RetroArchCores && RetroArch.any(installed)) return Advice(false, Reason.EmulatorOpensPacked, "RetroArch")
         return Advice(false, Reason.ConsoleOpensPacked)
     }
 }

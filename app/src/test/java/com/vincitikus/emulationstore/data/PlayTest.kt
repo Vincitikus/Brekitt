@@ -43,7 +43,7 @@ class PlayTest {
         install("io.github.vincitikus.dufolium", "dev.eden.eden_emulator", "com.retroarch.aarch64", "org.mupen64plusae.v3.fzurita")
         assertEquals(listOf("Dufolium", "Eden"), EmulatorCatalog.installed(context, "switch-2").map { it.emulator.name })
         assertEquals(listOf("Eden"), EmulatorCatalog.installed(context, "switch").map { it.emulator.name })
-        assertEquals(listOf("M64Plus FZ", "RetroArch"), EmulatorCatalog.installed(context, "n64").map { it.emulator.name })
+        assertEquals(listOf("M64Plus FZ"), EmulatorCatalog.installed(context, "n64").map { it.emulator.name })
         // A build under another name is known by the package its installer turned out to hold.
         assertTrue(EmulatorCatalog.installed(context, "xbox").isEmpty())
         install("example.hakux")

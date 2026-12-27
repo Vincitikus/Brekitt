@@ -165,6 +165,8 @@ class DownloadRulesTest {
         // A cartridge game stays packed, and RetroArch is named when it is there to open it.
         assertEquals("false ConsoleOpensPacked null", advise("snes", "Game.zip"))
         assertEquals("false EmulatorOpensPacked RetroArch", advise("snes", "Game.7z", "com.retroarch.aarch64"))
+        // N64 games are not played in RetroArch, so it is not the reason.
+        assertEquals("false ConsoleOpensPacked null", advise("n64", "Game.zip", "com.retroarch.aarch64"))
         // No emulator opens a .rar.
         assertEquals("true RarNeedsUnpacking null", advise("snes", "Game.rar", "com.retroarch"))
         // Disc games are unpacked, and an installed emulator that needs it is the reason given.
