@@ -117,6 +117,17 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- Reads games for emulators that also need the files beside them. Only Android itself and apps given leave get in. -->
+        <provider
+            android:name=".data.emulators.GameFolderProvider"
+            android:authorities="${applicationId}.games"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
 
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

@@ -3,11 +3,15 @@ package com.vincitikus.emulationstore.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
+import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
+import com.vincitikus.emulationstore.data.emulators.GameFolderProvider
 import com.vincitikus.emulationstore.data.library.PlayTimes
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -146,9 +150,40 @@ class PlayTest {
             java.util.zip.ZipOutputStream(outputStream()).use { it.putNextEntry(java.util.zip.ZipEntry("app/PCSB00002/eboot.bin")); it.closeEntry() }
         }
         assertEquals("PCSB00002", start(packed).getStringArrayExtra("AppStartParameters")!![1])
+        // A package has a name that says nothing and its ID in the header.
+        val header = ByteArray(0x30) + "UP0000-PCSE00003_00-GAME000000000000".toByteArray() + ByteArray(100)
+        val packages = File(context.cacheDir, "Package.zip").apply {
+            java.util.zip.ZipOutputStream(outputStream()).use { it.putNextEntry(java.util.zip.ZipEntry("sALXkKgU.pkg")); it.write(header); it.closeEntry() }
+        }
+        assertEquals("PCSE00003", start(packages).getStringArrayExtra("AppStartParameters")!![1])
+        assertEquals("PCSE00003", start(File(context.cacheDir, "Bare.pkg").apply { writeBytes(header) }).getStringArrayExtra("AppStartParameters")!![1])
         val unknown = start(File(context.cacheDir, "Unknown.vpk").apply { writeText("x") })
         assertEquals(main, unknown.component)
         assertNull(unknown.getStringArrayExtra("AppStartParameters"))
+    }
+
+    @Test fun flycastReachesTheTracksBesideACueSheetAndNothingElse() {
+        install("com.flycast.emulator")
+        val dir = File(context.cacheDir, "dc").apply { deleteRecursively(); mkdirs() }.canonicalFile
+        val cue = File(dir, "Game (USA)/Game (USA).cue").apply { parentFile!!.mkdirs(); writeText("cue") }
+        val track = File(dir, "Game (USA)/Track 1.bin").apply { writeText("track") }
+        val other = File(dir, "Other.bin").apply { writeText("other") }
+        val intent = EmulatorCatalog.installed(context, "dc").first().let { it.emulator.intent(context, it.packageName, cue, "dc") }
+        val address = intent.data!!
+        assertEquals(context.packageName + ".games", address.authority)
+        assertEquals(cue.path, DocumentsContract.getDocumentId(address))
+        assertEquals(cue.parent, DocumentsContract.getTreeDocumentId(address))
+
+        val provider = GameFolderProvider()
+        val folder = cue.parent!!
+        assertEquals(listOf(folder, cue.path), provider.findDocumentPath(folder, cue.path).path)
+        assertTrue(provider.isChildDocument(folder, "$folder/Track 1.bin"))
+        assertFalse(provider.isChildDocument(folder, other.path))
+        assertFalse(provider.isChildDocument(folder, "$folder/../Other.bin"))
+        assertEquals(listOf(cue.name, track.name), provider.queryChildDocuments(folder, null, null as String?).use { rows ->
+            generateSequence { if (rows.moveToNext()) rows.getString(1) else null }.toList()
+        })
+        assertThrows(java.io.FileNotFoundException::class.java) { provider.openDocument(cue.path, "rw", null) }
     }
 
     @Test fun playTimeRunsFromStartingAGameUntilTheAppIsLookedAtAgain() {

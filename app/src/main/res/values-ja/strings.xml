@@ -267,6 +267,7 @@
     <string name="play_no_emulator">この本体のエミュレーターがインストールされていません。</string>
     <string name="play_with">プレイに使うアプリ</string>
     <string name="play_with_hint">選択はこの本体に保存され、設定 > 本体で変更できます。</string>
+    <string name="play_vita_install">先にこのゲームを Vita3K にインストールしてください。Vita3K を開き、+ をタップしてゲームの zip を選びます。</string>
     <string name="played_line">プレイ時間 %1$s · 最終プレイ %2$s</string>
     <string name="qr_camera_failed">カメラを起動できませんでした。代わりにペアリングコードを使ってください。</string>
     <string name="qr_no_camera_title">このデバイスにはカメラがありません</string>

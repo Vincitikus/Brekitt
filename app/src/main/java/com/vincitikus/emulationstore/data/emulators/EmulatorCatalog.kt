@@ -24,13 +24,16 @@ class Emulator(
     private val start: (Start) -> Intent?,
 ) {
     /** What an emulator is started with: its package, the game's file, and the same file as an address other apps may read. */
-    class Start(val packageName: String, val file: File, val uri: Uri, val system: String)
+    class Start(val packageName: String, val file: File, val uri: Uri, val system: String, private val context: Context) {
+        /** The file's address for an emulator that also opens the files beside it. */
+        fun uriInFolder(): Uri = GameFolderProvider.share(context, packageName, file)
+    }
 
     fun intent(context: Context, packageName: String, file: File, system: String): Intent {
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
         // The leave given with an intent ends with the screen that got it, and some emulators open the game from their next one.
         runCatching { context.grantUriPermission(packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        val asked = start(Start(packageName, file, uri, system))
+        val asked = start(Start(packageName, file, uri, system, context))
             ?: checkNotNull(context.packageManager.getLaunchIntentForPackage(packageName)) { "$name has no screen to open" }
         return asked
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -79,14 +82,33 @@ object EmulatorCatalog {
     private fun unpackedPs3Disc(eboot: File): File? =
         eboot.parentFile?.parentFile?.takeIf { eboot.name.equals("EBOOT.BIN", ignoreCase = true) && it.name == "PS3_GAME" }?.parentFile
 
-    /** The title ID (such as PCSE00001) in the name of a Vita game's file or folder, or of the folder inside it. */
+    private val VitaId = Regex("PCS[A-Z][0-9]{5}")
+
+    /**
+     * The title ID (such as PCSE00001) of a Vita game: from the name of its file or folder, from
+     * the names inside its zip, or from the start of the package it holds, whose name says nothing.
+     */
     private fun vitaTitleId(file: File): String? {
-        val id = Regex("PCS[A-Z][0-9]{5}")
-        id.find(file.absolutePath)?.let { return it.value }
-        if (!file.extension.equals("zip", ignoreCase = true) && !file.extension.equals("vpk", ignoreCase = true)) return null
+        VitaId.find(file.absolutePath)?.let { return it.value }
         return runCatching {
-            java.util.zip.ZipFile(file).use { zip -> zip.entries().asSequence().take(200).firstNotNullOfOrNull { id.find(it.name)?.value } }
+            when (file.extension.lowercase()) {
+                "pkg" -> file.inputStream().use(::vitaPackageId)
+                "zip", "vpk" -> java.util.zip.ZipFile(file).use { zip ->
+                    zip.entries().asSequence().take(200).firstNotNullOfOrNull { VitaId.find(it.name)?.value }
+                        ?: zip.entries().asSequence().take(200).filter { it.name.endsWith(".pkg", ignoreCase = true) }
+                            .firstNotNullOfOrNull { zip.getInputStream(it).use(::vitaPackageId) }
+                }
+                else -> null
+            }
         }.getOrNull()
+    }
+
+    /** A package begins with a short plain header that holds its content ID, such as "UP0000-PCSE00001_00-...". */
+    private fun vitaPackageId(content: java.io.InputStream): String? {
+        val header = ByteArray(0x60)
+        var read = 0
+        while (read < header.size) read += content.read(header, read, header.size - read).takeIf { it > 0 } ?: break
+        return VitaId.find(String(header, 0, read, Charsets.ISO_8859_1))?.value
     }
 
     private val retroArch = Emulator(
@@ -123,7 +145,10 @@ object EmulatorCatalog {
             // Older versions keep only the path of an address they are opened with, which leads nowhere.
             extra(it, "paulscode.android.mupen64plusae.SplashActivity", "paulscode.android.mupen64plusae.ActivityHelper.Keys.ROM_PATH")
         },
-        Emulator("flycast", "Flycast", listOf("com.flycast.emulator"), setOf("dc", "naomi", "atomiswave")) { view(it, "com.flycast.emulator.MainActivity") },
+        Emulator("flycast", "Flycast", listOf("com.flycast.emulator"), setOf("dc", "naomi", "atomiswave")) {
+            // A disc is often a cue or gdi file with its tracks beside it.
+            view(it, "com.flycast.emulator.MainActivity").setDataAndType(it.uriInFolder(), "application/octet-stream")
+        },
         Emulator("azahar", "Azahar", listOf("io.github.azahar_emu.azahar", "org.azahar_emu.azahar"), setOf("3ds")) { view(it) },
         Emulator("cemu", "Cemu", listOf("info.cemu.cemu"), setOf("wiiu")) { view(it) },
         Emulator("armsx3", "ARMSX3", listOf("com.armsx3", "com.armsx3.play"), setOf("ps3")) {

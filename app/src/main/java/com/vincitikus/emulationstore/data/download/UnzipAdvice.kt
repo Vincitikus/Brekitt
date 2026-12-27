@@ -71,6 +71,8 @@ object UnzipAdvice {
     fun advise(system: String, fileName: String, members: List<String>? = null, installed: (String) -> Boolean): Advice {
         if (SystemCatalog.get(system)?.kind == DeviceKind.Arcade) return Advice(false, Reason.ArcadeSet)
         if (Archives.kind(fileName) == Archives.Kind.Rar) return Advice(true, Reason.RarNeedsUnpacking)
+        // Vita3K installs a game from its zip, however many files are in it.
+        if (system == "psvita") return Advice(false, Reason.ConsoleOpensPacked)
         if (members != null && holdsDiscFiles(members)) return Advice(true, Reason.HoldsDiscFiles)
         NeedFiles.firstOrNull { system in it.systems && it.packages.any(installed) }?.let { return Advice(true, Reason.EmulatorNeedsFiles, it.name) }
         if (SystemCatalog.unzipByDefault(system)) return Advice(true, Reason.ConsoleNeedsFiles)

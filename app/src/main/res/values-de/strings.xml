@@ -267,6 +267,7 @@
     <string name="play_no_emulator">Für diese Konsole ist kein Emulator installiert.</string>
     <string name="play_with">Spielen mit</string>
     <string name="play_with_hint">Deine Wahl gilt für diese Konsole und lässt sich unter Einstellungen > Konsolen ändern.</string>
+    <string name="play_vita_install">Installiere dieses Spiel zuerst in Vita3K: Vita3K öffnen, auf + tippen und die ZIP-Datei des Spiels wählen.</string>
     <string name="played_line">Gespielt: %1$s · Zuletzt: %2$s</string>
     <string name="qr_camera_failed">Die Kamera konnte nicht gestartet werden. Verwende stattdessen einen Kopplungscode.</string>
     <string name="qr_no_camera_title">Dieses Gerät Hat Keine Kamera</string>

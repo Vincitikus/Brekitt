@@ -3,6 +3,7 @@ package com.vincitikus.emulationstore.ui.detail
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -276,12 +277,22 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
             if (started) {
                 AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName})")
                 container.playTimes.started(game.key)
+                vitaStartedAt = if (with.emulator.id == "vita3k") android.os.SystemClock.elapsedRealtime() else null
                 container.settings.updatePrefs { it.copy(emulators = it.emulators + (game.system to with.emulator.id)) }
             } else {
                 message.value = failed
                 container.feedback.play(Effect.Error)
             }
         }
+    }
+
+    private var vitaStartedAt: Long? = null
+
+    /** Vita3K closes again without a word when the game is not installed inside it, so the app says [why]. */
+    fun cameBack(why: String) {
+        val since = vitaStartedAt ?: return
+        vitaStartedAt = null
+        if (android.os.SystemClock.elapsedRealtime() - since < 10_000) say(why)
     }
 
     suspend fun installedFile(): File? = withContext(Dispatchers.IO) {
@@ -327,6 +338,11 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val noSteamApp = str(R.string.steam_no_app)
     val playTimes = LocalContainer.current.playTimes
     val playFailed = context.getString(R.string.play_failed)
+    val vitaNotInstalled = str(R.string.play_vita_install)
+    LifecycleStartEffect(vm) {
+        vm.cameBack(vitaNotInstalled)
+        onStopOrDispose { }
+    }
     val extras = LocalContainer.current.extras
     val settings by LocalContainer.current.settings.settings.collectAsState()
     val retro = LocalContainer.current.retro

@@ -267,6 +267,7 @@
     <string name="play_no_emulator">尚未安装这台主机的模拟器。</string>
     <string name="play_with">选择模拟器</string>
     <string name="play_with_hint">你的选择会保存给这台主机,可在 设置 > 主机 中更改。</string>
+    <string name="play_vita_install">请先在 Vita3K 中安装此游戏:打开 Vita3K,点按 +,然后选择游戏的 zip 文件。</string>
     <string name="played_line">已玩 %1$s · 上次游玩 %2$s</string>
     <string name="qr_camera_failed">无法启动摄像头。请改用配对码。</string>
     <string name="qr_no_camera_title">此设备没有摄像头</string>

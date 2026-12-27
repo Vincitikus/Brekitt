@@ -184,6 +184,8 @@ class DownloadRulesTest {
         assertEquals("true HoldsDiscFiles", advise("genesis", "folder/Game.chd"))
         // One cartridge file with a readme beside it stays packed.
         assertEquals("false EmulatorOpensPacked", advise("snes", "Game.sfc", "readme.txt"))
+        // Vita3K installs a game from its zip.
+        assertEquals("false ConsoleOpensPacked", advise("psvita", "PCSE00001/eboot.bin", "PCSE00001/sce_sys/icon0.png", "PCSE00001/data.bin"))
         // An arcade set stays packed whatever is inside.
         assertEquals("false ArcadeSet", advise("arcade", "a.bin", "b.bin"))
     }
