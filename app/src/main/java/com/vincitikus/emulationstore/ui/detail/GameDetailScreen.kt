@@ -79,6 +79,7 @@ import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.components.PopupOption
 import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.ui.components.TextInputDialog
 import com.vincitikus.emulationstore.data.emulators.InstalledEmulator
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
@@ -236,6 +237,15 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         viewModelScope.launch { container.shelves.toggle(shelfId, gameKey, library) }
     }
 
+    /** Makes a shelf called [name] with this game on it. */
+    fun createShelf(name: String, onCreated: () -> Unit) {
+        viewModelScope.launch {
+            val shelf = container.shelves.create(name)
+            container.library.library.value?.let { container.shelves.toggle(shelf.id, gameKey, it) }
+            onCreated()
+        }
+    }
+
     /** Removes the game's file or folder from this device. */
     fun delete() {
         val game = ui.value.game ?: return
@@ -327,6 +337,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     var shelfPicker by remember { mutableStateOf(false) }
+    var newShelf by remember { mutableStateOf(false) }
     var fullScreenshot by remember { mutableStateOf<String?>(null) }
     var achievement by remember { mutableStateOf<Achievement?>(null) }
     var extrasOpen by remember { mutableStateOf<ExtraKind?>(null) }
@@ -352,7 +363,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -601,7 +612,15 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         onPick = { shelf -> vm.toggleShelf(shelf.id); shelfPicker = false },
         onDismiss = { shelfPicker = false },
         checked = ui.onShelves,
-        emptyText = str(R.string.shelves_none),
+        emptyText = str(R.string.shelf_hint),
+        onCreate = { shelfPicker = false; newShelf = true },
+    )
+    // The list comes back afterwards, with the new shelf ticked in it.
+    if (newShelf) TextInputDialog(
+        str(R.string.shelf_new), "", str(R.string.shelf_name),
+        onSave = { name -> if (name.isNotBlank()) { newShelf = false; vm.createShelf(name) { shelfPicker = true } } },
+        onDismiss = { newShelf = false; shelfPicker = true },
+        hint = str(R.string.shelf_hint),
     )
     biosOffer?.let { BiosOfferDialog(it, vm.biosOffer::accept, vm.biosOffer::decline) }
     playWith?.let { found ->

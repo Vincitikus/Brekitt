@@ -108,6 +108,8 @@ data class UserPrefs(
     val installerKinds: Map<String, String> = emptyMap(),
     /** The emulator each console's games are started in, by console id and emulator id. */
     val emulators: Map<String, String> = emptyMap(),
+    /** Apps left out of the Android Apps page, by "package/activity". */
+    val hiddenApps: Set<String> = emptySet(),
 )
 
 data class AppSettings(

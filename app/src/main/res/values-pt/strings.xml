@@ -361,7 +361,6 @@
     <string name="shelf_sort_alpha">Alfabética</string>
     <string name="shelf_sort_manual">Minha própria ordem</string>
     <string name="shelf_sort_system">Por console</string>
-    <string name="shelves_none">Você ainda não tem prateleiras. Crie uma na Biblioteca.</string>
     <string name="sign_in_pair_code">Código de pareamento</string>
     <string name="sign_in_pair_code_hint_no_camera">No RomM, abra seu perfil e crie um token de cliente; depois digite o código exibido.</string>
     <string name="sign_in_password">Usuário e senha</string>
@@ -514,6 +513,12 @@
         <item quantity="other">Conectado. %1$d consoles com jogos.</item>
     </plurals>
     <string name="apps_title">Apps do Android</string>
+    <string name="apps_hide">Ocultar App</string>
+    <string name="apps_unhide">Reexibir App</string>
+    <string name="apps_view_hidden">Ver Apps Ocultos (%1$d)</string>
+    <string name="apps_view_all">Ver Todos os Apps</string>
+    <string name="apps_hidden_title">Apps Ocultos</string>
+    <string name="apps_hidden_none">Nenhum app oculto. Abra o menu de um app para ocultá-lo.</string>
     <string name="android_settings">Ajustes do Android</string>
     <string name="home_app">Usar como tela inicial</string>
     <string name="home_app_detail">O botão Início abre este app. Os outros apps ficam no menu rápido.</string>

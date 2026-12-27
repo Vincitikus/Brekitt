@@ -361,7 +361,6 @@
     <string name="shelf_sort_alpha">Alfabético</string>
     <string name="shelf_sort_manual">Mi propio orden</string>
     <string name="shelf_sort_system">Por consola</string>
-    <string name="shelves_none">Aún no tienes estantes. Crea uno desde la Biblioteca.</string>
     <string name="sign_in_pair_code">Código de emparejamiento</string>
     <string name="sign_in_pair_code_hint_no_camera">En RomM, abre tu perfil y crea un token de cliente; luego escribe el código que muestra.</string>
     <string name="sign_in_password">Usuario y contraseña</string>
@@ -514,6 +513,12 @@
         <item quantity="other">Conectado. %1$d consolas con juegos.</item>
     </plurals>
     <string name="apps_title">Apps de Android</string>
+    <string name="apps_hide">Ocultar App</string>
+    <string name="apps_unhide">Mostrar App</string>
+    <string name="apps_view_hidden">Ver Apps Ocultas (%1$d)</string>
+    <string name="apps_view_all">Ver Todas las Apps</string>
+    <string name="apps_hidden_title">Apps Ocultas</string>
+    <string name="apps_hidden_none">No hay apps ocultas. Abre el menú de una app para ocultarla.</string>
     <string name="android_settings">Ajustes de Android</string>
     <string name="home_app">Usar como pantalla de inicio</string>
     <string name="home_app_detail">El botón de inicio abre esta app. Las demás están en el menú rápido.</string>

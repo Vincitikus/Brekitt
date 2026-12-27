@@ -265,7 +265,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
 
 /** Asks before Back closes the app. Put it before a root screen's content, so the screen's own back handling wins. */
 @Composable
-private fun ExitOnBack() {
+internal fun ExitOnBack() {
     var asking by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // There is nothing to go back to behind the home screen, so Back does nothing there.

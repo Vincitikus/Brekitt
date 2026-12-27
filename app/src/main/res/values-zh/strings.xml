@@ -361,7 +361,6 @@
     <string name="shelf_sort_alpha">按字母</string>
     <string name="shelf_sort_manual">自定义顺序</string>
     <string name="shelf_sort_system">按主机</string>
-    <string name="shelves_none">你还没有书架。可在游戏库中创建。</string>
     <string name="sign_in_pair_code">配对码</string>
     <string name="sign_in_pair_code_hint_no_camera">在 RomM 中打开个人资料并创建客户端令牌，然后输入显示的配对码。</string>
     <string name="sign_in_password">用户名和密码</string>
@@ -507,6 +506,12 @@
         <item quantity="other">已连接。有游戏的主机：%1$d 个</item>
     </plurals>
     <string name="apps_title">安卓应用</string>
+    <string name="apps_hide">隐藏应用</string>
+    <string name="apps_unhide">取消隐藏</string>
+    <string name="apps_view_hidden">查看已隐藏的应用 (%1$d)</string>
+    <string name="apps_view_all">查看所有应用</string>
+    <string name="apps_hidden_title">已隐藏的应用</string>
+    <string name="apps_hidden_none">没有隐藏的应用。打开应用的菜单即可隐藏。</string>
     <string name="android_settings">安卓设置</string>
     <string name="home_app">用作主屏幕</string>
     <string name="home_app_detail">按主屏幕键会打开本应用。其他应用在快捷菜单中。</string>

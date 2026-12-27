@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.WindowInsets
@@ -55,6 +56,7 @@ fun Modifier.neonClickable(
     zoom: Float = 1.05f,
     glow: Boolean = true,
     color: Color? = null,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ): Modifier = composed {
     val interaction = remember { MutableInteractionSource() }
@@ -74,7 +76,10 @@ fun Modifier.neonClickable(
         .border(if (focused) FocusBorder else RestBorder, border, shape)
         // Without this the focus and press highlight would fill the item's square bounds, also on round items.
         .clip(shape)
-        .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
+        .then(
+            if (onLongClick == null) Modifier.clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
+            else Modifier.combinedClickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onLongClick = onLongClick, onClick = onClick),
+        )
 }
 
 private val RestBorder = 1.5.dp

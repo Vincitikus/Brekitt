@@ -302,7 +302,7 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun otherApps() {
+    private fun installApps() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val packages = org.robolectric.Shadows.shadowOf(context.packageManager)
         listOf("Chrome", "Dolphin", "RetroArch", "Settings").forEach { name ->
@@ -314,8 +314,89 @@ class ScreenshotTest {
             packages.addActivityIfNotPresent(app)
             packages.addIntentFilterForActivity(app, android.content.IntentFilter(android.content.Intent.ACTION_MAIN).apply { addCategory(android.content.Intent.CATEGORY_LAUNCHER) })
         }
+    }
+
+    @Test fun otherApps() {
+        installApps()
         shoot("18-apps", "RetroArch") { com.vincitikus.emulationstore.ui.apps.AppsScreen {} }
         compose.onNodeWithText("Settings").assertExists()
+    }
+
+    /** With a gamepad nothing is in touch mode, so items can hold the focus. */
+    private object WithoutTouch : androidx.compose.ui.input.InputModeManager {
+        override val inputMode = androidx.compose.ui.input.InputMode.Keyboard
+        override fun requestInputMode(inputMode: androidx.compose.ui.input.InputMode) = inputMode == this.inputMode
+    }
+
+    /** Select opens the menu of the app that has the focus; a hidden app moves to its own list and back. */
+    @Test fun otherAppsAreHiddenAndShownAgain() {
+        val pad = kotlinx.coroutines.flow.MutableSharedFlow<com.vincitikus.emulationstore.ui.components.PadButton>(extraBufferCapacity = 4)
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        fun waitFor(text: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        fun waitUntilGone(text: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+        fun menu() = check(pad.tryEmit(com.vincitikus.emulationstore.ui.components.PadButton.Select))
+        installApps()
+        shoot("18-apps-hints", "RetroArch") {
+            CompositionLocalProvider(
+                com.vincitikus.emulationstore.ui.components.LocalPad provides pad,
+                androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch,
+            ) { com.vincitikus.emulationstore.ui.apps.AppsScreen {} }
+        }
+        menu()
+        shootPopup("18-apps-menu", "Hide App")
+        compose.onNode(inPopup("Chrome")).assertExists()
+        compose.onNodeWithText("Hide App").performClick()
+        waitUntilGone("Chrome")
+        check(container.settings.current.prefs.hiddenApps == setOf("example.chrome/example.Main"))
+        // The next app has the focus now, so its menu opens without moving first.
+        menu()
+        waitFor("View Hidden Apps (1)")
+        compose.onNode(inPopup("Dolphin")).assertExists()
+        compose.onNodeWithText("View Hidden Apps (1)").performClick()
+        waitFor("Hidden Apps")
+        compose.onNodeWithText("Chrome").assertExists()
+        compose.onNodeWithText("RetroArch").assertDoesNotExist()
+        save("18-apps-hidden")
+        menu()
+        waitFor("Unhide App")
+        compose.onNodeWithText("Unhide App").performClick()
+        // The last hidden app is back among the others.
+        waitFor("Android Apps")
+        waitFor("Chrome")
+        compose.onNodeWithText("RetroArch").assertExists()
+        check(container.settings.current.prefs.hiddenApps.isEmpty())
+    }
+
+    /** As Android's home screen the app has nothing to exit to, so Back asks nothing. */
+    @Test fun backAsksToExitUnlessTheAppIsTheHomeScreen() {
+        var dispatcher: androidx.activity.OnBackPressedDispatcher? = null
+        shoot("03-home-back", "Home") {
+            dispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            com.vincitikus.emulationstore.ui.ExitOnBack()
+            androidx.compose.material3.Text("Home")
+        }
+        fun back() { compose.runOnUiThread { dispatcher!!.onBackPressed() }; compose.waitForIdle() }
+        back()
+        compose.onNodeWithText("Exit the App?").assertExists()
+        compose.onNode(inPopup("Back")).performClick()
+        compose.waitForIdle()
+        com.vincitikus.emulationstore.data.device.HomeApp.offer(ApplicationProvider.getApplicationContext())
+        back()
+        compose.onNodeWithText("Exit the App?").assertDoesNotExist()
+    }
+
+    /** A shelf made from a game's Shelves popup has the game on it, and the popup comes back to show it. */
+    @Test fun aShelfIsMadeFromAGamesPage() {
+        shoot("07-game", "OTHER VERSIONS") { NoTextFocus { GameDetailScreen(marioKey, {}, {}, {}) } }
+        compose.onNodeWithText("Shelves").performClick()
+        shootPopup("07-game-shelves", "Create Shelf")
+        compose.onNode(inPopup("Create Shelf")).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("Platformers")
+        compose.onNode(inPopup("Save")).performClick()
+        shootPopup("07-game-shelves-new", "Platformers")
+        compose.onNode(inPopup("Create Shelf")).assertExists()
+        check(marioKey in container.shelves.shelves.value.single { it.name == "Platformers" }.manual)
     }
 
     @Test fun theAppIsOfferedAsHomeScreenOnlyWhenAsked() {

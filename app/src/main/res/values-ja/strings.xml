@@ -361,7 +361,6 @@
     <string name="shelf_sort_alpha">アルファベット順</string>
     <string name="shelf_sort_manual">自分の順番</string>
     <string name="shelf_sort_system">本体別</string>
-    <string name="shelves_none">シェルフがまだありません。ライブラリから作成できます。</string>
     <string name="sign_in_pair_code">ペアリングコード</string>
     <string name="sign_in_pair_code_hint_no_camera">RomMでプロフィールを開いてクライアントトークンを作成し、表示されたコードを入力してください。</string>
     <string name="sign_in_password">ユーザー名とパスワード</string>
@@ -507,6 +506,12 @@
         <item quantity="other">接続しました。ゲームのある本体: %1$d</item>
     </plurals>
     <string name="apps_title">Androidアプリ</string>
+    <string name="apps_hide">アプリを隠す</string>
+    <string name="apps_unhide">アプリを再表示</string>
+    <string name="apps_view_hidden">隠したアプリを見る (%1$d)</string>
+    <string name="apps_view_all">すべてのアプリを見る</string>
+    <string name="apps_hidden_title">隠したアプリ</string>
+    <string name="apps_hidden_none">隠したアプリはありません。アプリのメニューから隠せます。</string>
     <string name="android_settings">Android設定</string>
     <string name="home_app">ホーム画面として使う</string>
     <string name="home_app_detail">ホームボタンでこのアプリを開きます。ほかのアプリはクイックメニューにあります。</string>

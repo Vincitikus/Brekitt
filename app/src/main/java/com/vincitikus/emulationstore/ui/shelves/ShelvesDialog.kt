@@ -55,7 +55,7 @@ fun ShelvesDialog(
     NeonPopup(
         str(R.string.action_shelves), onDismiss,
         confirm = PopupChoice(PadButton.A, str(R.string.action_select)).takeIf { shelves.isNotEmpty() },
-        extras = listOfNotNull(onCreate?.let { PopupChoice(PadButton.X, str(R.string.shelf_create), Neon.Cyan, it) }),
+        extras = listOfNotNull(onCreate?.let { PopupChoice(PadButton.X, str(R.string.shelf_create), onClick = it) }),
         text = emptyText.takeIf { shelves.isEmpty() },
         maxWidth = 540.dp,
         content = if (shelves.isEmpty()) null else ({

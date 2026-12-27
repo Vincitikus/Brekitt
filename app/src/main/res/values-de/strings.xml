@@ -361,7 +361,6 @@
     <string name="shelf_sort_alpha">Alphabetisch</string>
     <string name="shelf_sort_manual">Eigene Reihenfolge</string>
     <string name="shelf_sort_system">Nach Konsole</string>
-    <string name="shelves_none">Du hast noch keine Regale. Erstelle eines in der Bibliothek.</string>
     <string name="sign_in_pair_code">Kopplungscode</string>
     <string name="sign_in_pair_code_hint_no_camera">Öffne in RomM dein Profil und erstelle ein Client-Token. Gib dann den angezeigten Code ein.</string>
     <string name="sign_in_password">Benutzername &amp; Passwort</string>
@@ -514,6 +513,12 @@
         <item quantity="other">Verbunden. %1$d Konsolen mit Spielen.</item>
     </plurals>
     <string name="apps_title">Android-Apps</string>
+    <string name="apps_hide">App Ausblenden</string>
+    <string name="apps_unhide">App Einblenden</string>
+    <string name="apps_view_hidden">Ausgeblendete Apps Anzeigen (%1$d)</string>
+    <string name="apps_view_all">Alle Apps Anzeigen</string>
+    <string name="apps_hidden_title">Ausgeblendete Apps</string>
+    <string name="apps_hidden_none">Keine Apps ausgeblendet. Öffne das Menü einer App, um sie auszublenden.</string>
     <string name="android_settings">Android-Einstellungen</string>
     <string name="home_app">Als Startbildschirm verwenden</string>
     <string name="home_app_detail">Die Home-Taste öffnet diese App. Andere Apps stehen im Schnellmenü.</string>

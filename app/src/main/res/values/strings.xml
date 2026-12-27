@@ -362,7 +362,6 @@
     <string name="shelf_sort_alpha">Alphabetical</string>
     <string name="shelf_sort_manual">My own order</string>
     <string name="shelf_sort_system">By console</string>
-    <string name="shelves_none">You have no shelves yet. Create one from the Library.</string>
     <string name="sign_in_pair_code">Pairing Code</string>
     <string name="sign_in_pair_code_hint_no_camera">In RomM, open your profile and create a client token, then type the code it shows.</string>
     <string name="sign_in_password">Username &amp; Password</string>
@@ -515,6 +514,12 @@
         <item quantity="other">Connected. %1$d consoles with games.</item>
     </plurals>
     <string name="apps_title">Android Apps</string>
+    <string name="apps_hide">Hide App</string>
+    <string name="apps_unhide">Unhide App</string>
+    <string name="apps_view_hidden">View Hidden Apps (%1$d)</string>
+    <string name="apps_view_all">View All Apps</string>
+    <string name="apps_hidden_title">Hidden Apps</string>
+    <string name="apps_hidden_none">No apps are hidden. Open the menu on an app to hide it.</string>
     <string name="android_settings">Android Settings</string>
     <string name="home_app">Use As Home Screen</string>
     <string name="home_app_detail">The Home button opens this app. Other apps are in the quick menu.</string>
