@@ -20,14 +20,19 @@ class Emulator(
     val name: String,
     val packages: List<String>,
     val systems: Set<String>,
-    private val start: (Start) -> Intent,
+    /** How it is asked for a game. Null when it has no way to be asked for this one: then it is opened as it is. */
+    private val start: (Start) -> Intent?,
 ) {
     /** What an emulator is started with: its package, the game's file, and the same file as an address other apps may read. */
     class Start(val packageName: String, val file: File, val uri: Uri, val system: String)
 
     fun intent(context: Context, packageName: String, file: File, system: String): Intent {
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
-        return start(Start(packageName, file, uri, system))
+        // The leave given with an intent ends with the screen that got it, and some emulators open the game from their next one.
+        runCatching { context.grantUriPermission(packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        val asked = start(Start(packageName, file, uri, system))
+            ?: checkNotNull(context.packageManager.getLaunchIntentForPackage(packageName)) { "$name has no screen to open" }
+        return asked
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 }
@@ -74,6 +79,16 @@ object EmulatorCatalog {
     private fun unpackedPs3Disc(eboot: File): File? =
         eboot.parentFile?.parentFile?.takeIf { eboot.name.equals("EBOOT.BIN", ignoreCase = true) && it.name == "PS3_GAME" }?.parentFile
 
+    /** The title ID (such as PCSE00001) in the name of a Vita game's file or folder, or of the folder inside it. */
+    private fun vitaTitleId(file: File): String? {
+        val id = Regex("PCS[A-Z][0-9]{5}")
+        id.find(file.absolutePath)?.let { return it.value }
+        if (!file.extension.equals("zip", ignoreCase = true) && !file.extension.equals("vpk", ignoreCase = true)) return null
+        return runCatching {
+            java.util.zip.ZipFile(file).use { zip -> zip.entries().asSequence().take(200).firstNotNullOfOrNull { id.find(it.name)?.value } }
+        }.getOrNull()
+    }
+
     private val retroArch = Emulator(
         "retroarch", "RetroArch", listOf("com.retroarch.aarch64", "com.retroarch", "com.retroarch.ra32"), RetroArchCores.keys,
     ) { start ->
@@ -105,7 +120,8 @@ object EmulatorCatalog {
         },
         Emulator("melonds", "melonDS", listOf("me.magnum.melonds"), setOf("nds")) { extra(it, "me.magnum.melonds.ui.emulator.EmulatorActivity", "uri") },
         Emulator("m64plus", "M64Plus FZ", listOf("org.mupen64plusae.v3.fzurita.pro", "org.mupen64plusae.v3.fzurita", "org.mupen64plusae.v3.alpha"), setOf("n64")) {
-            view(it, "paulscode.android.mupen64plusae.SplashActivity")
+            // Older versions keep only the path of an address they are opened with, which leads nowhere.
+            extra(it, "paulscode.android.mupen64plusae.SplashActivity", "paulscode.android.mupen64plusae.ActivityHelper.Keys.ROM_PATH")
         },
         Emulator("flycast", "Flycast", listOf("com.flycast.emulator"), setOf("dc", "naomi", "atomiswave")) { view(it, "com.flycast.emulator.MainActivity") },
         Emulator("azahar", "Azahar", listOf("io.github.azahar_emu.azahar", "org.azahar_emu.azahar"), setOf("3ds")) { view(it) },
@@ -115,8 +131,15 @@ object EmulatorCatalog {
             Intent(Intent.ACTION_VIEW).setComponent(ComponentName(it.packageName, "com.armsx2.Main"))
                 .putExtra("path", (unpackedPs3Disc(it.file) ?: it.file).absolutePath)
         },
-        Emulator("vita3k", "Vita3K", listOf("org.vita3k.emulator"), setOf("psvita")) { view(it) },
-        Emulator("rpcsx", "RPCSX", listOf("net.rpcsx"), setOf("ps4")) { view(it) },
+        Emulator("vita3k", "Vita3K", listOf("org.vita3k.emulator"), setOf("psvita")) { start ->
+            // It plays what is installed inside it, by title ID, and takes no files.
+            vitaTitleId(start.file)?.let {
+                Intent(Intent.ACTION_MAIN).setComponent(ComponentName(start.packageName, "org.vita3k.emulator.Emulator"))
+                    .putExtra("AppStartParameters", arrayOf("-r", it))
+            }
+        },
+        // It takes no games from other apps.
+        Emulator("rpcsx", "RPCSX", listOf("net.rpcsx"), setOf("ps4")) { null },
         Emulator("hakux", "HakuX", listOf("com.rfandango.haku_x"), setOf("xbox")) { view(it, "com.rfandango.haku_x.LauncherActivity") },
         // Xendroid+ is installed as the fork and keeps the names of the original. Both ask for the plain path.
         Emulator("xendroid", "Xendroid", listOf("xendroid.compose", "xendroid.compose.fork"), setOf("xbox360")) {

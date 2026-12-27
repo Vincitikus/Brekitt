@@ -58,6 +58,10 @@ class PlayTest {
         install("org.mupen64plusae.v3.alpha", "com.armsx2", "com.rfandango.haku_x", "xendroid.compose.fork")
         fun only(system: String) = EmulatorCatalog.installed(context, system).single()
         assertEquals("org.mupen64plusae.v3.alpha", only("n64").packageName)
+        val rom = File(context.cacheDir, "Game.z64").apply { writeText("rom") }
+        val n64 = only("n64").let { it.emulator.intent(context, it.packageName, rom, "n64") }
+        assertNull(n64.data)
+        assertTrue(n64.getStringExtra("paulscode.android.mupen64plusae.ActivityHelper.Keys.ROM_PATH")!!.startsWith("content://"))
         assertEquals("com.armsx2", only("ps2").packageName)
         assertEquals("com.rfandango.haku_x", only("xbox").packageName)
         val game = File(context.cacheDir, "Game.iso").apply { writeText("iso") }
@@ -126,6 +130,25 @@ class PlayTest {
         assertEquals(File(dir, "Fighter").absolutePath, fighter.getStringExtra("path"))
         val disc = make("Disc.iso")
         assertEquals(disc.absolutePath, start("ps3", "Disc.iso").getStringExtra("path"))
+    }
+
+    @Test fun aVitaGameIsStartedByItsTitleIdAndOtherwiseVita3kIsOpened() {
+        install("org.vita3k.emulator")
+        val main = android.content.ComponentName("org.vita3k.emulator", "org.vita3k.emulator.MainActivity")
+        shadowOf(context.packageManager).run {
+            addActivityIfNotPresent(main)
+            addIntentFilterForActivity(main, android.content.IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+        }
+        fun start(file: File) = EmulatorCatalog.installed(context, "psvita").single().let { it.emulator.intent(context, it.packageName, file, "psvita") }
+        val named = File(context.cacheDir, "Game [PCSE00001].vpk").apply { writeText("x") }
+        assertEquals(listOf("-r", "PCSE00001"), start(named).getStringArrayExtra("AppStartParameters")!!.toList())
+        val packed = File(context.cacheDir, "Packed.zip").apply {
+            java.util.zip.ZipOutputStream(outputStream()).use { it.putNextEntry(java.util.zip.ZipEntry("app/PCSB00002/eboot.bin")); it.closeEntry() }
+        }
+        assertEquals("PCSB00002", start(packed).getStringArrayExtra("AppStartParameters")!![1])
+        val unknown = start(File(context.cacheDir, "Unknown.vpk").apply { writeText("x") })
+        assertEquals(main, unknown.component)
+        assertNull(unknown.getStringArrayExtra("AppStartParameters"))
     }
 
     @Test fun playTimeRunsFromStartingAGameUntilTheAppIsLookedAtAgain() {
