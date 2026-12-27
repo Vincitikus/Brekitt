@@ -63,6 +63,17 @@ object EmulatorCatalog {
         "dos" to "dosbox_pure", "scummvm" to "scummvm", "arcade" to "fbneo", "cps1" to "fbneo", "cps2" to "fbneo", "cps3" to "fbneo",
     )
 
+    /** The folder of the unpacked Switch game whose program is [main] ("Game/exefs/main" or "Game/base/exefs/main"), else null. */
+    private fun unpackedSwitchGame(main: File): File? {
+        val exefs = main.parentFile?.takeIf { main.name == "main" && it.name.equals("exefs", ignoreCase = true) } ?: return null
+        val folder = exefs.parentFile ?: return null
+        return if (folder.name.equals("base", ignoreCase = true)) folder.parentFile else folder
+    }
+
+    /** The folder of the unpacked PS3 disc whose program is [eboot] ("Game/PS3_GAME/USRDIR/EBOOT.BIN"), else null. */
+    private fun unpackedPs3Disc(eboot: File): File? =
+        eboot.parentFile?.parentFile?.takeIf { eboot.name.equals("EBOOT.BIN", ignoreCase = true) && it.name == "PS3_GAME" }?.parentFile
+
     private val retroArch = Emulator(
         "retroarch", "RetroArch", listOf("com.retroarch.aarch64", "com.retroarch", "com.retroarch.ra32"), RetroArchCores.keys,
     ) { start ->
@@ -82,7 +93,13 @@ object EmulatorCatalog {
         Emulator("ppsspp", "PPSSPP", listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"), setOf("psp")) { view(it, "org.ppsspp.ppsspp.PpssppActivity") },
         Emulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii")) { extra(it, "org.dolphinemu.dolphinemu.ui.main.MainActivity", "AutoStartFile") },
         // Its activities keep the name of the project, not of the package it is installed as.
-        Emulator("dufolium", "Dufolium", listOf("io.github.vincitikus.dufolium"), setOf("switch-2")) { view(it, "io.github.dufolium.activities.EmulationActivity") },
+        Emulator("dufolium", "Dufolium", listOf("io.github.vincitikus.dufolium"), setOf("switch-2")) { start ->
+            val activity = "io.github.dufolium.activities.EmulationActivity"
+            // An unpacked game is started by the plain path of its folder, never by a file in it.
+            unpackedSwitchGame(start.file)?.let {
+                Intent(Intent.ACTION_VIEW).setComponent(ComponentName(start.packageName, activity)).putExtra("exefs_path", it.absolutePath)
+            } ?: view(start, activity)
+        },
         Emulator("eden", "Eden", listOf("dev.eden.eden_emulator", "dev.legacy.eden_emulator"), setOf("switch", "switch-2")) {
             view(it, "org.yuzu.yuzu_emu.activities.EmulationActivity", "android.nfc.action.TECH_DISCOVERED")
         },
@@ -93,7 +110,11 @@ object EmulatorCatalog {
         Emulator("flycast", "Flycast", listOf("com.flycast.emulator"), setOf("dc", "naomi", "atomiswave")) { view(it, "com.flycast.emulator.MainActivity") },
         Emulator("azahar", "Azahar", listOf("io.github.azahar_emu.azahar", "org.azahar_emu.azahar"), setOf("3ds")) { view(it) },
         Emulator("cemu", "Cemu", listOf("info.cemu.cemu"), setOf("wiiu")) { view(it) },
-        Emulator("armsx3", "ARMSX3", listOf("com.armsx3", "com.armsx3.play"), setOf("ps3")) { view(it) },
+        Emulator("armsx3", "ARMSX3", listOf("com.armsx3", "com.armsx3.play"), setOf("ps3")) {
+            // It opens games by their plain path only, and an unpacked disc by its folder.
+            Intent(Intent.ACTION_VIEW).setComponent(ComponentName(it.packageName, "com.armsx2.Main"))
+                .putExtra("path", (unpackedPs3Disc(it.file) ?: it.file).absolutePath)
+        },
         Emulator("vita3k", "Vita3K", listOf("org.vita3k.emulator"), setOf("psvita")) { view(it) },
         Emulator("rpcsx", "RPCSX", listOf("net.rpcsx"), setOf("ps4")) { view(it) },
         Emulator("hakux", "HakuX", listOf("com.rfandango.haku_x"), setOf("xbox")) { view(it, "com.rfandango.haku_x.LauncherActivity") },
@@ -127,6 +148,11 @@ object EmulatorCatalog {
      */
     fun playFile(game: File): File? {
         if (game.isFile) return game
+        // Unpacked Switch and PS3 games are known by their folders. Looking there first also
+        // keeps the thousands of files such a game can hold from being walked.
+        (listOf(game) + game.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }).forEach { folder ->
+            for (path in listOf("exefs/main", "PS3_GAME/USRDIR/EBOOT.BIN")) File(folder, path).takeIf { it.isFile }?.let { return it }
+        }
         val files = game.walkTopDown().maxDepth(3).filter { it.isFile }.toList()
         for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
         files.firstOrNull { it.name.equals("EBOOT.PBP", ignoreCase = true) || it.name.equals("EBOOT.BIN", ignoreCase = true) }?.let { return it }

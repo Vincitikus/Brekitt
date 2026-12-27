@@ -103,6 +103,31 @@ class PlayTest {
         assertEquals("small.nsp", EmulatorCatalog.playFile(File(dir, "Switch/small.nsp"))!!.name)
     }
 
+    @Test fun unpackedSwitch2AndPs3GamesAreStartedByTheirFolder() {
+        install("io.github.vincitikus.dufolium", "com.armsx3")
+        val dir = File(context.cacheDir, "unpacked").apply { deleteRecursively(); mkdirs() }
+        fun make(path: String) = File(dir, path).apply { parentFile!!.mkdirs(); writeText("x") }
+        fun start(system: String, name: String): Intent {
+            val game = EmulatorCatalog.playFile(File(dir, name))!!
+            return EmulatorCatalog.installed(context, system).single().let { it.emulator.intent(context, it.packageName, game, system) }
+        }
+        make("Racer [0400][v0]/exefs/main"); make("Racer [0400][v0]/romfs/big.bin")
+        make("Tennis/base/exefs/main"); make("Tennis/updates/2/exefs/main")
+        make("Fighter/PS3_GAME/USRDIR/EBOOT.BIN"); make("Fighter/PS3_DISC.SFB")
+
+        val racer = start("switch-2", "Racer [0400][v0]")
+        assertEquals("io.github.dufolium.activities.EmulationActivity", racer.component!!.className)
+        assertEquals(File(dir, "Racer [0400][v0]").absolutePath, racer.getStringExtra("exefs_path"))
+        assertNull(racer.data)
+        assertEquals(File(dir, "Tennis").absolutePath, start("switch-2", "Tennis").getStringExtra("exefs_path"))
+
+        val fighter = start("ps3", "Fighter")
+        assertEquals("com.armsx2.Main", fighter.component!!.className)
+        assertEquals(File(dir, "Fighter").absolutePath, fighter.getStringExtra("path"))
+        val disc = make("Disc.iso")
+        assertEquals(disc.absolutePath, start("ps3", "Disc.iso").getStringExtra("path"))
+    }
+
     @Test fun playTimeRunsFromStartingAGameUntilTheAppIsLookedAtAgain() {
         val store = File(context.cacheDir, "play-times-test.json").apply { delete() }
         val minute = 60_000L
