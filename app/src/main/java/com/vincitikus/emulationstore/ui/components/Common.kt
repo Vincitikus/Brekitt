@@ -81,7 +81,8 @@ fun NeonTopBar(
     val keys = keysInUse()
     LaunchedEffect(keys) {
         if (onBack == null || !selectBelow || !keys) return@LaunchedEffect
-        repeat(8) {
+        // Longer than the fade between two pages (700 ms): the focus comes here when the old page is gone.
+        repeat(20) {
             if (backFocused && !OpenPopups.any) focusManager.moveFocus(FocusDirection.Down)
             delay(60)
         }

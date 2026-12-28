@@ -72,8 +72,9 @@ class PadKeys(
 
     /**
      * Handles one key event of a window. [deliver] hands an event to that window's own handling
-     * and must not come back here. [unused] is called for a select button that nothing took,
-     * which is how it is after a touch: nothing has the focus then. Returns true when the event is used up.
+     * and must not come back here. [unused] is called for a select button that nothing took
+     * and for the buttons the screens react to themselves: after a touch nothing has the focus, and only
+     * the D-pad ends that by itself. Returns true when the event is used up.
      */
     fun onKey(event: KeyEvent, deliver: (KeyEvent) -> Boolean, unused: () -> Unit): Boolean {
         val firstDown = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
@@ -97,7 +98,11 @@ class PadKeys(
                         if (firstDown) trigger(state, event.eventTime, key = true)
                         else if (event.action == KeyEvent.ACTION_UP) trigger(state, event.eventTime, key = false)
                     }
-                    else -> if (firstDown) press(action.button, event.eventTime)
+                    else -> if (firstDown) {
+                        // Before the screens hear of it, so a popup it opens can take the focus at once.
+                        unused()
+                        press(action.button, event.eventTime)
+                    }
                 }
                 true
             }
