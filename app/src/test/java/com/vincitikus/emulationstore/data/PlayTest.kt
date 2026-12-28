@@ -65,7 +65,15 @@ class PlayTest {
         listOf("playdate", "win", "ports").forEach { assertNull(EmulatorCatalog.preferred(it)) }
         val names = com.vincitikus.emulationstore.data.emulators.RetroArchCoreNames
         assertEquals(emptySet<String>(), EmulatorCatalog.RetroArchCores.values.toSet() - names.keys)
-        assertTrue("dirksimple" in names)
+        assertTrue("dirksimple" in names && "yabause" in names)
+    }
+
+    @Test fun saturnIsPlayedByTheCoreThatNeedsNoBiosUntilRetroArchHasOne() {
+        val shared = File(context.cacheDir, "shared").apply { deleteRecursively() }
+        assertEquals("yabause", EmulatorCatalog.retroArchCore("saturn", null) { shared })
+        File(shared, "RetroArch/system/sega_101.bin").apply { parentFile!!.mkdirs() }.writeText("bios")
+        assertEquals("yabasanshiro", EmulatorCatalog.retroArchCore("saturn", null) { shared })
+        assertEquals("snes9x", EmulatorCatalog.retroArchCore("snes", null) { shared })
     }
 
     @Test fun anAndroidGameIsInstalledOnceThenStartedAndAnUpdateNeedsTheSameMaker() {

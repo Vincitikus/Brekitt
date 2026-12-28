@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Environment
 import androidx.activity.ComponentActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
@@ -97,9 +98,15 @@ object EmulatorCatalog {
         "daphne" to "daphne", "mega-duck-slash-cougar-boy" to "sameduck", "arduboy" to "ardens", "fm-towns" to "geartowns", "appleii" to "applewin",
     )
 
-    /** The core for a game: the console's, except that a laserdisc game comes in two kinds that need different ones. */
-    fun retroArchCore(system: String, file: File?): String? =
-        if (system == "daphne" && file?.extension?.lowercase() in setOf("ogv", "dirksimple")) "dirksimple" else RetroArchCores[system]
+    /**
+     * The core for a game: the console's, except that a laserdisc game comes in two kinds that need
+     * different ones, and that the best Saturn core starts nothing without a BIOS. Then the one that can do without plays.
+     */
+    fun retroArchCore(system: String, file: File?, shared: () -> File = Environment::getExternalStorageDirectory): String? = when {
+        system == "daphne" && file?.extension?.lowercase() in setOf("ogv", "dirksimple") -> "dirksimple"
+        system == "saturn" && !EmulatorBios.hasSaturnBios(shared()) -> "yabause"
+        else -> RetroArchCores[system]
+    }
 
     /** The folder of the unpacked Switch game whose program is [main] ("Game/exefs/main" or "Game/base/exefs/main"), else null. */
     private fun unpackedSwitchGame(main: File): File? {

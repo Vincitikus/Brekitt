@@ -48,6 +48,9 @@ object EmulatorBios {
         else -> emptyList()
     }
 
+    /** Whether RetroArch has a Saturn BIOS, by the names its cores look for. */
+    fun hasSaturnBios(shared: File): Boolean = SaturnBios.any { File(File(shared, RetroArchFolder), it).isFile }
+
     /** Emulators the user has to set up by hand for [system]. */
     fun hints(system: String): List<Hint> = when (system) {
         "nds" -> listOf(Hint("melonDS", Advice.PickOurFolder))
@@ -139,6 +142,7 @@ object EmulatorBios {
     }
 
     const val RetroArchFolder = "RetroArch/system"
+    private val SaturnBios = listOf("saturn_bios.bin", "sega_101.bin", "mpr-17933.bin")
     private const val RootId = "root"
     private const val WiiU = "wiiu"
     private const val CemuPackage = "info.cemu.cemu"

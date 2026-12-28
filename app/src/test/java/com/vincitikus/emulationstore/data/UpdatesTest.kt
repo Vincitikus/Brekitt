@@ -60,6 +60,9 @@ class UpdatesTest {
         assertEquals("v1.21.0", release.tag)
         assertEquals("https://downloads.example.org/stable/1.21.0/android/App_aarch64.apk", release.installer()!!.url)
         assertEquals("App_aarch64.apk", release.installer()!!.name)
+        val ppsspp = com.vincitikus.emulationstore.data.updates.AppInstaller.Known.first { it.id == "ppsspp" }.source!!
+        val two = feed.parse(answer.replace("1.21.0", "2.0.2"), betas = false, template = ppsspp.template)!!
+        assertEquals("https://www.ppsspp.org/files/2_0_2/ppsspp.apk", two.installer()!!.url)
     }
 
     @Test fun everyEmulatorTheAppStartsGamesInCanBeInstalledFromThePage() {

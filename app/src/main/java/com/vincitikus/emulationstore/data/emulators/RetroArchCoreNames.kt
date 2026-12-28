@@ -52,4 +52,5 @@ internal val RetroArchCoreNames: Map<String, String> = mapOf(
     "vice_xvic" to "Commodore - VIC-20 (VICE xvic)",
     "virtualjaguar" to "Atari - Jaguar (Virtual Jaguar)",
     "yabasanshiro" to "Sega - Saturn (YabaSanshiro)",
+    "yabause" to "Sega - Saturn (Yabause)",
 )

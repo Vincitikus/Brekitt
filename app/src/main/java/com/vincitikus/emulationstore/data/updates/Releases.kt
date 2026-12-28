@@ -23,7 +23,7 @@ data class ReleaseSource(
     val owner: String, val project: String, val site: String = GitHub,
     /**
      * For a project that announces versions here but keeps its installer on its own site: the
-     * installer's address, with {version} where the version goes.
+     * installer's address, with {version} where the version goes, or {version_} for one written like 2_0_2.
      */
     val template: String? = null,
     /** The same for devices without a 64-bit chip, when they need another file. */
@@ -189,7 +189,7 @@ open class ReleaseFeed(private val client: OkHttpClient) {
             ?.let { tag -> Release(tag, false, listOf(elsewhere(template, tag))) }
 
     private fun elsewhere(template: String, tag: String): ReleaseFile =
-        template.replace("{version}", tag.removePrefix("v")).let { ReleaseFile(it.substringAfterLast('/'), it, 0) }
+        template.replace("{version}", tag.removePrefix("v")).replace("{version_}", tag.removePrefix("v").replace('.', '_')).let { ReleaseFile(it.substringAfterLast('/'), it, 0) }
 
     fun parse(answer: String, betas: Boolean, template: String? = null): Release? =
         (json.parseToJsonElement(answer) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }

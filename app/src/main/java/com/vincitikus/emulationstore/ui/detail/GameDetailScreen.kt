@@ -94,6 +94,8 @@ import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.ui.components.TextInputDialog
 import com.vincitikus.emulationstore.data.emulators.InstalledEmulator
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
+import com.vincitikus.emulationstore.data.emulators.EmulatorBios
+import com.vincitikus.emulationstore.data.bios.BiosStorage
 import com.vincitikus.emulationstore.data.emulators.AndroidGames
 import com.vincitikus.emulationstore.data.emulators.AndroidPackage
 import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
@@ -355,6 +357,12 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         viewModelScope.launch {
             val file = withContext(Dispatchers.IO) {
                 game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile)
+            }
+            // The better Saturn core needs the console's BIOS, so one the app has already is put in its place first.
+            if (with.emulator.id == "retroarch" && game.system == "saturn") withContext(Dispatchers.IO) {
+                val shared = Environment.getExternalStorageDirectory()
+                if (!EmulatorBios.hasSaturnBios(shared)) runCatching { EmulatorBios.copyToRetroArch(game.system, BiosStorage.systemDir(container.settings.current, game.system), shared) }
+                    .onFailure { AppLog.warn("Play", "The BIOS could not be copied into RetroArch", it) }
             }
             container.missingCore(with, game.system, file)?.let { missing ->
                 missingCore.value = missing

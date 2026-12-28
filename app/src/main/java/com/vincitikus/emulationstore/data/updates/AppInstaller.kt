@@ -221,7 +221,11 @@ class AppInstaller(
             known("armsx2", "ARMSX2", "ARMSX2"),
             known("armsx3", "ARMSX2", "ARMSX3"),
             known("rpcsx", "RPCSX", "rpcsx-ui-android"),
-            store("ppsspp", "org.ppsspp.ppsspp"),
+            // Its Android installer is on its own site. The paid version is another app, which comes from the app store only.
+            Installable(
+                "ppsspp", emulator("ppsspp").name, ReleaseSource("hrydgard", "ppsspp", template = "https://www.ppsspp.org/files/{version_}/ppsspp.apk"),
+                listOf("org.ppsspp.ppsspp"),
+            ),
             known("vita3k", "Vita3K", "Vita3K-Android"),
             known("hakux", "rfandango", "hakuX"),
             known("xendroid", "phforner0", "Xendroid-Plus"),
