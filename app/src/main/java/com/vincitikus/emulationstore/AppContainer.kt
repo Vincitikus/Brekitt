@@ -114,7 +114,7 @@ class AppContainer(
     val emuReady = com.vincitikus.emulationstore.data.emuready.EmuReady(
         httpClient, runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0", emuReadySite,
     )
-    val playerSettings = com.vincitikus.emulationstore.data.emuready.PlayerSettings(emuReady, android.os.Environment.getExternalStorageDirectory())
+    val playerSettings = com.vincitikus.emulationstore.data.emuready.PlayerSettings(context, emuReady, android.os.Environment.getExternalStorageDirectory())
     val cores = com.vincitikus.emulationstore.data.emulators.CoreInstaller(context, httpClient)
     val archivePeek = com.vincitikus.emulationstore.data.download.ArchivePeek(library, gateway, api, httpClient)
     val biosInstaller = BiosInstaller(bios, downloads, settings)

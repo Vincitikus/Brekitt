@@ -38,12 +38,25 @@ class DocumentTree(private val resolver: ContentResolver, private val tree: Uri)
     fun write(folder: String, name: String, size: Long, open: () -> InputStream): Boolean {
         val found = list(folder)[name]
         if (found != null && !found.isFolder && found.size == size) return false
-        val id = found?.id ?: create(folder, name, "application/octet-stream")
+        put(folder, name, size, open)
+        return true
+    }
+
+    /** What is in the file [name], or null when it is not there. */
+    fun read(folder: String, name: String): ByteArray? = list(folder)[name]?.takeIf { !it.isFolder }?.let { found ->
+        val input = resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, found.id)) ?: throw IOException("$name could not be read")
+        input.use { it.readBytes() }
+    }
+
+    /** Writes [content] into [name], over what is in it now. */
+    fun replace(folder: String, name: String, content: ByteArray) = put(folder, name, content.size.toLong()) { content.inputStream() }
+
+    private fun put(folder: String, name: String, size: Long, open: () -> InputStream) {
+        val id = list(folder)[name]?.id ?: create(folder, name, "application/octet-stream")
         val output = resolver.openOutputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id), "wt")
             ?: throw IOException("$name could not be opened for writing")
         output.use { out -> open().use { it.copyTo(out, BufferSize) } }
         list(folder)[name] = Child(id, size, false)
-        return true
     }
 
     /** Whether a file called [name] is in the folder with id [folder]. */

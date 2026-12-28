@@ -607,11 +607,19 @@ class ScreenshotTest {
         check(started!!.getStringExtra("LIBRETRO")!!.endsWith("/cores/snes9x_libretro_android.so")) { started.toString() }
     }
 
+    /** A console on EmuReady and what a player reported for Metroid Prime there; null for the reports with ready files. */
+    private var reported: Pair<String, List<Pair<String, String>>>? = null
+
     private fun emuReady(what: String) = when (what) {
         "devices.recognize" -> """{"devices":[{"id":"max"}]}"""
         "devices.byId" -> """{"id":"max","soc":{"id":"chip"}}"""
-        "emulators.get" -> """{"emulators":[{"id":"e1","name":"Eden"}]}"""
-        "listings.get" -> listOf("Perfect" to 12, "Great" to 3, "Playable" to 0).mapIndexed { index, (label, votes) ->
+        "emulators.get" -> """{"emulators":[{"id":"e1","name":"Eden"},{"id":"d1","name":"Dolphin"},{"id":"a2","name":"ARMSX2"},{"id":"c1","name":"Cemu"}]}"""
+        "listings.get" -> reported?.let { (key, values) ->
+            """{"listings":[{"id":"r","game":{"title":"Metroid Prime","system":{"key":"$key"}},"device":{"modelName":"Odin 3 Max","brand":{"name":"AYN"}},"performance":{"rank":1,"label":"Perfect"},
+                "upVotes":4,"downVotes":0,"createdAt":"2026","customFieldValues":[${values.joinToString(",") { (label, value) ->
+                """{"value":$value,"customFieldDefinition":{"name":"${label.lowercase().replace(' ', '_')}","label":"$label","type":"SELECT","options":null}}"""
+            }}]}]}"""
+        } ?: listOf("Perfect" to 12, "Great" to 3, "Playable" to 0).mapIndexed { index, (label, votes) ->
             """{"id":"r$index","game":{"title":"Mario Kart 8 Deluxe","system":{"key":"nintendo_switch"}},"device":{"modelName":"Odin 3 Max","brand":{"name":"AYN"}},
                 "performance":{"rank":${index + 1},"label":"$label"},"upVotes":$votes,"downVotes":0,"createdAt":"2026"}"""
         }.joinToString(",", """{"listings":[""", "]}")
@@ -648,6 +656,44 @@ class ScreenshotTest {
         compose.waitUntil(10_000) { compose.waitForIdle(); started = started ?: startedApp(); started != null }
         check(started!!.getStringExtra("custom_settings") == "[Core]" && started!!.getStringExtra("title_id") == "0100152000022000") { started.toString() }
         check(game.key in container.settings.current.prefs.playerSettingsSeen)
+    }
+
+    private fun reportsFor(emulatorId: String, system: String, key: String, vararg values: Pair<String, String>) {
+        reported = key to values.toList()
+        runBlocking {
+            container.settings.updatePrefs { it.copy(playerSettings = true) }
+            container.settings.settings.first { it.prefs.playerSettings == true }
+        }
+        val emulator = com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.all.first { it.id == emulatorId }
+        val ready = com.vincitikus.emulationstore.data.emuready.ReadyEmulator.entries.first { it.type == emulatorId }
+        val ask = com.vincitikus.emulationstore.ui.detail.PlayerSettingsAsk(ready, com.vincitikus.emulationstore.data.emulators.InstalledEmulator(emulator, emulator.packages.first()), beforePlay = false)
+        shootPopup("07-player-settings-$emulatorId", "Odin 3 Max") {
+            com.vincitikus.emulationstore.ui.detail.PlayerSettingsDialog(ask, "Metroid Prime", system, {}, {}, {})
+        }
+    }
+
+    @Test fun settingsAnEmulatorTakesFromNobodyAreShown() {
+        reportsFor("cemu", "wiiu", "nintendo_wii_u", "Graphics API" to "\"Vulkan (Recommended)\"", "Async Shader Compiler" to "true", "Upscale Filter" to "\"Bicubic\"")
+        compose.onNode(inPopup("View")).performClick()
+        shootPopup("07-player-settings-shown", "Async Shader Compiler: On")
+        compose.onNode(inPopup("Save File")).assertDoesNotExist()
+    }
+
+    @Test fun settingsForArmsx2AreSavedAsAFile() {
+        reportsFor("armsx2", "ps2", "sony_playstation_2", "Renderer" to "\"Vulkan\"", "Upscale" to "2", "Aspect Ratio" to "\"16:9\"")
+        compose.onNode(inPopup("View")).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Save File").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(inPopup("Save File")).performClick()
+        shootPopup("07-player-settings-saved", "Saved as Metroid Prime ARMSX2.json")
+        val file = java.io.File(android.os.Environment.getExternalStorageDirectory(), "Download/Metroid Prime ARMSX2.json")
+        check(file.readText() == """{"renderer":"vulkan","upscaleFloat":2.0,"aspectRatio":3}""") { file.readText() }
+    }
+
+    @Test fun dolphinsFolderIsAskedForBeforeSettingsGoIntoIt() {
+        reportsFor("dolphin", "ngc", "nintendo_gamecube", "Internal Resolution" to "3")
+        compose.onNode(inPopup("Use These")).performClick()
+        shootPopup("07-player-settings-folder", "Allow Access To Dolphin?")
+        compose.onNode(inPopup("Allow")).assertExists()
     }
 
     /** The first Play asks before anything is sent to EmuReady; a no starts the game and is not asked again. */

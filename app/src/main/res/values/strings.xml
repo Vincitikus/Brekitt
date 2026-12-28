@@ -286,7 +286,7 @@
     <string name="player_settings">Player Settings</string>
     <string name="player_settings_detail">Looks for settings other players use on a device like yours, on emuready.com</string>
     <string name="player_settings_ask_title">Use Settings From Other Players?</string>
-    <string name="player_settings_ask">On emuready.com, players share the settings a game runs well with on their device. The app can look there the first time you play a game in Eden, Azahar or GameNative. Your device\'s model and the game\'s name are sent to that site.</string>
+    <string name="player_settings_ask">On emuready.com, players share the settings a game runs well with on their device. The app can look there for the games you play. Your device\'s model and the game\'s name are sent to that site.</string>
     <string name="player_settings_turn_on">Turn On</string>
     <string name="player_settings_no">No Thanks</string>
     <string name="player_settings_looking">Looking for settings…</string>
@@ -299,6 +299,18 @@
     <string name="player_settings_same_device">Same Device</string>
     <string name="player_settings_same_chip">Same Chip</string>
     <string name="player_settings_votes">%1$d votes</string>
+    <string name="player_settings_view">View</string>
+    <string name="player_settings_pick_view">Pick a player to see the settings they use in %1$s.</string>
+    <string name="player_settings_yourself">This app cannot put these into %1$s for you. You can set them there yourself.</string>
+    <string name="player_settings_file">%1$s can load these settings from a file. Press Save File to make it.</string>
+    <string name="player_settings_save">Save File</string>
+    <string name="player_settings_saved">Saved as %1$s in the Download folder. In ARMSX2, open this game\'s Info page, choose Import settings and pick the file.</string>
+    <string name="player_settings_not_saved">The file could not be saved.</string>
+    <string name="player_settings_on">On</string>
+    <string name="player_settings_off">Off</string>
+    <string name="player_settings_folder_title">Allow Access To %1$s?</string>
+    <string name="player_settings_folder">%1$s keeps its game settings in its own folder. Press Allow, then Use This Folder on the next page. This is only needed once.</string>
+    <string name="player_settings_folder_wrong">That is not %1$s\'s own folder. Try again and press Use This Folder right away.</string>
     <string name="player_settings_not_used">These settings could not be used. Your own settings are unchanged.</string>
     <string name="play_with">Play With</string>
     <string name="play_with_hint">Your pick is kept for this console and can be changed in Settings > Consoles.</string>

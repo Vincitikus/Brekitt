@@ -15,6 +15,12 @@ import android.provider.DocumentsProvider
 import androidx.test.core.app.ApplicationProvider
 import com.vincitikus.emulationstore.data.emulators.CoreInstaller
 import com.vincitikus.emulationstore.data.emulators.CoreInstaller.CoreState
+import com.vincitikus.emulationstore.data.emuready.EmuReady
+import com.vincitikus.emulationstore.data.emuready.PlayerReport
+import com.vincitikus.emulationstore.data.emuready.PlayerSettings
+import com.vincitikus.emulationstore.data.emuready.PlayerValue
+import com.vincitikus.emulationstore.data.emuready.ReadyEmulator
+import com.vincitikus.emulationstore.data.library.LibraryGame
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -111,27 +117,64 @@ class CoreInstallerTest {
         assertTrue(cores.accept(RetroArch, tree("${data.path}/cores")))
     }
 
+    @Test fun dolphinsFileForAGameIsChangedAndTheUsersOwnIsKept() = runBlocking {
+        val user = File(context.cacheDir, "dolphin-user").apply { deleteRecursively(); mkdirs() }
+        val rom = File(context.cacheDir, "prime.iso").apply { writeBytes("GM8E01".toByteArray() + ByteArray(64)) }
+        PrivateFolder.root = user
+        Robolectric.buildContentProvider(PrivateFolder::class.java).create(
+            ProviderInfo().apply {
+                authority = "$Dolphin.user"
+                exported = true
+                grantUriPermissions = true
+                readPermission = android.Manifest.permission.MANAGE_DOCUMENTS
+                writePermission = android.Manifest.permission.MANAGE_DOCUMENTS
+            },
+        )
+        val settings = PlayerSettings(context, EmuReady(OkHttpClient(), "1"), context.cacheDir)
+        val game = LibraryGame(
+            key = "ngc/prime.iso", system = "ngc", systemName = "", title = "Metroid Prime", sortKey = "", fileName = "prime.iso", coverUrl = null, sizeBytes = 0,
+            regions = emptyList(), languages = emptyList(), releaseDate = null, isFolder = false, sourceIds = emptyList(), downloadable = false,
+        )
+        fun report(vararg values: Pair<String, String>) = PlayerReport("r", "", "", true, 1, "", 0, 0, "", values.map { (name, value) -> PlayerValue(name, name, value) })
+
+        assertTrue(settings.needsFolder(ReadyEmulator.Dolphin, Dolphin))
+        assertFalse(settings.needsFolder(ReadyEmulator.Ppsspp, Dolphin))
+        assertFalse(settings.acceptFolder(Dolphin, DocumentsContract.buildTreeDocumentUri("$Dolphin.user", "root/GameSettings")))
+        assertTrue(settings.acceptFolder(Dolphin, DocumentsContract.buildTreeDocumentUri("$Dolphin.user", "root")))
+        assertFalse(settings.needsFolder(ReadyEmulator.Dolphin, Dolphin))
+
+        val file = File(user, "GameSettings/GM8E01.ini").apply { parentFile!!.mkdirs(); writeText("[Core]\nMMU = True\n") }
+        settings.use(ReadyEmulator.Dolphin, report("internal_resolution" to "2", "vsync" to "false"), game, rom, Dolphin)
+        settings.use(ReadyEmulator.Dolphin, report("internal_resolution" to "3"), game, rom, Dolphin)
+        assertEquals("[Core]\nMMU = True\n[Video_Hardware]\nVSync = False\n[Video_Settings]\nInternalResolution = 3\n", file.readText())
+        assertEquals("[Core]\nMMU = True\n", File(user, "GameSettings/GM8E01.ini.before").readText())
+    }
+
     /** RetroArch's private folder the way it offers it: the ids are plain paths. */
     class PrivateFolder : DocumentsProvider() {
         override fun onCreate() = true
 
+        /** Dolphin's ids start at "root" instead. */
+        private fun file(id: String) = if (id == "root" || id.startsWith("root/")) File(root, id.removePrefix("root")) else File(id)
+        private fun id(file: File) = root?.let { if (file.path.startsWith(it.path)) "root" + file.path.removePrefix(it.path) else null } ?: file.path
+
         private fun row(cursor: MatrixCursor, file: File) {
             cursor.newRow()
-                .add(Document.COLUMN_DOCUMENT_ID, file.path)
+                .add(Document.COLUMN_DOCUMENT_ID, id(file))
                 .add(Document.COLUMN_DISPLAY_NAME, file.name)
                 .add(Document.COLUMN_SIZE, file.length())
                 .add(Document.COLUMN_MIME_TYPE, if (file.isDirectory) Document.MIME_TYPE_DIR else "application/octet-stream")
         }
 
         override fun queryRoots(projection: Array<out String>?): Cursor = MatrixCursor(projection ?: emptyArray())
-        override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor = MatrixCursor(projection ?: emptyArray()).also { row(it, File(documentId)) }
+        override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor = MatrixCursor(projection ?: emptyArray()).also { row(it, file(documentId)) }
         override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor =
-            MatrixCursor(projection ?: emptyArray()).also { cursor -> File(parentDocumentId).listFiles().orEmpty().forEach { row(cursor, it) } }
+            MatrixCursor(projection ?: emptyArray()).also { cursor -> file(parentDocumentId).listFiles().orEmpty().forEach { row(cursor, it) } }
         override fun isChildDocument(parentDocumentId: String, documentId: String) = documentId.startsWith(parentDocumentId)
         override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
-            val made = File(parentDocumentId, displayName)
+            val made = File(file(parentDocumentId), displayName)
             check(if (mimeType == Document.MIME_TYPE_DIR) made.mkdir() else made.createNewFile())
-            return made.path
+            return id(made)
         }
         override fun renameDocument(documentId: String, displayName: String): String {
             val to = File(File(documentId).parentFile, displayName)
@@ -141,15 +184,17 @@ class CoreInstallerTest {
         override fun deleteDocument(documentId: String) { check(File(documentId).delete()) }
         override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
             if (full) throw java.io.FileNotFoundException("No space left")
-            return ParcelFileDescriptor.open(File(documentId), ParcelFileDescriptor.parseMode(mode))
+            return ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.parseMode(mode))
         }
 
         companion object {
             var full = false
+            var root: File? = null
         }
     }
 
     private companion object {
         const val RetroArch = "com.retroarch.aarch64"
+        const val Dolphin = "org.dolphinemu.dolphinemu"
     }
 }

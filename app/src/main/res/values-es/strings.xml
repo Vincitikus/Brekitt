@@ -285,7 +285,7 @@
     <string name="player_settings">Ajustes de Jugadores</string>
     <string name="player_settings_detail">Busca en emuready.com los ajustes de otros jugadores para un dispositivo como el tuyo</string>
     <string name="player_settings_ask_title">¿Usar Ajustes de Otros Jugadores?</string>
-    <string name="player_settings_ask">En emuready.com los jugadores comparten los ajustes con los que un juego va bien en su dispositivo. La app puede buscar allí la primera vez que juegues a algo en Eden, Azahar o GameNative. Se envían a ese sitio el modelo de tu dispositivo y el nombre del juego.</string>
+    <string name="player_settings_ask">En emuready.com los jugadores comparten los ajustes con los que un juego va bien en su dispositivo. La app puede buscar allí los juegos que juegues. Se envían a ese sitio el modelo de tu dispositivo y el nombre del juego.</string>
     <string name="player_settings_turn_on">Activar</string>
     <string name="player_settings_no">No, Gracias</string>
     <string name="player_settings_looking">Buscando ajustes…</string>
@@ -298,6 +298,18 @@
     <string name="player_settings_same_device">Mismo Dispositivo</string>
     <string name="player_settings_same_chip">Mismo Chip</string>
     <string name="player_settings_votes">%1$d votos</string>
+    <string name="player_settings_view">Ver</string>
+    <string name="player_settings_pick_view">Elige un jugador para ver los ajustes que usa en %1$s.</string>
+    <string name="player_settings_yourself">Esta app no puede ponerlos en %1$s por ti. Puedes hacerlo allí a mano.</string>
+    <string name="player_settings_file">%1$s puede cargar estos ajustes desde un archivo. Pulsa Guardar archivo para crearlo.</string>
+    <string name="player_settings_save">Guardar archivo</string>
+    <string name="player_settings_saved">Guardado como %1$s en la carpeta Download. En ARMSX2, abre la página Info de este juego, elige importar ajustes y selecciona el archivo.</string>
+    <string name="player_settings_not_saved">No se pudo guardar el archivo.</string>
+    <string name="player_settings_on">Activado</string>
+    <string name="player_settings_off">Desactivado</string>
+    <string name="player_settings_folder_title">¿Permitir acceso a %1$s?</string>
+    <string name="player_settings_folder">%1$s guarda los ajustes de cada juego en su propia carpeta. Pulsa Permitir y, en la página siguiente, Usar esta carpeta. Solo hace falta una vez.</string>
+    <string name="player_settings_folder_wrong">Esa no es la carpeta propia de %1$s. Inténtalo de nuevo y pulsa Usar esta carpeta directamente.</string>
     <string name="player_settings_not_used">No se pudieron usar estos ajustes. Los tuyos no han cambiado.</string>
     <string name="play_with">Jugar con</string>
     <string name="play_with_hint">Tu elección se guarda para esta consola y se puede cambiar en Ajustes > Consolas.</string>

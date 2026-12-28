@@ -285,7 +285,7 @@
     <string name="player_settings">玩家设置</string>
     <string name="player_settings_detail">在 emuready.com 上查找与你设备相似的其他玩家的设置</string>
     <string name="player_settings_ask_title">使用其他玩家的设置?</string>
-    <string name="player_settings_ask">在 emuready.com 上,玩家会分享游戏在其设备上运行良好的设置。你首次在 Eden、Azahar 或 GameNative 中玩某个游戏时,应用可以去那里查找。你的设备型号和游戏名称会发送到该网站。</string>
+    <string name="player_settings_ask">在 emuready.com 上,玩家会分享游戏在其设备上运行良好的设置。应用可以去那里查找你玩的游戏。你的设备型号和游戏名称会发送到该网站。</string>
     <string name="player_settings_turn_on">开启</string>
     <string name="player_settings_no">不用了</string>
     <string name="player_settings_looking">正在查找设置…</string>
@@ -298,6 +298,18 @@
     <string name="player_settings_same_device">相同设备</string>
     <string name="player_settings_same_chip">相同芯片</string>
     <string name="player_settings_votes">%1$d 票</string>
+    <string name="player_settings_view">查看</string>
+    <string name="player_settings_pick_view">选择一位玩家,查看其在 %1$s 中使用的设置。</string>
+    <string name="player_settings_yourself">此应用无法替你在 %1$s 中设置。你可以在其中自行设置。</string>
+    <string name="player_settings_file">%1$s 可以从文件加载这些设置。按“保存文件”即可创建。</string>
+    <string name="player_settings_save">保存文件</string>
+    <string name="player_settings_saved">已在 Download 文件夹中保存为 %1$s。在 ARMSX2 中打开此游戏的信息页面,选择导入设置,然后选取该文件。</string>
+    <string name="player_settings_not_saved">无法保存文件。</string>
+    <string name="player_settings_on">开</string>
+    <string name="player_settings_off">关</string>
+    <string name="player_settings_folder_title">允许访问 %1$s?</string>
+    <string name="player_settings_folder">%1$s 将游戏设置保存在自己的文件夹中。请按“允许”,然后在下一页按“使用此文件夹”。只需一次。</string>
+    <string name="player_settings_folder_wrong">这不是 %1$s 自己的文件夹。请重试,并直接按“使用此文件夹”。</string>
     <string name="player_settings_not_used">无法使用这些设置。你自己的设置没有改变。</string>
     <string name="play_with">选择模拟器</string>
     <string name="play_with_hint">你的选择会保存给这台主机,可在 设置 > 主机 中更改。</string>

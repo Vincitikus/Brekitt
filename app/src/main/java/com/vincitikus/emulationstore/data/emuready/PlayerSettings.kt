@@ -1,7 +1,11 @@
 package com.vincitikus.emulationstore.data.emuready
 
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import com.vincitikus.emulationstore.data.emulators.DocumentTree
 import com.vincitikus.emulationstore.data.emulators.InstalledEmulator
 import com.vincitikus.emulationstore.data.library.LibraryGame
 import com.vincitikus.emulationstore.data.steam.Steam
@@ -15,23 +19,43 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** Hands the settings of a [PlayerReport] to the emulator a game is played in. */
-class PlayerSettings(private val emuReady: EmuReady, private val shared: File) {
+class PlayerSettings(private val context: Context, private val emuReady: EmuReady, private val shared: File) {
 
-    /** What [game] is played in, when settings can be handed to it. */
+    /** What [game] is played in, when players report settings for it. */
     fun emulator(game: LibraryGame, with: InstalledEmulator?): ReadyEmulator? = when {
         game.system == Steam.System -> ReadyEmulator.GameNative
-        with?.emulator?.id == "eden" && game.system == "switch" -> ReadyEmulator.Eden
-        with?.emulator?.id == "azahar" -> ReadyEmulator.Azahar
-        else -> null
+        with == null -> null
+        with.packageName == "xendroid.compose" -> ReadyEmulator.Xendroid
+        else -> ReadyEmulator.entries.firstOrNull { it.type == with.emulator.id && game.system in it.consoles }
+    }
+
+    private fun dolphinFolder(packageName: String): Uri = DocumentsContract.buildTreeDocumentUri("$packageName.user", DolphinRoot)
+
+    /** Whether the user still has to open the folder of [emulator], installed as [packageName], for the app. */
+    fun needsFolder(emulator: ReadyEmulator, packageName: String?): Boolean = emulator == ReadyEmulator.Dolphin && packageName != null &&
+        context.contentResolver.persistedUriPermissions.none { it.isWritePermission && it.uri == dolphinFolder(packageName) }
+
+    /** Where the folder picker should open. */
+    fun folderStart(packageName: String): Uri = DocumentsContract.buildRootUri("$packageName.user", DolphinRoot)
+
+    /** Keeps the user's permission for the folder [tree]. False when it is not the emulator's own. */
+    fun acceptFolder(packageName: String, tree: Uri): Boolean = tree == dolphinFolder(packageName) && runCatching {
+        context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    }.onFailure { AppLog.warn("EmuReady", "The permission for the emulator's folder could not be kept", it) }.isSuccess
+
+    /** Saves [report]'s settings for [title] in the Download folder, for ARMSX2 to import. */
+    suspend fun save(report: PlayerReport, title: String): File = withContext(Dispatchers.IO) {
+        val name = title.replace(Regex("[^\\p{L}\\p{N} .'-]"), "").trim().ifEmpty { "Game" }
+        File(File(shared, "Download").apply { mkdirs() }, "$name ARMSX2.json").apply { writeText(GameSettingsFiles.armsx2(report.values).toString()) }
     }
 
     /**
      * Uses [report]'s settings for [game]. Eden and GameNative take them together with the start of
      * the game, so what comes back starts it; both let the user decide about settings the game
-     * already has. Azahar reads a file, which is put in place, and null comes back.
+     * already has. The others read a file, which is put in place, and null comes back.
      */
     suspend fun use(emulator: ReadyEmulator, report: PlayerReport, game: LibraryGame, file: File?, packageName: String): Intent? = withContext(Dispatchers.IO) {
-        val settings = emuReady.settings(emulator, report)
+        val settings = if (emulator.way == SettingsWay.Ready) emuReady.settings(emulator, report) else ""
         AppLog.info("EmuReady", "Using settings of report ${report.id} for ${game.title} in ${emulator.label}")
         when (emulator) {
             ReadyEmulator.Eden -> Intent("dev.eden.eden_emulator.LAUNCH_WITH_CUSTOM_CONFIG")
@@ -41,18 +65,44 @@ class PlayerSettings(private val emuReady: EmuReady, private val shared: File) {
             ReadyEmulator.GameNative -> Steam.intent(packageName, Steam.appId(game.key) ?: throw IOException("Not a Steam game")).putExtra("container_config", settings)
             ReadyEmulator.Azahar -> {
                 val id = file?.let(::threeDsId) ?: throw IOException("The game's id could not be read")
-                val target = File(azaharFolder(shared) ?: throw IOException("Azahar's folder was not found"), "config/custom/$id.ini")
-                target.parentFile?.mkdirs()
-                // The user's own settings for the game stay beside the new ones.
-                val before = File(target.path + ".before")
-                if (target.isFile && !before.exists()) target.copyTo(before)
-                target.writeText(settings)
+                change(File(azaharFolder(shared) ?: throw IOException("Azahar's folder was not found"), "config/custom/$id.ini")) { settings }
                 null
             }
+            ReadyEmulator.Ppsspp -> {
+                val id = file?.let(DiscIds::psp) ?: throw IOException("The game's id could not be read")
+                change(File(ppssppFolder(volumes()) ?: throw IOException("PPSSPP's folder was not found"), "${id}_ppsspp.ini")) {
+                    GameSettingsFiles.merge(it, GameSettingsFiles.ppsspp(report.values))
+                }
+                null
+            }
+            ReadyEmulator.Dolphin -> {
+                val id = file?.let(DiscIds::dolphin) ?: throw IOException("The game's id could not be read")
+                val tree = DocumentTree(context.contentResolver, dolphinFolder(packageName))
+                val folder = tree.folder("GameSettings")
+                val old = tree.read(folder, "$id.ini")
+                if (old != null && !tree.has(folder, "$id.ini.before")) tree.replace(folder, "$id.ini.before", old)
+                tree.replace(folder, "$id.ini", GameSettingsFiles.merge(old?.decodeToString().orEmpty(), GameSettingsFiles.dolphin(report.values)).toByteArray())
+                null
+            }
+            else -> throw IOException("${emulator.label} takes no settings from other apps")
         }
     }
 
+    /** Puts what [change] makes of [target]'s content into it. The user's own file stays beside it. */
+    private fun change(target: File, change: (String) -> String) {
+        target.parentFile?.mkdirs()
+        val before = File(target.path + ".before")
+        if (target.isFile && !before.exists()) target.copyTo(before)
+        target.writeText(change(if (target.isFile) target.readText() else ""))
+    }
+
+    /** Shared storage and the memory cards. */
+    private fun volumes(): List<File> =
+        (listOf(shared) + context.getExternalFilesDirs(null).filterNotNull().filter { "/Android/" in it.path }.map { File(it.path.substringBefore("/Android/")) }).distinct()
+
     companion object {
+        private const val DolphinRoot = "root"
+
         /** The id in a Switch game's file name ("Game [0100ABCD12340000][v0].nsp"), as that of the game itself when it is an update's. */
         fun switchId(fileName: String): String? =
             Regex("(?<![0-9A-Fa-f])01[0-9A-Fa-f]{14}(?![0-9A-Fa-f])").find(fileName)?.value?.let { "%016X".format(it.toLong(16) and 0x1FFFL.inv()) }
@@ -84,6 +134,15 @@ class PlayerSettings(private val emuReady: EmuReady, private val shared: File) {
             fun isIt(dir: File) = File(dir, "config/config.ini").isFile && File(dir, "sdmc").isDirectory
             val top = shared.listFiles { it: File -> it.isDirectory && it.name != "Android" && !it.name.startsWith(".") }.orEmpty().sortedBy { it.name }
             return top.firstOrNull(::isIt) ?: top.firstNotNullOfOrNull { dir -> dir.listFiles { it: File -> it.isDirectory }.orEmpty().sortedBy { it.name }.firstOrNull(::isIt) }
+        }
+
+        /** The folder PPSSPP keeps its settings in, below whichever folder the user gave it; the last used one when there are several. */
+        fun ppssppFolder(volumes: List<File>): File? {
+            fun inside(dir: File) = dir.listFiles { it: File -> it.isDirectory && it.name != "Android" && !it.name.startsWith(".") }.orEmpty().toList()
+            return volumes.flatMap { volume ->
+                val top = inside(volume)
+                (listOf(volume) + top + top.flatMap(::inside)).flatMap { listOf(File(it, "PSP/SYSTEM/ppsspp.ini"), File(it, "SYSTEM/ppsspp.ini")) }
+            }.filter { it.isFile }.maxByOrNull { it.lastModified() }?.parentFile
         }
     }
 }

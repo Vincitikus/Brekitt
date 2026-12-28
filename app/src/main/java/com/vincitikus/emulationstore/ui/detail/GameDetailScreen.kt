@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.first
 import com.vincitikus.emulationstore.data.extras.GamePage
 import com.vincitikus.emulationstore.data.steam.Steam
 import com.vincitikus.emulationstore.data.emuready.PlayerReport
+import com.vincitikus.emulationstore.data.emuready.SettingsWay
 import com.vincitikus.emulationstore.data.extras.ExtraKind
 import com.vincitikus.emulationstore.data.util.AppLog
 import androidx.compose.material.icons.filled.Extension
@@ -371,7 +372,12 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         val file = withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile) }
         val start = runCatching { container.playerSettings.use(ask.emulator, report, game, file, packageName) }
             .onFailure { AppLog.warn("EmuReady", "Settings could not be used for ${game.title}", it) }
-            .getOrElse { say(refused); return }
+            .getOrElse {
+                // The next Play starts the game instead of offering the same again.
+                settingsSeen()
+                say(refused)
+                return
+            }
         settingsSeen()
         when {
             start == null -> ask.with?.let { play(context, it, failed) }
@@ -490,6 +496,8 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         val prefs = container.settings.current.prefs
         if (prefs.playerSettings == false || game.key in prefs.playerSettingsSeen) return false
         val emulator = container.playerSettings.emulator(game, with) ?: return false
+        // What the user has to do in the emulator does not belong between Play and the game.
+        if (emulator.way == SettingsWay.Saved || emulator.way == SettingsWay.Shown) return false
         playerSettings = PlayerSettingsAsk(emulator, with, beforePlay = true)
         return true
     }
@@ -788,7 +796,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     }
     playerSettings?.let { ask ->
         if (game != null) PlayerSettingsDialog(
-            ask.emulator, game.title, ask.beforePlay,
+            ask, game.title, game.system,
             onUse = { report ->
                 vm.playWithSettings(context, ask, report, settingsFailed, playFailed.format(ask.emulator.label))
                 playerSettings = null

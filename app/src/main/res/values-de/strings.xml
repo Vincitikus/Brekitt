@@ -285,7 +285,7 @@
     <string name="player_settings">Spieler-Einstellungen</string>
     <string name="player_settings_detail">Sucht auf emuready.com Einstellungen anderer Spieler für ein Gerät wie deines</string>
     <string name="player_settings_ask_title">Einstellungen Anderer Spieler Nutzen?</string>
-    <string name="player_settings_ask">Auf emuready.com teilen Spieler, mit welchen Einstellungen ein Spiel auf ihrem Gerät gut läuft. Die App kann dort nachsehen, wenn du ein Spiel zum ersten Mal in Eden, Azahar oder GameNative spielst. Das Modell deines Geräts und der Name des Spiels werden an diese Seite gesendet.</string>
+    <string name="player_settings_ask">Auf emuready.com teilen Spieler, mit welchen Einstellungen ein Spiel auf ihrem Gerät gut läuft. Die App kann dort nach den Spielen sehen, die du spielst. Das Modell deines Geräts und der Name des Spiels werden an diese Seite gesendet.</string>
     <string name="player_settings_turn_on">Einschalten</string>
     <string name="player_settings_no">Nein Danke</string>
     <string name="player_settings_looking">Einstellungen werden gesucht…</string>
@@ -298,6 +298,18 @@
     <string name="player_settings_same_device">Gleiches Gerät</string>
     <string name="player_settings_same_chip">Gleicher Chip</string>
     <string name="player_settings_votes">%1$d Stimmen</string>
+    <string name="player_settings_view">Ansehen</string>
+    <string name="player_settings_pick_view">Wähle einen Spieler, um seine Einstellungen in %1$s zu sehen.</string>
+    <string name="player_settings_yourself">Diese App kann sie nicht für dich in %1$s eintragen. Du kannst sie dort selbst einstellen.</string>
+    <string name="player_settings_file">%1$s kann diese Einstellungen aus einer Datei laden. Drücke Datei speichern, um sie zu erstellen.</string>
+    <string name="player_settings_save">Datei speichern</string>
+    <string name="player_settings_saved">Als %1$s im Ordner Download gespeichert. Öffne in ARMSX2 die Info-Seite dieses Spiels, wähle Einstellungen importieren und dann die Datei.</string>
+    <string name="player_settings_not_saved">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="player_settings_on">Ein</string>
+    <string name="player_settings_off">Aus</string>
+    <string name="player_settings_folder_title">Zugriff auf %1$s erlauben?</string>
+    <string name="player_settings_folder">%1$s bewahrt Spieleinstellungen im eigenen Ordner auf. Drücke Erlauben und auf der nächsten Seite Diesen Ordner verwenden. Das ist nur einmal nötig.</string>
+    <string name="player_settings_folder_wrong">Das ist nicht der eigene Ordner von %1$s. Versuche es noch einmal und drücke gleich Diesen Ordner verwenden.</string>
     <string name="player_settings_not_used">Diese Einstellungen konnten nicht genutzt werden. Deine eigenen sind unverändert.</string>
     <string name="play_with">Spielen mit</string>
     <string name="play_with_hint">Deine Wahl gilt für diese Konsole und lässt sich unter Einstellungen > Konsolen ändern.</string>
