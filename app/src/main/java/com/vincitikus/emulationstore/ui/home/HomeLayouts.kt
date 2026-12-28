@@ -52,6 +52,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.ui.detail.canPlay
+import com.vincitikus.emulationstore.ui.detail.InstallOffer
 import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.data.library.Library
@@ -115,6 +117,11 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
         }.isSuccess
 }
 
+/** Whether [game] can be started without downloading it first. */
+private suspend fun isHere(container: AppContainer, game: LibraryGame): Boolean =
+    game.system == com.vincitikus.emulationstore.data.steam.Steam.System ||
+        withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName) != null }
+
 /** A console as a card with only its logo. */
 @Composable
 private fun LogoCard(system: LibrarySystem?, modifier: Modifier, selected: Boolean = true, onFocused: () -> Unit = {}, onClick: () -> Unit) {
@@ -151,6 +158,18 @@ fun HomeContinue(
     val recent = remember(library, played) { continueGames(library, played) }
     val first = remember { FocusRequester() }
     LaunchedEffect(recent.isEmpty()) { runCatching { first.requestFocus() } }
+    var offer by remember { mutableStateOf<Pair<LibraryGame, com.vincitikus.emulationstore.data.updates.Installable>?>(null) }
+    fun play(game: LibraryGame) {
+        scope.launch {
+            if (startNow(container, context, game)) return@launch
+            val app = com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem(game.system)
+            // Only an emulator is missing: it can be got right here. Anything else is settled on the game's page.
+            if (app != null && !canPlay(context, game.system) && isHere(container, game)) offer = game to app else onOpenGame(game.key)
+        }
+    }
+    offer?.let { (game, app) ->
+        InstallOffer(app, game.system, game.systemName, java.io.File(game.fileName), onReady = { offer = null; play(game) }, onDismiss = { offer = null })
+    }
 
     Column(Modifier.fillMaxSize().padding(top = 4.dp, bottom = systemBarHeight() + 34.dp)) {
         recent.firstOrNull()?.let { game ->
@@ -159,7 +178,7 @@ fun HomeContinue(
                 CoverImage(
                     game.coverUrl, game.title,
                     Modifier.fillMaxHeight().aspectRatio(0.72f).focusRequester(first)
-                        .neonClickable(shape) { scope.launch { if (!startNow(container, context, game)) onOpenGame(game.key) } }
+                        .neonClickable(shape) { play(game) }
                         .clip(shape).background(Neon.Panel),
                 )
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {

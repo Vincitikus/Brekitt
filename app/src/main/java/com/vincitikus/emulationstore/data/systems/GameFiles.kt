@@ -17,7 +17,7 @@ object GameFiles {
         "xbe", "xiso", "xex", "god",
         // NEC, SNK, Atari, others
         "pce", "sgx", "ngp", "ngc", "neo", "a26", "a52", "a78", "lnx", "lyx", "j64", "jag", "abs", "cof", "rom",
-        "ws", "wsc", "col", "cv", "int", "vec", "o2", "chf", "sv", "tic", "p8", "wasm", "nx",
+        "ws", "wsc", "col", "cv", "int", "vec", "o2", "chf", "sv", "duck", "hex", "arduboy", "tic", "p8", "wasm", "nx",
         // Computers
         "d64", "t64", "tap", "prg", "crt", "g64", "x64", "adf", "adz", "dms", "ipf", "hdf", "lha", "dsk", "cas", "mx1", "mx2",
         "tzx", "z80", "sna", "szx", "trd", "scl", "atr", "xex", "xfd", "car", "st", "msa", "stx", "d88", "fdi", "hdi", "hdm", "xdf", "dim",

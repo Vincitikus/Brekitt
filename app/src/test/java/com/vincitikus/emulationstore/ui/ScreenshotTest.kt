@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -526,6 +527,81 @@ class ScreenshotTest {
             container.playTimes.returned(now = System.currentTimeMillis() - daysAgo * 24 * hour + hours * hour / 2)
         }
         shoot("07-game-play", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
+    }
+
+    private fun downloaded(title: String): com.vincitikus.emulationstore.data.library.LibraryGame = runBlocking {
+        val game = container.library.library.first { it?.games?.isNotEmpty() == true }!!.games.first { it.title.startsWith(title) }
+        com.vincitikus.emulationstore.data.download.RomStorage.target(container.settings.current, game.system, game.fileName).apply { parentFile!!.mkdirs(); writeText("rom") }
+        container.installed.refreshNow()
+        game
+    }
+
+    private fun installedApp(name: String) {
+        org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.content.Context>().packageManager)
+            .installPackage(android.content.pm.PackageInfo().apply { packageName = name; versionName = "1.0" })
+        container.installer.cameBack()
+    }
+
+    /** What emulators' projects answer with; null is a project that cannot be reached. */
+    private fun releasesAre(tag: String?) {
+        container.installer.feed = object : com.vincitikus.emulationstore.data.updates.ReleaseFeed(okhttp3.OkHttpClient()) {
+            override suspend fun latest(source: com.vincitikus.emulationstore.data.updates.ReleaseSource, betas: Boolean) =
+                com.vincitikus.emulationstore.data.updates.Release(
+                    tag ?: throw java.io.IOException("Could not connect"), false,
+                    listOf(com.vincitikus.emulationstore.data.updates.ReleaseFile("app.apk", "https://example.invalid/app.apk", 1)),
+                )
+        }
+    }
+
+    private fun startedApp(): android.content.Intent? =
+        org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
+
+    /** Play with nothing installed offers the console's emulator, and starts the game once it is there. */
+    @Test fun playOffersTheMissingEmulatorAndThenStartsTheGame() {
+        val game = downloaded("Mario Kart 64")
+        releasesAre("v3.0")
+        shoot("07-game-play-missing", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
+        compose.onNodeWithText("Play").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("v3.0", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        shootPopup("07-install-offer", "Install M64Plus FZ?")
+        compose.onNode(inPopup("Install")).assertExists()
+        installedApp("org.mupen64plusae.v3.fzurita")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Install M64Plus FZ?").fetchSemanticsNodes().isEmpty() }
+        var started: android.content.Intent? = null
+        compose.waitUntil(10_000) { started = started ?: startedApp(); started != null }
+        check((started!!.component?.packageName ?: started!!.`package`) == "org.mupen64plusae.v3.fzurita") { started.toString() }
+    }
+
+    /** RetroArch starts nothing without a core, so the core to get is named instead of starting the game. */
+    @Test fun homePlayOffersRetroArchAndNamesTheCore() {
+        homeWith(com.vincitikus.emulationstore.data.settings.HomeLayout.Continue)
+        downloaded("Chrono Trigger")
+        releasesAre("v1.22")
+        var opened: String? = null
+        shoot("02-home-continue-missing", "Chrono Trigger") { HomeScreen({ opened = it }, {}, {}, {}, {}, {}) }
+        compose.onAllNodes((androidx.compose.ui.test.hasContentDescription("Chrono Trigger") or androidx.compose.ui.test.hasText("Chrono Trigger", substring = true)) and androidx.compose.ui.test.hasClickAction()).onFirst().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("v1.22", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        shootPopup("07-install-offer-retroarch", "Nintendo - SNES / SFC (Snes9x)")
+        installedApp("com.retroarch.aarch64")
+        shootPopup("07-install-offer-core", "RetroArch Is Installed")
+        compose.onNode(androidx.compose.ui.test.hasText("Nintendo - SNES / SFC (Snes9x)", substring = true)).assertExists()
+        check(opened == null && startedApp() == null)
+    }
+
+    @Test fun anEmulatorWhoseProjectCannotBeReachedHasItsPageToGoTo() {
+        releasesAre(null)
+        shootPopup("07-install-offer-offline", "Could not connect") {
+            com.vincitikus.emulationstore.ui.detail.InstallOffer(com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem("ngc")!!, "ngc", "Nintendo GameCube", null, {}, {})
+        }
+        compose.onNodeWithText("Project Page").assertExists()
+        compose.onNodeWithText("Retry").assertExists()
+    }
+
+    @Test fun anEmulatorWithoutAnInstallerOpensTheAppStore() {
+        shootPopup("07-install-offer-store", "Install DuckStation?") {
+            com.vincitikus.emulationstore.ui.detail.InstallOffer(com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem("psx")!!, "psx", "PlayStation", null, {}, {})
+        }
+        compose.onNode(inPopup("Install")).assertDoesNotExist()
     }
 
     private fun homeWith(layout: com.vincitikus.emulationstore.data.settings.HomeLayout) = runBlocking {

@@ -73,19 +73,23 @@ class AppInstaller(
     /** The app is in front again, perhaps from Android's installer: read the installed versions afresh. */
     fun cameBack() = _states.update { all -> all.mapValues { (_, state) -> state.copy(installed = installedVersion(state.app)) } }
 
-    /** Asks every project for its newest release. One that cannot be reached keeps what was known and says so. */
-    suspend fun refresh(only: String? = null) {
+    /**
+     * Asks every project for its newest release. One that cannot be reached keeps what was known
+     * and says so. With [orBeta] a project that has only test versions gives its newest one.
+     */
+    suspend fun refresh(only: String? = null, orBeta: Boolean = false) {
         val betas = settings.current.prefs.betaUpdates
         for (app in apps()) {
             if (only != null && app.id != only) continue
             val source = app.source ?: continue
-            val result = runCatching { feed.latest(source, betas) }
+            val result = runCatching { feed.latest(source, betas) ?: if (orBeta && !betas) feed.latest(source, true) else null }
             _states.update { all ->
                 val before = all[app.id] ?: InstallState(app)
                 all + (app.id to before.copy(app = app, installed = installedVersion(app), latest = result.getOrNull() ?: before.latest, error = result.exceptionOrNull()?.message))
             }
         }
-        settings.updatePrefs { it.copy(updatesCheckedAt = System.currentTimeMillis()) }
+        // Looking up one emulator says nothing about this app's own updates.
+        if (only == null || only == Self.id) settings.updatePrefs { it.copy(updatesCheckedAt = System.currentTimeMillis()) }
     }
 
     /** The newer version of this app, when one is out and the person has not waved it off. Asked at most once a day. */
@@ -143,6 +147,11 @@ class AppInstaller(
         }
     }
 
+    /** Opens the page with [app]'s releases in the browser. */
+    fun openPage(app: Installable): Boolean = app.source != null && runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(app.source.page)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess
+
     /** Shows [app] in the device's app store. False when the device has none that takes the request. */
     fun openStore(app: Installable): Boolean {
         val name = app.store ?: return false
@@ -174,6 +183,12 @@ class AppInstaller(
         /** An emulator whose project publishes no installer: the device's app store has it. */
         private fun store(id: String, name: String): Installable = Installable(id, emulator(id).name, null, emulator(id).packages, store = name)
 
+        /** What to install to play [system]'s games when nothing on this device can; null when the app knows of nothing. */
+        fun forSystem(system: String): Installable? {
+            val id = if (system == com.vincitikus.emulationstore.data.steam.Steam.System) "gamenative" else EmulatorCatalog.preferred(system)?.id
+            return Known.firstOrNull { it.id == id }
+        }
+
         /** The emulators the app starts games in, each with the place its installer comes from. */
         val Known: List<Installable> = listOf(
             // RetroArch and Dolphin announce versions on GitHub and keep the installer on their own sites.
@@ -192,7 +207,7 @@ class AppInstaller(
             store("ppsspp", "org.ppsspp.ppsspp"),
             known("vita3k", "Vita3K", "Vita3K-Android"),
             known("hakux", "rfandango", "hakuX"),
-            store("xendroid", "xendroid.compose"),
+            known("xendroid", "phforner0", "Xendroid-Plus"),
             Installable("gamenative", "GameNative", ReleaseSource("utkarshdalal", "GameNative"), com.vincitikus.emulationstore.data.steam.Steam.Launchers),
             store("scummvm", "org.scummvm.scummvm"),
             store("yabasanshiro", "org.devmiyax.yabasanshioro2"),

@@ -77,6 +77,8 @@ import androidx.lifecycle.viewModelScope
 import com.vincitikus.emulationstore.ui.components.PadDialog
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.updates.Installable
+import com.vincitikus.emulationstore.data.updates.AppInstaller
 import com.vincitikus.emulationstore.ui.components.PopupOption
 import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.ui.components.TextInputDialog
@@ -344,9 +346,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     var calendarOpen by remember { mutableStateOf(false) }
     var playWith by remember { mutableStateOf<List<InstalledEmulator>?>(null) }
     val played by LocalContainer.current.playTimes.played.collectAsState()
-    val noEmulator = str(R.string.play_no_emulator)
+    val noEmulator = str(R.string.play_none_known)
+    var installOffer by remember { mutableStateOf<Installable?>(null) }
     val manualFailed = str(R.string.manual_failed)
-    val noSteamApp = str(R.string.steam_no_app)
     val playTimes = LocalContainer.current.playTimes
     val playFailed = context.getString(R.string.play_failed)
     val vitaNotInstalled = str(R.string.play_vita_install)
@@ -363,12 +365,28 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
             else -> Unit
         }
+    }
+
+    /** Play: starts the game, or asks which emulator, or offers to install one. */
+    fun startGame(game: LibraryGame) {
+        if (!canPlay(context, game.system)) {
+            installOffer = AppInstaller.forSystem(game.system)
+            if (installOffer == null) vm.say(noEmulator)
+            return
+        }
+        if (game.system == Steam.System) {
+            if (!Steam.start(context, playTimes, game.key)) vm.say(playFailed.format("GameNative"))
+            return
+        }
+        val found = vm.emulators(context)
+        val one = vm.defaultEmulator(found)
+        if (one != null) vm.play(context, one, playFailed.format(one.emulator.name)) else playWith = found
     }
 
     val game = ui.game
@@ -442,18 +460,12 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                     }
                                     game.system == Steam.System -> {
                                         ActionButton(Icons.Filled.PlayArrow, str(R.string.action_play), Modifier.focusRequester(primary), filled = true) {
-                                            if (!Steam.start(context, playTimes, game.key)) vm.say(noSteamApp)
+                                            startGame(game)
                                         }
                                     }
                                     installed -> {
                                         ActionButton(Icons.Filled.PlayArrow, str(R.string.action_play), Modifier.focusRequester(primary), filled = true) {
-                                            val found = vm.emulators(context)
-                                            val one = vm.defaultEmulator(found)
-                                            when {
-                                                found.isEmpty() -> vm.say(noEmulator)
-                                                one != null -> vm.play(context, one, playFailed.format(one.emulator.name))
-                                                else -> playWith = found
-                                            }
+                                            startGame(game)
                                         }
                                         ActionButton(Icons.Filled.Delete, str(R.string.action_delete)) { confirmDelete = true }
                                     }
@@ -623,6 +635,12 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         hint = str(R.string.shelf_hint),
     )
     biosOffer?.let { BiosOfferDialog(it, vm.biosOffer::accept, vm.biosOffer::decline) }
+    installOffer?.let { app ->
+        if (game != null) InstallOffer(
+            app, game.system, game.systemName, File(game.fileName),
+            onReady = { installOffer = null; startGame(game) }, onDismiss = { installOffer = null },
+        )
+    }
     playWith?.let { found ->
         val focus = remember { FocusRequester() }
         NeonPopup(str(R.string.play_with), onDismiss = { playWith = null }, confirm = PopupChoice(PadButton.A, str(R.string.action_play)), text = str(R.string.play_with_hint)) {

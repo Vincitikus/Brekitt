@@ -265,7 +265,15 @@
     <string name="pad_fn_zoom_out">Zoom Out</string>
     <string name="pad_main_menu">Main Menu</string>
     <string name="play_failed">%s could not be started.</string>
-    <string name="play_no_emulator">No emulator for this console is installed.</string>
+    <string name="play_none_known">The app knows no Android emulator for this console yet.</string>
+    <string name="play_offer_title">Install %1$s?</string>
+    <string name="play_offer_text">Nothing on this device can play %1$s games yet. %2$s can.</string>
+    <string name="play_offer_core">It uses the core “%1$s”, which you download inside RetroArch afterwards.</string>
+    <string name="play_offer_downloading">Downloading… %1$d%%</string>
+    <string name="play_offer_page">Project Page</string>
+    <string name="play_core_title">RetroArch Is Installed</string>
+    <string name="play_core_text">One step is left. In RetroArch choose Load Core > Download a Core and pick “%1$s”. Then press Play again.</string>
+    <string name="play_core_open">Open RetroArch</string>
     <string name="play_with">Play With</string>
     <string name="play_with_hint">Your pick is kept for this console and can be changed in Settings > Consoles.</string>
     <string name="play_vita_install">Install this game inside Vita3K first: open Vita3K, tap + and pick the game\'s zip.</string>
@@ -442,7 +450,6 @@
     <string name="status_queued">Queued</string>
     <string name="steam_account">Steam ID Or Profile Name</string>
     <string name="steam_key_hint">Your key is at steamcommunity.com/dev/apikey</string>
-    <string name="steam_no_app">Steam games need GameNative. Install it under Settings > Emulators.</string>
     <string name="steam_refused">Steam did not accept this account and key.</string>
     <string name="steam_title">Steam</string>
     <string name="steam_unreachable">Steam could not be reached.</string>

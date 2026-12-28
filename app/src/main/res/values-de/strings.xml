@@ -264,7 +264,15 @@
     <string name="pad_fn_zoom_out">Verkleinern</string>
     <string name="pad_main_menu">Hauptmenü</string>
     <string name="play_failed">%s konnte nicht gestartet werden.</string>
-    <string name="play_no_emulator">Für diese Konsole ist kein Emulator installiert.</string>
+    <string name="play_none_known">Die App kennt noch keinen Android-Emulator für diese Konsole.</string>
+    <string name="play_offer_title">%1$s installieren?</string>
+    <string name="play_offer_text">Auf diesem Gerät kann noch nichts Spiele für %1$s abspielen. %2$s kann es.</string>
+    <string name="play_offer_core">Es nutzt den Core „%1$s“, den du danach in RetroArch herunterlädst.</string>
+    <string name="play_offer_downloading">Wird geladen… %1$d%%</string>
+    <string name="play_offer_page">Projektseite</string>
+    <string name="play_core_title">RetroArch Ist Installiert</string>
+    <string name="play_core_text">Ein Schritt fehlt noch. Wähle in RetroArch Core laden > Core herunterladen und dann „%1$s“. Drücke danach noch einmal auf Spielen.</string>
+    <string name="play_core_open">RetroArch Öffnen</string>
     <string name="play_with">Spielen mit</string>
     <string name="play_with_hint">Deine Wahl gilt für diese Konsole und lässt sich unter Einstellungen > Konsolen ändern.</string>
     <string name="play_vita_install">Installiere dieses Spiel zuerst in Vita3K: Vita3K öffnen, auf + tippen und die ZIP-Datei des Spiels wählen.</string>
@@ -441,7 +449,6 @@
     <string name="status_queued">In Warteschlange</string>
     <string name="steam_account">Steam-ID Oder Profilname</string>
     <string name="steam_key_hint">Deinen Schlüssel findest du unter steamcommunity.com/dev/apikey</string>
-    <string name="steam_no_app">Steam-Spiele benötigen GameNative. Installiere es unter Einstellungen > Emulatoren.</string>
     <string name="steam_refused">Steam hat dieses Konto und den Schlüssel nicht akzeptiert.</string>
     <string name="steam_title">Steam</string>
     <string name="steam_unreachable">Steam konnte nicht erreicht werden.</string>

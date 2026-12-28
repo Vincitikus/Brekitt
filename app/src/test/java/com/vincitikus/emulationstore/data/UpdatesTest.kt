@@ -70,6 +70,13 @@ class UpdatesTest {
         assertTrue(offered.all { (it.source != null) != (it.store != null) })
     }
 
+    @Test fun everyConsoleAnEmulatorPlaysHasOneToOffer() {
+        val consoles = com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.all.flatMap { it.systems }.toSet() + "steam"
+        assertEquals(emptyList<String>(), consoles.filter { com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem(it) == null })
+        assertEquals("GameNative", com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem("steam")!!.name)
+        assertEquals("https://github.com/team/emu/releases", ReleaseSource("team", "emu").page)
+    }
+
     @Test fun theSiteIsAskedAndAnErrorIsNotTakenForNoRelease() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse.Builder().body(answer).build())

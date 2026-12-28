@@ -58,6 +58,24 @@ class PlayTest {
         assertTrue(listOf("ps4", "xbox", "xbox360", "saturn", "scummvm", "atari-st", "philips-cd-i", "fairchild-channel-f", "pc-9800-series", "x68000", "ps2", "wiiu").all { it in covered })
     }
 
+    @Test fun theEmulatorToGetIsTheConsolesOwnBeforeRetroArchAndEveryCoreHasTheNameRetroArchLists() {
+        assertEquals("DuckStation", EmulatorCatalog.preferred("psx")!!.name)
+        assertEquals("M64Plus FZ", EmulatorCatalog.preferred("n64")!!.name)
+        assertEquals("RetroArch", EmulatorCatalog.preferred("sega-pico")!!.name)
+        listOf("playdate", "win", "ports").forEach { assertNull(EmulatorCatalog.preferred(it)) }
+        val names = com.vincitikus.emulationstore.data.emulators.RetroArchCoreNames
+        assertEquals(emptySet<String>(), EmulatorCatalog.RetroArchCores.values.toSet() - names.keys)
+        assertTrue("dirksimple" in names)
+    }
+
+    @Test fun aLaserdiscGameGetsTheCoreForItsKind() {
+        install("com.retroarch.aarch64")
+        val retroArch = EmulatorCatalog.installed(context, "daphne").single()
+        fun core(name: String) = retroArch.emulator.intent(context, retroArch.packageName, File(context.cacheDir, name).apply { writeText("rom") }, "daphne").getStringExtra("LIBRETRO")!!
+        assertTrue(core("lair.zip").endsWith("/daphne_libretro_android.so"))
+        assertTrue(core("lair.ogv").endsWith("/dirksimple_libretro_android.so"))
+    }
+
     @Test fun emulatorsAreFoundUnderTheNamesTheirGitHubBuildsAreInstalledAs() {
         install("org.mupen64plusae.v3.alpha", "com.armsx2", "com.rfandango.haku_x", "xendroid.compose.fork")
         fun only(system: String) = EmulatorCatalog.installed(context, system).single()

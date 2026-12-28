@@ -29,6 +29,9 @@ data class ReleaseSource(
     val address: String get() = if (site == GitHub) "https://api.github.com/repos/$owner/$project/releases?per_page=10"
     else "${site.trimEnd('/')}/api/v1/repos/$owner/$project/releases?limit=10"
 
+    /** The page a person can look at in a browser. */
+    val page: String get() = (if (site == GitHub) "https://$GitHub" else site.trimEnd('/')) + "/$owner/$project/releases"
+
     val label: String get() = "$owner/$project"
 
     companion object {

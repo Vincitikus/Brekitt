@@ -264,7 +264,15 @@
     <string name="pad_fn_zoom_out">Réduire</string>
     <string name="pad_main_menu">Menu principal</string>
     <string name="play_failed">Impossible de démarrer %s.</string>
-    <string name="play_no_emulator">Aucun émulateur n\'est installé pour cette console.</string>
+    <string name="play_none_known">L\'appli ne connaît pas encore d\'émulateur Android pour cette console.</string>
+    <string name="play_offer_title">Installer %1$s ?</string>
+    <string name="play_offer_text">Rien sur cet appareil ne peut encore lancer les jeux %1$s. %2$s le peut.</string>
+    <string name="play_offer_core">Il utilise le cœur « %1$s », à télécharger ensuite dans RetroArch.</string>
+    <string name="play_offer_downloading">Téléchargement… %1$d%%</string>
+    <string name="play_offer_page">Page Du Projet</string>
+    <string name="play_core_title">RetroArch Est Installé</string>
+    <string name="play_core_text">Il reste une étape. Dans RetroArch, choisissez Charger un cœur > Télécharger un cœur, puis « %1$s ». Appuyez ensuite de nouveau sur Jouer.</string>
+    <string name="play_core_open">Ouvrir RetroArch</string>
     <string name="play_with">Jouer avec</string>
     <string name="play_with_hint">Votre choix est gardé pour cette console et peut être changé dans Réglages > Consoles.</string>
     <string name="play_vita_install">Installez d\'abord ce jeu dans Vita3K : ouvrez Vita3K, touchez + et choisissez le zip du jeu.</string>
@@ -441,7 +449,6 @@
     <string name="status_queued">En attente</string>
     <string name="steam_account">ID Steam Ou Nom De Profil</string>
     <string name="steam_key_hint">Votre clé se trouve sur steamcommunity.com/dev/apikey</string>
-    <string name="steam_no_app">Les jeux Steam nécessitent GameNative. Installez-le dans Paramètres > Émulateurs.</string>
     <string name="steam_refused">Steam n\'a pas accepté ce compte et cette clé.</string>
     <string name="steam_title">Steam</string>
     <string name="steam_unreachable">Impossible de joindre Steam.</string>

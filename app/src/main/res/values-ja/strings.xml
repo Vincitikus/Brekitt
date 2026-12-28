@@ -264,7 +264,15 @@
     <string name="pad_fn_zoom_out">縮小</string>
     <string name="pad_main_menu">メインメニュー</string>
     <string name="play_failed">%s を起動できませんでした。</string>
-    <string name="play_no_emulator">この本体のエミュレーターがインストールされていません。</string>
+    <string name="play_none_known">この本体のAndroid用エミュレーターはまだ登録されていません。</string>
+    <string name="play_offer_title">%1$s をインストールしますか?</string>
+    <string name="play_offer_text">このデバイスにはまだ %1$s のゲームを遊べるアプリがありません。%2$s なら遊べます。</string>
+    <string name="play_offer_core">コア「%1$s」を使います。あとで RetroArch の中でダウンロードします。</string>
+    <string name="play_offer_downloading">ダウンロード中… %1$d%%</string>
+    <string name="play_offer_page">プロジェクトのページ</string>
+    <string name="play_core_title">RetroArch をインストールしました</string>
+    <string name="play_core_text">あと一歩です。RetroArch で「コアをロード」>「コアをダウンロード」を開き、「%1$s」を選んでください。その後もう一度プレイを押します。</string>
+    <string name="play_core_open">RetroArch を開く</string>
     <string name="play_with">プレイに使うアプリ</string>
     <string name="play_with_hint">選択はこの本体に保存され、設定 > 本体で変更できます。</string>
     <string name="play_vita_install">先にこのゲームを Vita3K にインストールしてください。Vita3K を開き、+ をタップしてゲームの zip を選びます。</string>
@@ -441,7 +449,6 @@
     <string name="status_queued">待機中</string>
     <string name="steam_account">Steam IDまたはプロフィール名</string>
     <string name="steam_key_hint">キーは steamcommunity.com/dev/apikey にあります</string>
-    <string name="steam_no_app">SteamのゲームにはGameNativeが必要です。設定 > エミュレーターからインストールしてください。</string>
     <string name="steam_refused">Steamがこのアカウントとキーを受け付けませんでした。</string>
     <string name="steam_title">Steam</string>
     <string name="steam_unreachable">Steamに接続できませんでした。</string>

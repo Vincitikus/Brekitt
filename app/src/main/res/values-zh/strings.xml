@@ -264,7 +264,15 @@
     <string name="pad_fn_zoom_out">缩小</string>
     <string name="pad_main_menu">主菜单</string>
     <string name="play_failed">无法启动 %s。</string>
-    <string name="play_no_emulator">尚未安装这台主机的模拟器。</string>
+    <string name="play_none_known">应用暂时没有适用于这台主机的安卓模拟器。</string>
+    <string name="play_offer_title">安装 %1$s?</string>
+    <string name="play_offer_text">此设备上还没有能运行 %1$s 游戏的应用。%2$s 可以运行。</string>
+    <string name="play_offer_core">它使用核心“%1$s”,安装后在 RetroArch 内下载。</string>
+    <string name="play_offer_downloading">正在下载… %1$d%%</string>
+    <string name="play_offer_page">项目页面</string>
+    <string name="play_core_title">RetroArch 已安装</string>
+    <string name="play_core_text">还差一步。在 RetroArch 中选择 加载核心 > 下载核心,然后选择“%1$s”。之后再次按开始游戏。</string>
+    <string name="play_core_open">打开 RetroArch</string>
     <string name="play_with">选择模拟器</string>
     <string name="play_with_hint">你的选择会保存给这台主机,可在 设置 > 主机 中更改。</string>
     <string name="play_vita_install">请先在 Vita3K 中安装此游戏:打开 Vita3K,点按 +,然后选择游戏的 zip 文件。</string>
@@ -441,7 +449,6 @@
     <string name="status_queued">排队中</string>
     <string name="steam_account">Steam ID 或个人资料名称</string>
     <string name="steam_key_hint">密钥位于 steamcommunity.com/dev/apikey</string>
-    <string name="steam_no_app">Steam 游戏需要 GameNative。请在 设置 > 模拟器 中安装。</string>
     <string name="steam_refused">Steam 未接受此账户和密钥。</string>
     <string name="steam_title">Steam</string>
     <string name="steam_unreachable">无法连接到 Steam。</string>

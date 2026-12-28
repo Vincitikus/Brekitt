@@ -23,6 +23,7 @@ A controller-first Android store front for your game collection. Connect a self-
 - **Shelves:** your own collections, filled by rules ("title contains mario", "everything on GBA") and by hand, in the order you choose.
 - **Game pages:** cover, description, genres, release date, developer, regions, size, screenshots, other versions, and which sources have the game.
 - **Downloads:** a background queue with several downloads at once, speed and progress, pause and resume, automatic retries, free-space check, and unpacking of zip, 7z and rar per console: on by default where emulators need it, with a recommendation at the first packed download. Downloads slow down when the device gets hot.
+- **Play:** starts a downloaded game in the emulator for its console. When none is installed, the app offers the right one and starts the game once it is there; for RetroArch it names the core to download.
 - **iiSU shortcuts:** iiSU lists files only, so a button in Settings (General) writes one small file for each unpacked Switch 2 and PS3 game. PS3 ones open in ARMSX3 as they are. For Switch 2, iiSU needs a launcher entry that accepts `.switch2` files and hands the path inside to the emulator.
 - **Collections:** the collections on a RomM server show up as shelves, and Download All on a shelf gets the whole collection.
 - **RetroAchievements:** add your account to see each game's achievement badges on its page.

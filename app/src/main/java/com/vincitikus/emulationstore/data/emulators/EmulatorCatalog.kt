@@ -69,7 +69,13 @@ object EmulatorCatalog {
         "colecovision" to "bluemsx", "intellivision" to "freeintv", "vectrex" to "vecx", "odyssey-2" to "o2em", "supervision" to "potator",
         "msx" to "bluemsx", "msx2" to "bluemsx", "acpc" to "cap32", "c64" to "vice_x64", "amiga" to "puae", "zxs" to "fuse",
         "dos" to "dosbox_pure", "scummvm" to "scummvm", "arcade" to "fbneo", "cps1" to "fbneo", "cps2" to "fbneo", "cps3" to "fbneo",
+        "sega-pico" to "genesis_plus_gx", "atari-jaguar-cd" to "virtualjaguar", "atari800" to "atari800", "vic-20" to "vice_xvic", "amiga-cd32" to "puae",
+        "daphne" to "daphne", "mega-duck-slash-cougar-boy" to "sameduck", "arduboy" to "ardens", "fm-towns" to "geartowns", "appleii" to "applewin",
     )
+
+    /** The core for a game: the console's, except that a laserdisc game comes in two kinds that need different ones. */
+    fun retroArchCore(system: String, file: File?): String? =
+        if (system == "daphne" && file?.extension.equals("ogv", ignoreCase = true)) "dirksimple" else RetroArchCores[system]
 
     /** The folder of the unpacked Switch game whose program is [main] ("Game/exefs/main" or "Game/base/exefs/main"), else null. */
     private fun unpackedSwitchGame(main: File): File? {
@@ -116,7 +122,7 @@ object EmulatorCatalog {
     ) { start ->
         Intent(Intent.ACTION_MAIN).setComponent(ComponentName(start.packageName, "com.retroarch.browser.retroactivity.RetroActivityFuture"))
             .putExtra("ROM", start.file.absolutePath)
-            .putExtra("LIBRETRO", "/data/data/${start.packageName}/cores/${RetroArchCores[start.system]}_libretro_android.so")
+            .putExtra("LIBRETRO", "/data/data/${start.packageName}/cores/${retroArchCore(start.system, start.file)}_libretro_android.so")
             .putExtra("CONFIGFILE", "/storage/emulated/0/Android/data/${start.packageName}/files/retroarch.cfg")
             .putExtra("DATADIR", "/data/data/${start.packageName}")
             .putExtra("IME", "com.android.inputmethod.latin/.LatinIME")
@@ -193,6 +199,9 @@ object EmulatorCatalog {
             (emulator.packages + learned[emulator.id].orEmpty()).firstOrNull { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }?.let { InstalledEmulator(emulator, it) }
         }.sortedBy { it.emulator.id == "retroarch" }
 
+    /** The emulator to get for [system] when none is on this device: its own one first, then RetroArch. Null when the app knows none. */
+    fun preferred(system: String): Emulator? = all.filter { system in it.systems }.minByOrNull { it.id == "retroarch" }
+
     /**
      * The file an emulator is given for a game on this device: the game's file, or for a game
      * kept as a folder its playlist, its cue sheet, its program, else its largest game file.
@@ -205,7 +214,7 @@ object EmulatorCatalog {
             for (path in listOf("exefs/main", "PS3_GAME/USRDIR/EBOOT.BIN")) File(folder, path).takeIf { it.isFile }?.let { return it }
         }
         val files = game.walkTopDown().maxDepth(3).filter { it.isFile }.toList()
-        for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
+        for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx", "ogv")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
         files.firstOrNull { it.name.equals("EBOOT.PBP", ignoreCase = true) || it.name.equals("EBOOT.BIN", ignoreCase = true) }?.let { return it }
         return files.filter { GameFiles.isGameFile(it.name) }.maxByOrNull { it.length() }
     }
