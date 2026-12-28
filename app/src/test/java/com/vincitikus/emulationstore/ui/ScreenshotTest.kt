@@ -962,6 +962,18 @@ class ScreenshotTest {
         save("10-settings-certificates")
     }
 
+    /** The Odin's controller does not say that it has a D-pad, and the field used to keep every press for its cursor. */
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun downLeavesTheSearchField() {
+        shoot("09-search-down", "Type a game") { CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) { SearchScreen({}, {}) } }
+        val field = compose.onNode(androidx.compose.ui.test.hasSetTextAction())
+        field.performTextInput("Chrono")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Chrono Trigger").fetchSemanticsNodes().isNotEmpty() }
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionDown) }
+        compose.waitForIdle()
+        compose.onNode(androidx.compose.ui.test.isFocused().and(androidx.compose.ui.test.hasSetTextAction())).assertDoesNotExist()
+    }
+
     @Test fun search() = shoot("09-search", "Type a game") { SearchScreen({}, {}) }
 
     @Test fun settings() = shoot("10-settings", "ROM folder") { SettingsScreen({}, {}, {}, {}) }

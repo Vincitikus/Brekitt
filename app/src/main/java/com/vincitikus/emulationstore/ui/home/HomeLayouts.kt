@@ -110,14 +110,14 @@ fun continueGames(library: Library, played: Map<String, Played>, limit: Int = 4)
 suspend fun startNow(container: AppContainer, context: Context, game: LibraryGame): Boolean {
     if (game.system == com.vincitikus.emulationstore.data.steam.Steam.System) return com.vincitikus.emulationstore.data.steam.Steam.start(context, container.playTimes, game.key)
     if (game.system == AndroidGames.System) {
-        val state = withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let { AndroidGames.read(context, it) } }
+        val state = withContext(Dispatchers.IO) { game.fileHere(container.settings.current)?.let { AndroidGames.read(context, it) } }
         if (state?.installed != true || !AndroidGames.start(context, state.packageName)) return false
         container.playTimes.started(game.key)
         return true
     }
     val with = emulatorOf(container, context, game) ?: return false
     val file = withContext(Dispatchers.IO) {
-        RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile)
+        game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile)
     } ?: return false
     if (container.missingCore(with, game.system, file) != null) return false
     return runCatching { context.startActivity(with.emulator.intent(context, with.packageName, file, game.system)) }
@@ -138,7 +138,7 @@ private fun emulatorOf(container: AppContainer, context: Context, game: LibraryG
 /** Whether [game] can be started without downloading it first. */
 private suspend fun isHere(container: AppContainer, game: LibraryGame): Boolean =
     game.system == com.vincitikus.emulationstore.data.steam.Steam.System ||
-        withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName) != null }
+        withContext(Dispatchers.IO) { game.fileHere(container.settings.current) != null }
 
 /** A console as a card with only its logo. */
 @Composable

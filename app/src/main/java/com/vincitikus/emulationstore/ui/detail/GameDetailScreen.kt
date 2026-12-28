@@ -286,7 +286,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     /** What Android makes of a downloaded Android game; null when it is not here or cannot be read. */
     suspend fun androidGame(context: android.content.Context): AndroidGames.State? = withContext(Dispatchers.IO) {
         val game = ui.value.game?.takeIf { it.system == AndroidGames.System } ?: return@withContext null
-        RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let { AndroidGames.read(context, it) }
+        game.fileHere(container.settings.current)?.let { AndroidGames.read(context, it) }
     }
 
     /** How far the parts of an Android game are copied; null when none is being installed. */
@@ -349,7 +349,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         val game = ui.value.game ?: return
         viewModelScope.launch {
             val file = withContext(Dispatchers.IO) {
-                RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile)
+                game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile)
             }
             container.missingCore(with, game.system, file)?.let { missing ->
                 missingCore.value = missing
@@ -382,7 +382,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     suspend fun playWithSettings(context: android.content.Context, ask: PlayerSettingsAsk, report: PlayerReport, refused: String, failed: String) {
         val game = ui.value.game ?: return
         val packageName = ask.with?.packageName ?: Steam.launcher(context) ?: return
-        val file = withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile) }
+        val file = withContext(Dispatchers.IO) { game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile) }
         val start = runCatching { container.playerSettings.use(ask.emulator, report, game, file, packageName) }
             .onFailure { AppLog.warn("EmuReady", "Settings could not be used for ${game.title}", it) }
             .getOrElse {
@@ -410,7 +410,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     suspend fun undoSettings(ask: PlayerSettingsAsk): Boolean {
         val game = ui.value.game ?: return false
         val packageName = ask.with?.packageName ?: return false
-        val file = withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile) }
+        val file = withContext(Dispatchers.IO) { game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile) }
         return runCatching { container.playerSettings.undo(ask.emulator, game, file, packageName) }
             .onFailure { AppLog.warn("EmuReady", "The old settings of ${game.title} could not be put back", it) }.isSuccess
     }
@@ -445,7 +445,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     /** The game's file on this device, when it is a single file that can be shared. */
     suspend fun installedFile(): File? = withContext(Dispatchers.IO) {
         val game = ui.value.game ?: return@withContext null
-        RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.takeIf { it.isFile }
+        game.fileHere(container.settings.current)?.takeIf { it.isFile }
     }
 
     fun say(text: String) {
@@ -646,7 +646,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                         if (androidGame?.newer == true) {
                                             ActionButton(Icons.Filled.SystemUpdateAlt, str(R.string.action_update)) { vm.playAndroid(context, update = true) }
                                         }
-                                        ActionButton(Icons.Filled.Delete, str(R.string.action_delete)) { confirmDelete = true }
+                                        if (ui.badges.isInRomFolder(game)) ActionButton(Icons.Filled.Delete, str(R.string.action_delete)) { confirmDelete = true }
                                     }
                                     game.downloadable -> ActionButton(
                                         if (download?.status == DownloadStatus.Failed) Icons.Filled.Refresh else Icons.Filled.Download,

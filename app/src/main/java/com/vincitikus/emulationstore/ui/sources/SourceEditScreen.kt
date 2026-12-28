@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.sources
 
+import com.vincitikus.emulationstore.ui.components.leftWithDpad
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -319,7 +320,7 @@ private fun Field(
     onChange: (String) -> Unit,
 ) {
     OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = modifier,
+        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = modifier.leftWithDpad(),
         visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard, autoCorrectEnabled = false),
     )

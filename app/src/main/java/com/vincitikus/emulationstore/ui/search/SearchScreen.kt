@@ -44,6 +44,7 @@ import com.vincitikus.emulationstore.ui.components.MessageState
 import com.vincitikus.emulationstore.ui.components.NeonTopBar
 import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.PadHandler
+import com.vincitikus.emulationstore.ui.components.leftWithDpad
 import com.vincitikus.emulationstore.ui.library.sourceBadge
 import com.vincitikus.emulationstore.ui.str
 
@@ -85,7 +86,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             leadingIcon = { Icon(Icons.Filled.Search, null) },
             trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, str(R.string.action_clear)) } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).leftWithDpad().focusRequester(focus),
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {

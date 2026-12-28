@@ -64,7 +64,7 @@ fun PopupTextField(
     OutlinedTextField(
         value, onValueChange, singleLine = true, readOnly = !typing, label = { Text(label) },
         keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, interactionSource = interaction,
-        modifier = if (!waitForSelect) modifier else modifier
+        modifier = if (!waitForSelect) modifier.leftWithDpad() else modifier.leftWithDpad()
             .onFocusChanged {
                 if (!it.hasFocus) typing = false else if (keyboardOpen) typing = true
             }

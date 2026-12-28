@@ -5,6 +5,7 @@ import com.vincitikus.emulationstore.data.db.FavoriteEntity
 import com.vincitikus.emulationstore.data.db.GameDetail
 import com.vincitikus.emulationstore.data.db.GameEntity
 import com.vincitikus.emulationstore.data.db.GameRow
+import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.model.Source
 import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.AppSettings
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
+import java.io.File
 
 /** One game as the library shows it: every source that has it, merged into one entry. */
 data class LibraryGame(
@@ -46,7 +48,13 @@ data class LibraryGame(
     val sourceIds: List<String>,
     /** False when it only exists on this device, so there is nothing to download. */
     val downloadable: Boolean,
-)
+    /** Where it is on this device when a source of the kind "Folder on this device" has it. */
+    val localPath: String? = null,
+) {
+    /** The game's file or folder on this device, if it is there. */
+    fun fileHere(settings: AppSettings): File? =
+        RomStorage.findInstalled(settings, system, fileName) ?: localPath?.let(::File)?.takeIf { it.exists() }
+}
 
 data class LibrarySystem(val slug: String, val name: String, val count: Int, val info: SystemInfo?)
 
@@ -164,6 +172,8 @@ class LibraryRepository(
                     isFolder = best.isFolder,
                     sourceIds = sorted.map { it.sourceId },
                     downloadable = sorted.any { byId.getValue(it.sourceId).type.isRemote },
+                    localPath = sorted.firstOrNull { byId.getValue(it.sourceId).type == SourceType.Local }
+                        ?.let { File(byId.getValue(it.sourceId).path, it.remoteKey).path },
                 )
             }
             .plus(others)

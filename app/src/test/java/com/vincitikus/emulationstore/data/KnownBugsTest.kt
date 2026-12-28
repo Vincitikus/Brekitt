@@ -297,6 +297,18 @@ class KnownBugsTest {
         assertTrue("the new source was never asked", requests.any { it.url.encodedPath.startsWith("/new/") })
     }
 
+    /** Such a game showed neither Installed nor Play. */
+    @Test fun aGameInAnAddedFolderOnTheDeviceCanBePlayed() = runBlocking {
+        val game = temp.newFolder("Mine", "gba").resolve("Own Game.gba").apply { writeText("x") }
+        container.settings.saveSource(Source("mine", "Mine", SourceType.Local, path = game.parentFile!!.parent!!, priority = 3))
+        container.sync.run(onlySource = "mine")
+        val found = withTimeout(10_000) { container.library.library.first { it?.byKey?.containsKey("gba/own game.gba") == true } }!!.byKey.getValue("gba/own game.gba")
+        val badges = com.vincitikus.emulationstore.data.library.GameBadges(container.installed.snapshot.value)
+        assertTrue(badges.isInstalled(found))
+        assertFalse("the app would delete it from the user's own folder", badges.isInRomFolder(found))
+        assertEquals(game, found.fileHere(container.settings.current))
+    }
+
     /** On a device the sync that followed the save found no such source, and its games only came with the next one. */
     @Test fun aSavedSourceIsKnownAtOnce() = runBlocking {
         repeat(30) { n ->
