@@ -768,6 +768,56 @@ class ScreenshotTest {
         check(undone == 1)
     }
 
+    private class PaintedManual : com.vincitikus.emulationstore.data.extras.ManualPages {
+        override val count = 3
+        override fun shape(page: Int) = 0.7f
+        override fun draw(page: Int, width: Int, height: Int): Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.WHITE)
+            val pen = android.graphics.Paint().apply { textSize = height / 12f }
+            repeat(10) { android.graphics.Canvas(this).drawText("Page ${page + 1} line ${it + 1}", width / 10f, height * (it + 1) / 11f, pen) }
+        }
+        override fun close() = Unit
+    }
+
+    /** The manual opens inside the app; a first try that fails can be repeated, and the buttons turn pages and zoom. */
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun theManualIsReadWithTheController() {
+        val pad = kotlinx.coroutines.flow.MutableSharedFlow<com.vincitikus.emulationstore.ui.components.PadButton>(extraBufferCapacity = 4)
+        var tries = 0
+        shootPopup("21-manual-failed", "The manual could not be opened.") {
+            CompositionLocalProvider(com.vincitikus.emulationstore.ui.components.LocalPad provides pad, LocalControllerConnected provides true) {
+                com.vincitikus.emulationstore.ui.detail.ManualDialog("Chrono Trigger", { if (tries++ == 0) throw java.io.IOException("No") else PaintedManual() }) {}
+            }
+        }
+        compose.onNodeWithText("Retry").performClick()
+        shootPopup("21-manual", "1 / 3")
+        fun press(button: com.vincitikus.emulationstore.ui.components.PadButton) { pad.tryEmit(button); compose.waitForIdle() }
+        fun key(key: androidx.compose.ui.input.key.Key) { compose.onAllNodes(androidx.compose.ui.test.isDialog()).onLast().performKeyInput { pressKey(key) }; compose.waitForIdle() }
+        press(com.vincitikus.emulationstore.ui.components.PadButton.R1)
+        shootPopup("21-manual-2", "2 / 3")
+        // All of the page is in view, so down goes on to the next one, which is the last.
+        key(androidx.compose.ui.input.key.Key.DirectionDown)
+        key(androidx.compose.ui.input.key.Key.DirectionDown)
+        shootPopup("21-manual-3", "3 / 3")
+        repeat(3) { press(com.vincitikus.emulationstore.ui.components.PadButton.R2) }
+        Thread.sleep(300)
+        shootPopup("21-manual-zoomed", "3 / 3")
+        key(androidx.compose.ui.input.key.Key.DirectionUp)
+        compose.onNodeWithText("3 / 3").assertExists()
+    }
+
+    @Test fun aZoomedPageStaysOnTheScreen() {
+        val start = com.vincitikus.emulationstore.ui.detail.PageView(androidx.compose.ui.geometry.Size(1000f, 500f), 0.5f)
+        check(start.page == androidx.compose.ui.geometry.Size(250f, 500f) && start.corner.x == 375f)
+        val near = start.zoomed(2f)
+        // The middle of the page stays in the middle of the screen.
+        check(near.at.y == 250f && !near.wide) { near.toString() }
+        check(near.moved(androidx.compose.ui.geometry.Offset(0f, 9000f)).at.y == 500f)
+        check(near.moved(androidx.compose.ui.geometry.Offset(0f, 9000f)).turned(0.5f, bottom = false).at.y == 0f)
+        check(near.turned(0.5f, bottom = true).at.y == 500f)
+        check(near.zoomed(0.1f) == start)
+    }
+
     /** The first Play asks before anything is sent to EmuReady; a no starts the game and is not asked again. */
     @Test fun playAsksBeforeLookingForPlayerSettings() {
         val game = switchGame()

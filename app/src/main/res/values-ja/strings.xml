@@ -217,6 +217,7 @@
     <string name="hint_favorite">お気に入り</string>
     <string name="hint_menu">メニュー</string>
     <string name="hint_open">開く</string>
+    <string name="hint_pages">ページ</string>
     <string name="hint_select">決定</string>
     <string name="hint_tabs">タブ</string>
     <string name="hint_zoom">ズーム</string>
@@ -237,7 +238,7 @@
     <string name="layout_grid">グリッド</string>
     <string name="layout_side_list">サイドリスト</string>
     <string name="library">すべてのゲーム</string>
-    <string name="manual_failed">説明書を開けませんでした。PDFビューアが必要です。</string>
+    <string name="manual_failed">説明書を開けませんでした。</string>
     <string name="move_down">下へ</string>
     <string name="move_up">上へ</string>
     <string name="music">BGM</string>

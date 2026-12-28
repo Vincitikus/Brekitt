@@ -217,6 +217,7 @@
     <string name="hint_favorite">Favorit</string>
     <string name="hint_menu">Menü</string>
     <string name="hint_open">Öffnen</string>
+    <string name="hint_pages">Seiten</string>
     <string name="hint_select">Auswählen</string>
     <string name="hint_tabs">Tabs</string>
     <string name="hint_zoom">Zoom</string>
@@ -237,7 +238,7 @@
     <string name="layout_grid">Raster</string>
     <string name="layout_side_list">Seitenliste</string>
     <string name="library">Alle Spiele</string>
-    <string name="manual_failed">Das Handbuch konnte nicht geöffnet werden. Ein PDF-Betrachter wird benötigt.</string>
+    <string name="manual_failed">Das Handbuch konnte nicht geöffnet werden.</string>
     <string name="move_down">Nach unten</string>
     <string name="move_up">Nach oben</string>
     <string name="music">Hintergrundmusik</string>
