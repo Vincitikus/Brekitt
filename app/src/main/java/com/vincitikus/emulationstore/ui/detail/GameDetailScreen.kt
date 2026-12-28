@@ -7,6 +7,7 @@ import com.vincitikus.emulationstore.data.emuready.SettingsTrial
 import com.vincitikus.emulationstore.ui.components.requestPageFocus
 import android.content.Context
 import android.content.Intent
+import android.os.Environment
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.horizontalScroll
@@ -96,6 +97,7 @@ import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.data.emulators.AndroidGames
 import com.vincitikus.emulationstore.data.emulators.AndroidPackage
 import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
+import com.vincitikus.emulationstore.data.emulators.RetroArchOptions
 import com.vincitikus.emulationstore.ui.components.PopupChoice
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
@@ -357,6 +359,10 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
             container.missingCore(with, game.system, file)?.let { missing ->
                 missingCore.value = missing
                 return@launch
+            }
+            if (with.emulator.id == "retroarch") withContext(Dispatchers.IO) {
+                runCatching { EmulatorCatalog.retroArchCore(game.system, file)?.let { RetroArchOptions.prepare(it, Environment.getExternalStorageDirectory()) } }
+                    .onFailure { AppLog.warn("Play", "RetroArch's core options could not be written", it) }
             }
             val started = file != null && runCatching { with.start(context, file, game.system) }
                 .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }.isSuccess
