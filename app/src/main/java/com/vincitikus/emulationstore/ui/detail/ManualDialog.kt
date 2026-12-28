@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -237,7 +238,7 @@ private fun Manual(pages: ManualPages, onFailed: () -> Unit) {
         }.focusRequester(focus).focusable(),
     ) {
         Box(
-            Modifier.weight(1f).fillMaxWidth().onSizeChanged { screen = it }
+            Modifier.weight(1f).fillMaxWidth().clipToBounds().onSizeChanged { screen = it }
                 .pointerInput(pages) {
                     detectTransformGestures { around, pan, by, _ ->
                         view?.let { now -> zoomTo((if (by == 1f) now else now.zoomed(now.zoom * by, around)).moved(-pan)) }
