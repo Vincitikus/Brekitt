@@ -67,6 +67,7 @@ import com.vincitikus.emulationstore.data.util.AppLog
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -480,7 +481,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     }
     var playerSettings by remember { mutableStateOf<PlayerSettingsAsk?>(null) }
     var installOffer by remember { mutableStateOf<Installable?>(null) }
-    val manualFailed = str(R.string.manual_failed)
+    var manualOpen by rememberSaveable { mutableStateOf<String?>(null) }
     val playTimes = LocalContainer.current.playTimes
     val playFailed = context.getString(R.string.play_failed)
     val vitaNotInstalled = str(R.string.play_vita_install)
@@ -502,7 +503,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null && settingsTrial == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null && settingsTrial == null && manualOpen == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -658,19 +659,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                     ) { extrasOpen = kind }
                                 }
                                 page.manualUrl?.let { url ->
-                                    ActionButton(Icons.AutoMirrored.Filled.MenuBook, str(R.string.action_manual)) {
-                                        scope.launch {
-                                            val opened = runCatching {
-                                                val file = extras.manual(game, url, java.io.File(context.cacheDir, "manuals"))
-                                                val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
-                                                context.startActivity(
-                                                    android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf")
-                                                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION),
-                                                )
-                                            }.onFailure { AppLog.warn("Manual", "The manual could not be opened", it) }
-                                            if (opened.isFailure) vm.say(manualFailed)
-                                        }
-                                    }
+                                    ActionButton(Icons.AutoMirrored.Filled.MenuBook, str(R.string.action_manual)) { manualOpen = url }
                                 }
                                 if (installed && !game.isFolder) ActionButton(Icons.Filled.Share, shareTitle) {
                                     scope.launch { vm.installedFile()?.let { runCatching { shareFile(context, it, shareTitle) } } }
@@ -879,6 +868,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
             text = listOf(one.description, str(R.string.retro_points, one.points), str(if (one.earned) R.string.retro_earned else R.string.retro_locked))
                 .filter { it.isNotBlank() }.joinToString("\n"),
         )
+    }
+    manualOpen?.let { url ->
+        if (game != null) ManualDialog(game.title, load = { extras.manual(game, url, File(context.cacheDir, "manuals")) }) { manualOpen = null }
     }
     fullScreenshot?.let { url ->
         PadDialog(onDismissRequest = { fullScreenshot = null }) {

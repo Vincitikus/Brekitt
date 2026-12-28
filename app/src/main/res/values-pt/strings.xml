@@ -217,6 +217,7 @@
     <string name="hint_favorite">Favorito</string>
     <string name="hint_menu">Menu</string>
     <string name="hint_open">Abrir</string>
+    <string name="hint_pages">Páginas</string>
     <string name="hint_select">Selecionar</string>
     <string name="hint_tabs">Abas</string>
     <string name="hint_zoom">Zoom</string>
@@ -237,7 +238,7 @@
     <string name="layout_grid">Grade</string>
     <string name="layout_side_list">Lista Lateral</string>
     <string name="library">Todos os jogos</string>
-    <string name="manual_failed">Não foi possível abrir o manual. É necessário um leitor de PDF.</string>
+    <string name="manual_failed">Não foi possível abrir o manual.</string>
     <string name="move_down">Mover para baixo</string>
     <string name="move_up">Mover para cima</string>
     <string name="music">Música de fundo</string>

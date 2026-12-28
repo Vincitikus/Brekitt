@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -250,6 +252,8 @@ class GameExtras(
     private val client: OkHttpClient,
     private val downloads: DownloadRepository,
 ) {
+    private val fetchingManual = Mutex()
+
     /** The update and DLC files of [game]. Only RomM knows them, and only for a game kept as a folder. */
     suspend fun list(game: LibraryGame): List<ExtraFile> = page(game).extras
 
@@ -272,18 +276,22 @@ class GameExtras(
         return GamePage(extras, manual, details.notes.map { GameNote(it.title, it.author, it.text) })
     }
 
-    /** Fetches the manual at [url] into [folder], once, and returns the file. */
-    suspend fun manual(game: LibraryGame, url: String, folder: File): File = withContext(Dispatchers.IO) {
-        val target = File(folder, RomStorage.safeName(game.title).take(80) + ".pdf")
-        if (target.isFile && target.length() > 0) return@withContext target
-        folder.mkdirs()
-        val part = File(target.path + ".part")
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) throw RommException("HTTP ${response.code}", response.code)
-            part.outputStream().use { out -> response.body.byteStream().copyTo(out) }
+    /** Opens the manual at [url], which is fetched into [folder] once. */
+    suspend fun manual(game: LibraryGame, url: String, folder: File): ManualPages = withContext(Dispatchers.IO) {
+        fetchingManual.withLock {
+            val target = File(folder, RomStorage.safeName(game.system + " " + game.title).take(80) + ".pdf")
+            if (!target.isFile || target.length() == 0L) {
+                folder.mkdirs()
+                val part = File(target.path + ".part")
+                client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                    if (!response.isSuccessful) throw RommException("HTTP ${response.code}", response.code)
+                    part.outputStream().use { out -> response.body.byteStream().copyTo(out) }
+                }
+                if (!part.renameTo(target)) throw java.io.IOException("The manual could not be saved")
+            }
+            // What cannot be read is fetched again the next time.
+            runCatching { PdfManual(target) }.onFailure { target.delete() }.getOrThrow()
         }
-        if (!part.renameTo(target)) throw java.io.IOException("The manual could not be saved")
-        target
     }
 
     /** [files] with their state, kept current while downloads run. */
