@@ -613,7 +613,7 @@ class ScreenshotTest {
     private fun emuReady(what: String) = when (what) {
         "devices.recognize" -> """{"devices":[{"id":"max"}]}"""
         "devices.byId" -> """{"id":"max","soc":{"id":"chip"}}"""
-        "emulators.get" -> """{"emulators":[{"id":"e1","name":"Eden"},{"id":"d1","name":"Dolphin"},{"id":"a2","name":"ARMSX2"},{"id":"c1","name":"Cemu"}]}"""
+        "emulators.get" -> """{"emulators":[{"id":"e1","name":"Eden"},{"id":"d1","name":"Dolphin"}]}"""
         "listings.get" -> reported?.let { (key, values) ->
             """{"listings":[{"id":"r","game":{"title":"Metroid Prime","system":{"key":"$key"}},"device":{"modelName":"Odin 3 Max","brand":{"name":"AYN"}},"performance":{"rank":1,"label":"Perfect"},
                 "upVotes":4,"downVotes":0,"createdAt":"2026","customFieldValues":[${values.joinToString(",") { (label, value) ->
@@ -670,23 +670,6 @@ class ScreenshotTest {
         shootPopup("07-player-settings-$emulatorId", "Odin 3 Max") {
             com.vincitikus.emulationstore.ui.detail.PlayerSettingsDialog(ask, "Metroid Prime", system, {}, {}, {})
         }
-    }
-
-    @Test fun settingsAnEmulatorTakesFromNobodyAreShown() {
-        reportsFor("cemu", "wiiu", "nintendo_wii_u", "Graphics API" to "\"Vulkan (Recommended)\"", "Async Shader Compiler" to "true", "Upscale Filter" to "\"Bicubic\"")
-        compose.onNode(inPopup("View")).performClick()
-        shootPopup("07-player-settings-shown", "Async Shader Compiler: On")
-        compose.onNode(inPopup("Save File")).assertDoesNotExist()
-    }
-
-    @Test fun settingsForArmsx2AreSavedAsAFile() {
-        reportsFor("armsx2", "ps2", "sony_playstation_2", "Renderer" to "\"Vulkan\"", "Upscale" to "2", "Aspect Ratio" to "\"16:9\"")
-        compose.onNode(inPopup("View")).performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Save File").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(inPopup("Save File")).performClick()
-        shootPopup("07-player-settings-saved", "Saved as Metroid Prime ARMSX2.json")
-        val file = java.io.File(android.os.Environment.getExternalStorageDirectory(), "Download/Metroid Prime ARMSX2.json")
-        check(file.readText() == """{"renderer":"vulkan","upscaleFloat":2.0,"aspectRatio":3}""") { file.readText() }
     }
 
     @Test fun dolphinsFolderIsAskedForBeforeSettingsGoIntoIt() {

@@ -8,7 +8,6 @@ import com.vincitikus.emulationstore.data.emuready.EmuReady
 import com.vincitikus.emulationstore.data.emuready.GameSettingsFiles
 import com.vincitikus.emulationstore.data.emuready.PlayerReport
 import com.vincitikus.emulationstore.data.emuready.PlayerSettings
-import com.vincitikus.emulationstore.data.emuready.PlayerValue
 import com.vincitikus.emulationstore.data.emuready.ReadyEmulator
 import com.vincitikus.emulationstore.data.library.LibraryGame
 import kotlinx.coroutines.runBlocking
@@ -141,9 +140,7 @@ class EmuReadyTest {
     private fun value(name: String, value: String, type: String = "SELECT") =
         """{"value":$value,"customFieldDefinition":{"name":"$name","label":"The $name","type":"$type","options":null}}"""
 
-    private fun values(vararg all: Pair<String, String>) = all.map { (name, value) -> PlayerValue(name, name, value) }
-
-    @Test fun reportsWithoutAReadyFileBringTheirValues() = runBlocking {
+    @Test fun reportsWithoutAReadyFileBringTheirChanges() = runBlocking {
         val asked = mutableListOf<String>()
         fun with(report: String, vararg values: String) = report.dropLast(1) + ""","customFieldValues":[${values.joinToString(",")}]}"""
         server(asked) {
@@ -158,14 +155,14 @@ class EmuReadyTest {
         }.use { server ->
             val found = ready(server).reports(ReadyEmulator.Dolphin, "Resident Evil 4", "ngc")
             assertEquals(listOf("cube"), found.map { it.id })
-            assertEquals(listOf("graphics_backend" to "Vulkan", "driver_version" to "Turnip v26"), found.single().values.map { it.name to it.value })
+            assertEquals(mapOf("Core" to mapOf("GFXBackend" to "Vulkan")), found.single().changes)
             assertTrue(asked.last().contains("\"includeCustomFieldValues\":true"))
         }
     }
 
     @Test fun settingsAreWrittenIntoAFileWithoutLosingTheRest() {
         val dolphin = GameSettingsFiles.dolphin(
-            values(
+            mapOf(
                 "graphics_backend" to "OpenGL ES (Android)", "enable_dual_core" to "false", "dsp_emulator" to "LLE (Accurate, Slow)", "internal_resolution" to "3",
                 "shader_compilation" to "Hybrid Ubershaders", "anti_aliasing" to "4x SSAA", "anisotropic_filtering" to "16", "vsync" to "true", "skip_efb_access" to "true",
             ),
@@ -177,17 +174,7 @@ class EmuReadyTest {
             GameSettingsFiles.merge(old, dolphin),
         )
         // Sliders that were never set and words nobody knows change nothing.
-        assertTrue(GameSettingsFiles.dolphin(values("internal_resolution" to "100", "anisotropic_filtering" to "1", "anti_aliasing" to "Other", "graphics_backend" to "Metal (macOS)")).isEmpty())
-    }
-
-    @Test fun armsx2GetsAFileToImport() = runBlocking {
-        val report = PlayerReport(
-            "r", "AYN Odin 3", "", true, 1, "", 0, 0, "",
-            values("renderer" to "Vulkan", "upscale" to "2", "aspect_ratio" to "16:9", "trilinear_filtering" to "Automatic", "ee_cycle_rate" to "130% (1)", "instant_vu_1" to "true", "custom_fps_limit" to "60"),
-        )
-        val file = PlayerSettings(context, EmuReady(OkHttpClient(), "1"), work).save(report, "Ratchet & Clank: Up/Down")
-        assertEquals(File(work, "Download/Ratchet  Clank UpDown ARMSX2.json"), file)
-        assertEquals("""{"renderer":"vulkan","upscaleFloat":2.0,"aspectRatio":3,"triFilter":-1,"eeCycleRate":1,"vu1Instant":true}""", file.readText())
+        assertTrue(GameSettingsFiles.dolphin(mapOf("internal_resolution" to "100", "anisotropic_filtering" to "1", "anti_aliasing" to "Other", "graphics_backend" to "Metal (macOS)")).isEmpty())
     }
 
     private fun pspDisc() = ByteArray(0x8800).also { disc ->
@@ -199,7 +186,7 @@ class EmuReadyTest {
         val rom = File(work, "game.iso").apply { writeBytes(pspDisc()) }
         val card = File(work, "card/Roms/PSP/SYSTEM").apply { mkdirs(); File(this, "ppsspp.ini").writeText("") }
         val emuReady = EmuReady(OkHttpClient(), "1")
-        val report = PlayerReport("r", "", "", true, 1, "", 0, 0, "", values("rendering_resolution" to "4", "texture_filtering" to "Auto Max Quality", "msaa" to "2x MSAA", "backend" to "Vulkan (Recommended)"))
+        val report = PlayerReport("r", "", "", true, 1, "", 0, 0, "", GameSettingsFiles.ppsspp(mapOf("rendering_resolution" to "4", "texture_filtering" to "Auto Max Quality", "msaa" to "2x MSAA", "backend" to "Vulkan (Recommended)")))
         val settings = PlayerSettings(context, emuReady, File(work, "card"))
         assertNull(settings.use(ReadyEmulator.Ppsspp, report, game("psp", "Go! Puzzle", "game.iso"), rom, "org.ppsspp.ppsspp"))
         assertEquals("[Graphics]\nInternalResolution = 4\nMultiSampleLevel = 1\nTextureFiltering = 4\n", File(card, "ULUS10041_ppsspp.ini").readText().trimStart())

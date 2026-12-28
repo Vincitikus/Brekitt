@@ -298,15 +298,6 @@
     <string name="player_settings_same_device">同じ端末</string>
     <string name="player_settings_same_chip">同じチップ</string>
     <string name="player_settings_votes">%1$d 票</string>
-    <string name="player_settings_view">見る</string>
-    <string name="player_settings_pick_view">プレイヤーを選ぶと、%1$s で使っている設定を見られます。</string>
-    <string name="player_settings_yourself">このアプリからは %1$s に設定できません。%1$s で自分で設定してください。</string>
-    <string name="player_settings_file">%1$s はこの設定をファイルから読み込めます。「ファイルを保存」を押すと作成します。</string>
-    <string name="player_settings_save">ファイルを保存</string>
-    <string name="player_settings_saved">Download フォルダに %1$s として保存しました。ARMSX2 でこのゲームの情報ページを開き、設定のインポートを選んでこのファイルを指定してください。</string>
-    <string name="player_settings_not_saved">ファイルを保存できませんでした。</string>
-    <string name="player_settings_on">オン</string>
-    <string name="player_settings_off">オフ</string>
     <string name="player_settings_folder_title">%1$s へのアクセスを許可しますか?</string>
     <string name="player_settings_folder">%1$s はゲームごとの設定を専用のフォルダに保存します。「許可」を押し、次の画面で「このフォルダを使用」を押してください。必要なのは一度だけです。</string>
     <string name="player_settings_folder_wrong">%1$s 専用のフォルダではありません。もう一度試し、すぐに「このフォルダを使用」を押してください。</string>

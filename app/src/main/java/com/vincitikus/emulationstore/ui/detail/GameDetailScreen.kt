@@ -60,7 +60,6 @@ import kotlinx.coroutines.flow.first
 import com.vincitikus.emulationstore.data.extras.GamePage
 import com.vincitikus.emulationstore.data.steam.Steam
 import com.vincitikus.emulationstore.data.emuready.PlayerReport
-import com.vincitikus.emulationstore.data.emuready.SettingsWay
 import com.vincitikus.emulationstore.data.extras.ExtraKind
 import com.vincitikus.emulationstore.data.util.AppLog
 import androidx.compose.material.icons.filled.Extension
@@ -496,8 +495,6 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         val prefs = container.settings.current.prefs
         if (prefs.playerSettings == false || game.key in prefs.playerSettingsSeen) return false
         val emulator = container.playerSettings.emulator(game, with) ?: return false
-        // What the user has to do in the emulator does not belong between Play and the game.
-        if (emulator.way == SettingsWay.Saved || emulator.way == SettingsWay.Shown) return false
         playerSettings = PlayerSettingsAsk(emulator, with, beforePlay = true)
         return true
     }

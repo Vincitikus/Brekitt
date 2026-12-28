@@ -21,55 +21,29 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 
-/** What can be done with the settings players report for an emulator. */
-enum class SettingsWay {
-    /** EmuReady has a ready settings file, which the emulator is given. */
-    Ready,
+/** Changes to a settings file: section, then key and value. */
+typealias SettingsChanges = Map<String, Map<String, String>>
 
-    /** The reported values are written into the emulator's own file for the game. */
-    Written,
-
-    /** The reported values are saved as a file, which the user opens in the emulator. */
-    Saved,
-
-    /** They are only shown: the emulator lets no other app near its settings, or the reports name none it keeps per game. */
-    Shown,
+/**
+ * An emulator the app can give settings to by itself, by its name on EmuReady. [consoles] are the
+ * app's consoles and their keys there. EmuReady has a ready settings file for some; for the others
+ * [changes] turns what a player reported into changes to the emulator's own file for the game.
+ */
+enum class ReadyEmulator(val type: String, val label: String, val consoles: Map<String, String>, val changes: ((Map<String, String>) -> SettingsChanges)? = null) {
+    Eden("eden", "Eden", mapOf("switch" to "nintendo_switch")),
+    Azahar("azahar", "Azahar", mapOf("3ds" to "nintendo_3ds")),
+    GameNative("gamenative", "GameNative", mapOf("steam" to "microsoft_windows")),
+    Dolphin("dolphin", "Dolphin", mapOf("ngc" to "nintendo_gamecube", "wii" to "nintendo_wii"), GameSettingsFiles::dolphin),
+    Ppsspp("ppsspp", "PPSSPP", mapOf("psp" to "sony_playstation_portable"), GameSettingsFiles::ppsspp),
 }
-
-/** An emulator with reports on EmuReady, by its name there. [consoles] are the app's consoles and their keys there. */
-enum class ReadyEmulator(val type: String, val label: String, val way: SettingsWay, val consoles: Map<String, String>) {
-    Eden("eden", "Eden", SettingsWay.Ready, mapOf("switch" to "nintendo_switch")),
-    Azahar("azahar", "Azahar", SettingsWay.Ready, mapOf("3ds" to "nintendo_3ds")),
-    GameNative("gamenative", "GameNative", SettingsWay.Ready, mapOf("steam" to "microsoft_windows")),
-    Dolphin("dolphin", "Dolphin", SettingsWay.Written, mapOf("ngc" to "nintendo_gamecube", "wii" to "nintendo_wii")),
-    Ppsspp("ppsspp", "PPSSPP", SettingsWay.Written, mapOf("psp" to "sony_playstation_portable")),
-    Armsx2("armsx2", "ARMSX2", SettingsWay.Saved, mapOf("ps2" to "sony_playstation_2")),
-    NetherSx2("nethersx2", "NethersX2", SettingsWay.Shown, mapOf("ps2" to "sony_playstation_2")),
-    Cemu("cemu", "Cemu", SettingsWay.Shown, mapOf("wiiu" to "nintendo_wii_u")),
-    Vita3k("vita3k", "Vita3K", SettingsWay.Shown, mapOf("psvita" to "sony_playstation_vita")),
-    MelonDs("melonds", "melonDS", SettingsWay.Shown, mapOf("nds" to "nintendo_ds")),
-    Flycast("flycast", "Flycast", SettingsWay.Shown, mapOf("dc" to "sega_dreamcast")),
-    HakuX("hakux", "hakuX", SettingsWay.Shown, mapOf("xbox" to "microsoft_xbox")),
-    Armsx3("armsx3", "ARMSX3", SettingsWay.Shown, mapOf("ps3" to "sony_playstation_3")),
-    XendroidPlus("xendroid", "Xendroid+", SettingsWay.Shown, mapOf("xbox360" to "microsoft_xbox_360")),
-    Xendroid("xendroid", "XenDroid", SettingsWay.Shown, mapOf("xbox360" to "microsoft_xbox_360")),
-    YabaSanshiro("yabasanshiro", "Yaba Sanshiro", SettingsWay.Shown, mapOf("saturn" to "sega_saturn")),
-    RetroArch(
-        "retroarch", "RetroArch", SettingsWay.Shown,
-        mapOf("nds" to "nintendo_ds", "psx" to "sony_playstation", "psp" to "sony_playstation_portable", "saturn" to "sega_saturn"),
-    ),
-}
-
-/** One setting a player reported: its key and its words on EmuReady. */
-data class PlayerValue(val name: String, val label: String, val value: String)
 
 /** One player's report on a game, whose settings can be used. [sameDevice] is false when only the chip is the same. */
 data class PlayerReport(
     val id: String, val device: String, val chip: String, val sameDevice: Boolean,
     /** 1 is the best. */
     val rank: Int, val label: String, val upVotes: Int, val downVotes: Int, val createdAt: String,
-    /** The settings, when EmuReady has no ready file for the emulator. */
-    val values: List<PlayerValue> = emptyList(),
+    /** What to change, when EmuReady has no ready file for the emulator. */
+    val changes: SettingsChanges = emptyMap(),
 )
 
 /**
@@ -130,9 +104,8 @@ class EmuReady(
 
     private fun find(emulator: ReadyEmulator, emulatorId: String, console: String, title: String, by: String, ids: List<String>, sameDevice: Boolean): List<PlayerReport> {
         fun list(values: List<String>) = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }
-        val withValues = emulator.way != SettingsWay.Ready
         val answer = ask("listings.get", buildJsonObject {
-            put("limit", 50); put("search", title); put("includeCustomFieldValues", withValues)
+            put("limit", 50); put("search", title); put("includeCustomFieldValues", emulator.changes != null)
             put("emulatorIds", list(listOf(emulatorId))); put(by, list(ids))
         })
         val wanted = nameKey(title)
@@ -150,23 +123,19 @@ class EmuReady(
                 chip = (on?.get("soc") as? JsonObject)?.text("name").orEmpty(), sameDevice = sameDevice,
                 rank = rank, label = speed.text("label").orEmpty(),
                 upVotes = one.number("upVotes") ?: 0, downVotes = one.number("downVotes") ?: 0, createdAt = one.text("createdAt").orEmpty(),
-                values = if (withValues) values(one) else emptyList(),
+                changes = emulator.changes?.invoke(values(one)).orEmpty(),
             )
-        }.filter { it.downVotes <= it.upVotes && (!withValues || it.values.isNotEmpty()) }
+        }.filter { it.downVotes <= it.upVotes && (emulator.changes == null || it.changes.isNotEmpty()) }
             .sortedWith(compareBy<PlayerReport> { it.rank }.thenByDescending { it.upVotes - it.downVotes }.thenByDescending { it.createdAt })
     }
 
-    /** What the player filled in about settings. Links, speeds and empty answers are left out. */
-    private fun values(report: JsonObject): List<PlayerValue> = (report["customFieldValues"] as? JsonArray).orEmpty().mapNotNull { item ->
+    /** What the player filled in: the names of the fields and their answers, in the words of the form. */
+    private fun values(report: JsonObject): Map<String, String> = (report["customFieldValues"] as? JsonArray).orEmpty().mapNotNull { item ->
         val field = (item as? JsonObject)?.get("customFieldDefinition") as? JsonObject ?: return@mapNotNull null
-        val name = field.text("name")?.takeIf { it !in NotSettings } ?: return@mapNotNull null
-        // A driver comes as "name|||file".
-        val value = item.text("value")?.substringBefore("|||")?.trim()?.takeIf { it.isNotEmpty() && it != "N/A" } ?: return@mapNotNull null
-        // A slider nobody touched reports one of its ends.
-        if (field.text("type") == "RANGE" && Slider.containsMatchIn(name) && (value == "100" || value == "0" && "resolution" in name)) return@mapNotNull null
+        val value = item.text("value") ?: return@mapNotNull null
         val words = (field["options"] as? JsonArray)?.firstOrNull { (it as? JsonObject)?.text("value") == value }?.jsonObject?.text("label")
-        PlayerValue(name, field.text("label") ?: name, words ?: value)
-    }
+        (field.text("name") ?: return@mapNotNull null) to (words ?: value)
+    }.toMap()
 
     private fun ask(what: String, input: JsonObject): JsonElement {
         val url = "$base/$what".toHttpUrl().newBuilder().addQueryParameter("input", buildJsonObject { put("json", input) }.toString()).build()
@@ -187,8 +156,6 @@ class EmuReady(
         /** "Playable": below it a report says what does not work, not what to use. */
         private const val WorstRank = 3
 
-        private val NotSettings = setOf("youtube", "media_url", "average_fps", "game_version")
-        private val Slider = Regex("resolution|scale|anisotropic|skipping|sync_frames")
 
         /** Two spellings of one title give the same key: only letters and digits count. */
         fun nameKey(title: String): String = FileNameTags.searchKey(title).filter { it.isLetterOrDigit() }

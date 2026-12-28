@@ -16,11 +16,15 @@ import androidx.test.core.app.ApplicationProvider
 import com.vincitikus.emulationstore.data.emulators.CoreInstaller
 import com.vincitikus.emulationstore.data.emulators.CoreInstaller.CoreState
 import com.vincitikus.emulationstore.data.emuready.EmuReady
+import com.vincitikus.emulationstore.data.emuready.GameSettingsFiles
 import com.vincitikus.emulationstore.data.emuready.PlayerReport
 import com.vincitikus.emulationstore.data.emuready.PlayerSettings
-import com.vincitikus.emulationstore.data.emuready.PlayerValue
 import com.vincitikus.emulationstore.data.emuready.ReadyEmulator
 import com.vincitikus.emulationstore.data.library.LibraryGame
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -36,10 +40,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -135,7 +135,7 @@ class CoreInstallerTest {
             key = "ngc/prime.iso", system = "ngc", systemName = "", title = "Metroid Prime", sortKey = "", fileName = "prime.iso", coverUrl = null, sizeBytes = 0,
             regions = emptyList(), languages = emptyList(), releaseDate = null, isFolder = false, sourceIds = emptyList(), downloadable = false,
         )
-        fun report(vararg values: Pair<String, String>) = PlayerReport("r", "", "", true, 1, "", 0, 0, "", values.map { (name, value) -> PlayerValue(name, name, value) })
+        fun report(vararg values: Pair<String, String>) = PlayerReport("r", "", "", true, 1, "", 0, 0, "", GameSettingsFiles.dolphin(values.toMap()))
 
         assertTrue(settings.needsFolder(ReadyEmulator.Dolphin, Dolphin))
         assertFalse(settings.needsFolder(ReadyEmulator.Ppsspp, Dolphin))

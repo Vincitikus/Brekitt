@@ -298,15 +298,6 @@
     <string name="player_settings_same_device">相同设备</string>
     <string name="player_settings_same_chip">相同芯片</string>
     <string name="player_settings_votes">%1$d 票</string>
-    <string name="player_settings_view">查看</string>
-    <string name="player_settings_pick_view">选择一位玩家,查看其在 %1$s 中使用的设置。</string>
-    <string name="player_settings_yourself">此应用无法替你在 %1$s 中设置。你可以在其中自行设置。</string>
-    <string name="player_settings_file">%1$s 可以从文件加载这些设置。按“保存文件”即可创建。</string>
-    <string name="player_settings_save">保存文件</string>
-    <string name="player_settings_saved">已在 Download 文件夹中保存为 %1$s。在 ARMSX2 中打开此游戏的信息页面,选择导入设置,然后选取该文件。</string>
-    <string name="player_settings_not_saved">无法保存文件。</string>
-    <string name="player_settings_on">开</string>
-    <string name="player_settings_off">关</string>
     <string name="player_settings_folder_title">允许访问 %1$s?</string>
     <string name="player_settings_folder">%1$s 将游戏设置保存在自己的文件夹中。请按“允许”,然后在下一页按“使用此文件夹”。只需一次。</string>
     <string name="player_settings_folder_wrong">这不是 %1$s 自己的文件夹。请重试,并直接按“使用此文件夹”。</string>

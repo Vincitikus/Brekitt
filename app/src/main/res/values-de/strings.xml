@@ -298,15 +298,6 @@
     <string name="player_settings_same_device">Gleiches Gerät</string>
     <string name="player_settings_same_chip">Gleicher Chip</string>
     <string name="player_settings_votes">%1$d Stimmen</string>
-    <string name="player_settings_view">Ansehen</string>
-    <string name="player_settings_pick_view">Wähle einen Spieler, um seine Einstellungen in %1$s zu sehen.</string>
-    <string name="player_settings_yourself">Diese App kann sie nicht für dich in %1$s eintragen. Du kannst sie dort selbst einstellen.</string>
-    <string name="player_settings_file">%1$s kann diese Einstellungen aus einer Datei laden. Drücke Datei speichern, um sie zu erstellen.</string>
-    <string name="player_settings_save">Datei speichern</string>
-    <string name="player_settings_saved">Als %1$s im Ordner Download gespeichert. Öffne in ARMSX2 die Info-Seite dieses Spiels, wähle Einstellungen importieren und dann die Datei.</string>
-    <string name="player_settings_not_saved">Die Datei konnte nicht gespeichert werden.</string>
-    <string name="player_settings_on">Ein</string>
-    <string name="player_settings_off">Aus</string>
     <string name="player_settings_folder_title">Zugriff auf %1$s erlauben?</string>
     <string name="player_settings_folder">%1$s bewahrt Spieleinstellungen im eigenen Ordner auf. Drücke Erlauben und auf der nächsten Seite Diesen Ordner verwenden. Das ist nur einmal nötig.</string>
     <string name="player_settings_folder_wrong">Das ist nicht der eigene Ordner von %1$s. Versuche es noch einmal und drücke gleich Diesen Ordner verwenden.</string>

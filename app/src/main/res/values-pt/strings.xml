@@ -298,15 +298,6 @@
     <string name="player_settings_same_device">Mesmo Aparelho</string>
     <string name="player_settings_same_chip">Mesmo Chip</string>
     <string name="player_settings_votes">%1$d votos</string>
-    <string name="player_settings_view">Ver</string>
-    <string name="player_settings_pick_view">Escolha um jogador para ver os ajustes que ele usa no %1$s.</string>
-    <string name="player_settings_yourself">Este app não consegue colocá-los no %1$s por você. Você pode ajustá-los lá.</string>
-    <string name="player_settings_file">O %1$s pode carregar estes ajustes de um arquivo. Aperte Salvar arquivo para criá-lo.</string>
-    <string name="player_settings_save">Salvar arquivo</string>
-    <string name="player_settings_saved">Salvo como %1$s na pasta Download. No ARMSX2, abra a página Info deste jogo, escolha importar ajustes e selecione o arquivo.</string>
-    <string name="player_settings_not_saved">Não foi possível salvar o arquivo.</string>
-    <string name="player_settings_on">Ligado</string>
-    <string name="player_settings_off">Desligado</string>
     <string name="player_settings_folder_title">Permitir acesso ao %1$s?</string>
     <string name="player_settings_folder">O %1$s guarda os ajustes dos jogos na própria pasta. Aperte Permitir e, na página seguinte, Usar esta pasta. Só é preciso uma vez.</string>
     <string name="player_settings_folder_wrong">Essa não é a pasta do próprio %1$s. Tente de novo e aperte Usar esta pasta direto.</string>

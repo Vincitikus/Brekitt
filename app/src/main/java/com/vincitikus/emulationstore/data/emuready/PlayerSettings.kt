@@ -25,7 +25,6 @@ class PlayerSettings(private val context: Context, private val emuReady: EmuRead
     fun emulator(game: LibraryGame, with: InstalledEmulator?): ReadyEmulator? = when {
         game.system == Steam.System -> ReadyEmulator.GameNative
         with == null -> null
-        with.packageName == "xendroid.compose" -> ReadyEmulator.Xendroid
         else -> ReadyEmulator.entries.firstOrNull { it.type == with.emulator.id && game.system in it.consoles }
     }
 
@@ -48,19 +47,13 @@ class PlayerSettings(private val context: Context, private val emuReady: EmuRead
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }.onFailure { AppLog.warn("EmuReady", "The permission for the emulator's folder could not be kept", it) }.isSuccess
 
-    /** Saves [report]'s settings for [title] in the Download folder, for ARMSX2 to import. */
-    suspend fun save(report: PlayerReport, title: String): File = withContext(Dispatchers.IO) {
-        val name = title.replace(Regex("[^\\p{L}\\p{N} .'-]"), "").trim().ifEmpty { "Game" }
-        File(File(shared, "Download").apply { mkdirs() }, "$name ARMSX2.json").apply { writeText(GameSettingsFiles.armsx2(report.values).toString()) }
-    }
-
     /**
      * Uses [report]'s settings for [game]. Eden and GameNative take them together with the start of
      * the game, so what comes back starts it; both let the user decide about settings the game
      * already has. The others read a file, which is put in place, and null comes back.
      */
     suspend fun use(emulator: ReadyEmulator, report: PlayerReport, game: LibraryGame, file: File?, packageName: String): Intent? = withContext(Dispatchers.IO) {
-        val settings = if (emulator.way == SettingsWay.Ready) emuReady.settings(emulator, report) else ""
+        val settings = if (emulator.changes == null) emuReady.settings(emulator, report) else ""
         AppLog.info("EmuReady", "Using settings of report ${report.id} for ${game.title} in ${emulator.label}")
         when (emulator) {
             ReadyEmulator.Eden -> Intent("dev.eden.eden_emulator.LAUNCH_WITH_CUSTOM_CONFIG")
@@ -76,7 +69,7 @@ class PlayerSettings(private val context: Context, private val emuReady: EmuRead
             ReadyEmulator.Ppsspp -> {
                 val id = file?.let(DiscIds::psp) ?: throw IOException("The game's id could not be read")
                 change(File(ppssppFolder(volumes()) ?: throw IOException("PPSSPP's folder was not found"), "${id}_ppsspp.ini")) {
-                    GameSettingsFiles.merge(it, GameSettingsFiles.ppsspp(report.values))
+                    GameSettingsFiles.merge(it, report.changes)
                 }
                 null
             }
@@ -86,10 +79,9 @@ class PlayerSettings(private val context: Context, private val emuReady: EmuRead
                 val folder = tree.folder("GameSettings")
                 val old = tree.read(folder, "$id.ini")
                 if (old != null && !tree.has(folder, "$id.ini.before")) tree.replace(folder, "$id.ini.before", old)
-                tree.replace(folder, "$id.ini", GameSettingsFiles.merge(old?.decodeToString().orEmpty(), GameSettingsFiles.dolphin(report.values)).toByteArray())
+                tree.replace(folder, "$id.ini", GameSettingsFiles.merge(old?.decodeToString().orEmpty(), report.changes).toByteArray())
                 null
             }
-            else -> throw IOException("${emulator.label} takes no settings from other apps")
         }
     }
 

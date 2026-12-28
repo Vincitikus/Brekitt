@@ -298,15 +298,6 @@
     <string name="player_settings_same_device">Même Appareil</string>
     <string name="player_settings_same_chip">Même Puce</string>
     <string name="player_settings_votes">%1$d votes</string>
-    <string name="player_settings_view">Voir</string>
-    <string name="player_settings_pick_view">Choisissez un joueur pour voir ses réglages dans %1$s.</string>
-    <string name="player_settings_yourself">Cette app ne peut pas les mettre dans %1$s à votre place. Vous pouvez les y régler vous-même.</string>
-    <string name="player_settings_file">%1$s peut charger ces réglages depuis un fichier. Appuyez sur Enregistrer pour le créer.</string>
-    <string name="player_settings_save">Enregistrer</string>
-    <string name="player_settings_saved">Enregistré sous %1$s dans le dossier Download. Dans ARMSX2, ouvrez la page Info de ce jeu, choisissez l\'import des réglages, puis le fichier.</string>
-    <string name="player_settings_not_saved">Le fichier n\'a pas pu être enregistré.</string>
-    <string name="player_settings_on">Activé</string>
-    <string name="player_settings_off">Désactivé</string>
     <string name="player_settings_folder_title">Autoriser l\'accès à %1$s ?</string>
     <string name="player_settings_folder">%1$s garde les réglages des jeux dans son propre dossier. Appuyez sur Autoriser, puis sur Utiliser ce dossier à la page suivante. Une seule fois suffit.</string>
     <string name="player_settings_folder_wrong">Ce n\'est pas le dossier de %1$s. Réessayez et appuyez tout de suite sur Utiliser ce dossier.</string>
