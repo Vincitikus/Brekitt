@@ -223,12 +223,6 @@
     <string name="home_empty">ゲームがまだありません。ソースを同期して読み込みます。</string>
     <string name="home_layout">ホームのレイアウト</string>
     <string name="home_no_sources">ソースを追加してライブラリを作りましょう。</string>
-    <string name="iisu_shortcuts">iiSUショートカットを作成</string>
-    <string name="iisu_shortcuts_detail">展開済みのSwitch 2とPS3のゲームをiiSUに表示</string>
-    <string name="iisu_shortcuts_done">作成: %1$d、既存: %2$d、削除: %3$d。iiSUで再スキャンすると表示されます。</string>
-    <string name="iisu_shortcuts_failed">%1$d件のショートカットを書き込めませんでした。ストレージの空き容量と書き込み可否を確認してください。</string>
-    <string name="iisu_shortcuts_none">展開済みのSwitch 2またはPS3のゲームが見つかりません。</string>
-    <string name="iisu_shortcuts_ready">すべてのショートカットは作成済みです。</string>
     <string name="import_config">設定をインポート</string>
     <string name="import_config_detail">エクスポートしたファイルからソース、シェルフ、お気に入りを読み込みます。</string>
     <string name="import_done">設定をインポートしました。</string>

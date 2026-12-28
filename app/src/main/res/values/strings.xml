@@ -224,12 +224,6 @@
     <string name="home_empty">No games yet. Sync your sources to load them.</string>
     <string name="home_layout">Home Layout</string>
     <string name="home_no_sources">Add a source to fill your library.</string>
-    <string name="iisu_shortcuts">Create iiSU Shortcuts</string>
-    <string name="iisu_shortcuts_detail">Lets iiSU list unpacked Switch 2 and PS3 games</string>
-    <string name="iisu_shortcuts_done">Shortcuts created: %1$d. Already there: %2$d. Removed: %3$d. Rescan in iiSU to see them.</string>
-    <string name="iisu_shortcuts_failed">Could not write %1$d shortcuts. Check that the storage has room and can be written to.</string>
-    <string name="iisu_shortcuts_none">No unpacked Switch 2 or PS3 games found.</string>
-    <string name="iisu_shortcuts_ready">All shortcuts are already there.</string>
     <string name="import_config">Import settings</string>
     <string name="import_config_detail">Load sources, shelves and favorites from an exported file.</string>
     <string name="import_done">Settings imported.</string>

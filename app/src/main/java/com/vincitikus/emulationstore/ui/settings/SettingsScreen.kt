@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
@@ -70,13 +69,10 @@ import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.device.HomeApp
 import com.vincitikus.emulationstore.data.download.DownloadRepository
-import com.vincitikus.emulationstore.data.download.RomStorage
-import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.ui.home.label
 import com.vincitikus.emulationstore.ui.home.next
-import com.vincitikus.emulationstore.data.settings.StorageAccess
 import com.vincitikus.emulationstore.data.settings.UserPrefs
 import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.ui.AppLocale
@@ -97,7 +93,6 @@ import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 @Composable
 fun controllerStyleLabel(style: ControllerStyle): String = when (style) {
@@ -137,7 +132,6 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
     var dialog by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var exportSecrets by remember { mutableStateOf(false) }
-    var makingShortcuts by remember { mutableStateOf(false) }
 
     fun update(transform: (UserPrefs) -> UserPrefs) {
         scope.launch { container.settings.updatePrefs(transform) }
@@ -198,26 +192,6 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
         }
     }
 
-    // iiSU lists files only, so games kept as folders get a small file each that starts them.
-    fun makeShortcuts() {
-        if (makingShortcuts) return
-        makingShortcuts = true
-        scope.launch {
-            val made = withContext(Dispatchers.IO) {
-                IisuShortcuts.systems.fold(IisuShortcuts.Result()) { sum, system -> sum + IisuShortcuts.create(system, RomStorage.systemDir(settings, system), File(context.filesDir, "ps3-shortcuts.txt")) }
-            }
-            makingShortcuts = false
-            AppLog.info("Shortcuts", "iiSU: $made")
-            note = when {
-                !StorageAccess.granted(context) -> context.getString(R.string.storage_needed)
-                made.failed > 0 -> context.getString(R.string.iisu_shortcuts_failed, made.failed)
-                made.created + made.removed > 0 -> context.getString(R.string.iisu_shortcuts_done, made.created, made.kept, made.removed)
-                made.kept > 0 -> context.getString(R.string.iisu_shortcuts_ready)
-                else -> context.getString(R.string.iisu_shortcuts_none)
-            }
-        }
-    }
-
     // Android decides which home screen is used, and may be asked elsewhere, so this is read again each time.
     var isHome by remember { mutableStateOf(HomeApp.isDefault(context)) }
     LifecycleResumeEffect(Unit) {
@@ -258,7 +232,6 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                         SectionTitle(str(R.string.settings_games))
                         SettingRow(Icons.Filled.Dns, str(R.string.sources), str(R.string.sources_subtitle), onClick = onSources)
                         SettingRow(Icons.Filled.SportsEsports, str(R.string.consoles), str(R.string.consoles_subtitle), onClick = onConsoles)
-                        SettingRow(Icons.Filled.Link, str(R.string.iisu_shortcuts), str(R.string.iisu_shortcuts_detail)) { makeShortcuts() }
                         StorageRows()
                         SectionTitle(str(R.string.settings_look))
                         SettingRow(

@@ -223,12 +223,6 @@
     <string name="home_empty">还没有游戏。同步来源以加载。</string>
     <string name="home_layout">主页布局</string>
     <string name="home_no_sources">添加来源以填充游戏库。</string>
-    <string name="iisu_shortcuts">创建 iiSU 快捷方式</string>
-    <string name="iisu_shortcuts_detail">让 iiSU 显示已解压的 Switch 2 和 PS3 游戏</string>
-    <string name="iisu_shortcuts_done">已创建：%1$d。已存在：%2$d。已移除：%3$d。在 iiSU 中重新扫描即可看到。</string>
-    <string name="iisu_shortcuts_failed">无法写入 %1$d 个快捷方式。请检查存储空间是否充足且可写入。</string>
-    <string name="iisu_shortcuts_none">未找到已解压的 Switch 2 或 PS3 游戏。</string>
-    <string name="iisu_shortcuts_ready">所有快捷方式都已存在。</string>
     <string name="import_config">导入设置</string>
     <string name="import_config_detail">从导出的文件加载来源、书架和收藏。</string>
     <string name="import_done">设置已导入。</string>
