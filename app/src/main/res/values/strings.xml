@@ -283,7 +283,7 @@
     <string name="core_failed">The core could not be installed. You can also get it inside RetroArch: Load Core > Download a Core.</string>
     <string name="core_wrong_folder">That is not RetroArch\'s own folder. Try again and press Use This Folder right away.</string>
     <string name="core_closed">RetroArch closed at once. Its core may be missing: press Play to install it.</string>
-    <string name="player_settings">Player Settings</string>
+    <string name="player_settings">Community Settings</string>
     <string name="player_settings_detail">Looks for settings other players use on a device like yours, on emuready.com</string>
     <string name="player_settings_ask_title">Use Settings From Other Players?</string>
     <string name="player_settings_ask">On emuready.com, players share the settings a game runs well with on their device. The app can look there for the games you play. Your device\'s model and the game\'s name are sent to that site.</string>
@@ -303,6 +303,16 @@
     <string name="player_settings_folder">%1$s keeps its game settings in its own folder. Press Allow, then Use This Folder on the next page. This is only needed once.</string>
     <string name="player_settings_folder_wrong">That is not %1$s\'s own folder. Try again and press Use This Folder right away.</string>
     <string name="player_settings_not_used">These settings could not be used. Your own settings are unchanged.</string>
+    <string name="player_settings_trial_title">Did These Settings Work?</string>
+    <string name="player_settings_trial">You were back from %1$s quickly. If the game did not run well, you can try another player\'s settings or go back to your old ones.</string>
+    <string name="player_settings_trial_only_other">You were back from %1$s quickly. If the game did not run well, you can try another player\'s settings. Your old ones can only be changed in %1$s itself.</string>
+    <string name="player_settings_another">Try Another</string>
+    <string name="player_settings_old">My Old Settings</string>
+    <string name="player_settings_keep">Keep These</string>
+    <string name="player_settings_undo">Undo</string>
+    <string name="player_settings_undone">Your old settings are back.</string>
+    <string name="player_settings_undo_failed">Your old settings could not be put back.</string>
+    <string name="player_settings_none_other">No other player has shared settings for this game on a device like yours yet.</string>
     <string name="play_with">Play With</string>
     <string name="play_with_hint">Your pick is kept for this console and can be changed in Settings > Consoles.</string>
     <string name="play_vita_install">Install this game inside Vita3K first: open Vita3K, tap + and pick the game\'s zip.</string>

@@ -9,6 +9,8 @@ import com.vincitikus.emulationstore.data.emuready.GameSettingsFiles
 import com.vincitikus.emulationstore.data.emuready.PlayerReport
 import com.vincitikus.emulationstore.data.emuready.PlayerSettings
 import com.vincitikus.emulationstore.data.emuready.ReadyEmulator
+import com.vincitikus.emulationstore.data.emuready.SettingsMemory
+import com.vincitikus.emulationstore.data.emuready.SettingsTrial
 import com.vincitikus.emulationstore.data.library.LibraryGame
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
@@ -60,6 +62,8 @@ class EmuReadyTest {
         start()
     }
 
+    private val memory by lazy { SettingsMemory(File(work, "memory.json")) }
+
     private fun ready(server: MockWebServer) = EmuReady(OkHttpClient(), "1.2", server.url("/api").toString().trimEnd('/'), "AYN", "Odin3")
 
     private fun game(system: String, title: String, file: String) = LibraryGame(
@@ -96,7 +100,7 @@ class EmuReadyTest {
     @Test fun edenAndGameNativeGetTheSettingsWithTheStart() = runBlocking {
         server(mutableListOf()) { listOf(report("r", "Mario Kart 8 Deluxe", 1)) }.use { server ->
             val emuReady = ready(server)
-            val settings = PlayerSettings(context, emuReady, work)
+            val settings = PlayerSettings(context, emuReady, work, memory)
             val one = emuReady.reports(ReadyEmulator.Eden, "Mario Kart 8 Deluxe", "switch").single()
             val eden = settings.use(ReadyEmulator.Eden, one, game("switch", "Mario Kart 8 Deluxe", "Mario Kart 8 Deluxe.nsp"), null, "dev.eden.eden_emulator")!!
             assertEquals("dev.eden.eden_emulator.LAUNCH_WITH_CUSTOM_CONFIG", eden.action)
@@ -117,9 +121,15 @@ class EmuReadyTest {
             val emuReady = ready(server)
             val one = emuReady.reports(ReadyEmulator.Azahar, "Super Mario 3D Land", "3ds").single()
             val target = File(azahar, "config/custom/0004000000053F00.ini").apply { parentFile!!.mkdirs(); writeText("mine") }
-            repeat(2) { assertNull(PlayerSettings(context, emuReady, work).use(ReadyEmulator.Azahar, one, game("3ds", "Super Mario 3D Land", "game.cci"), rom, "x")) }
+            repeat(2) { assertNull(PlayerSettings(context, emuReady, work, memory).use(ReadyEmulator.Azahar, one, game("3ds", "Super Mario 3D Land", "game.cci"), rom, "x")) }
             assertEquals("[Core]\nfast=true\n", target.readText())
             assertEquals("mine", File(target.path + ".before").readText())
+            val settings = PlayerSettings(context, emuReady, work, memory)
+            val game = game("3ds", "Super Mario 3D Land", "game.cci")
+            assertTrue(settings.canUndo(ReadyEmulator.Azahar, game, "x"))
+            settings.undo(ReadyEmulator.Azahar, game, rom, "x")
+            assertEquals("mine", target.readText())
+            assertTrue(!settings.canUndo(ReadyEmulator.Azahar, game, "x"))
         }
     }
 
@@ -187,9 +197,30 @@ class EmuReadyTest {
         val card = File(work, "card/Roms/PSP/SYSTEM").apply { mkdirs(); File(this, "ppsspp.ini").writeText("") }
         val emuReady = EmuReady(OkHttpClient(), "1")
         val report = PlayerReport("r", "", "", true, 1, "", 0, 0, "", GameSettingsFiles.ppsspp(mapOf("rendering_resolution" to "4", "texture_filtering" to "Auto Max Quality", "msaa" to "2x MSAA", "backend" to "Vulkan (Recommended)")))
-        val settings = PlayerSettings(context, emuReady, File(work, "card"))
+        val settings = PlayerSettings(context, emuReady, File(work, "card"), memory)
         assertNull(settings.use(ReadyEmulator.Ppsspp, report, game("psp", "Go! Puzzle", "game.iso"), rom, "org.ppsspp.ppsspp"))
         assertEquals("[Graphics]\nInternalResolution = 4\nMultiSampleLevel = 1\nTextureFiltering = 4\n", File(card, "ULUS10041_ppsspp.ini").readText().trimStart())
+
+        // Another player's settings leave nothing of these, even after PPSSPP wrote its own values into the file.
+        val file = File(card, "ULUS10041_ppsspp.ini").apply { appendText("Extra = 1\n") }
+        settings.use(ReadyEmulator.Ppsspp, report.copy(changes = GameSettingsFiles.ppsspp(mapOf("rendering_resolution" to "2"))), game("psp", "Go! Puzzle", "game.iso"), rom, "org.ppsspp.ppsspp")
+        assertEquals("[Graphics]\nInternalResolution = 2\n", file.readText().trimStart())
+        assertTrue(File(file.path + ".before").readText().endsWith("Extra = 1\n"))
+        // The game had no settings of its own, so an undo leaves none.
+        settings.undo(ReadyEmulator.Ppsspp, game("psp", "Go! Puzzle", "game.iso"), rom, "org.ppsspp.ppsspp")
+        assertTrue(!file.exists())
+    }
+
+    @Test fun onlyAQuickReturnFromNewSettingsIsAnswered() {
+        fun memory() = SettingsMemory(File(work, "trial.json"))
+        val trial = SettingsTrial("psp/a", "ppsspp", setOf("r"), 1_000)
+        memory().started(trial)
+        assertNull(memory().cameBack("psp/b", 2_000))
+        assertEquals(trial, memory().cameBack("psp/a", 61_000))
+        assertNull(memory().cameBack("psp/a", 2_000))
+        memory().started(trial)
+        assertNull(memory().cameBack("psp/a", 61_001))
+        assertNull(memory().cameBack("psp/a", 2_000))
     }
 
     @Test fun idsAreReadFromDiscs() {

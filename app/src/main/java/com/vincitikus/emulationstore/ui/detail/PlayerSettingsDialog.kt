@@ -38,17 +38,24 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
-/** Where settings go: [emulator], installed as [with] (null for Steam games). [beforePlay] when Play was pressed. */
-data class PlayerSettingsAsk(val emulator: ReadyEmulator, val with: InstalledEmulator?, val beforePlay: Boolean)
+/**
+ * Where settings go: [emulator], installed as [with] (null for Steam games). [beforePlay] when Play
+ * was pressed. [tried] are reports that did not work a moment ago, which are not offered again;
+ * [restored] when the user's old settings are back in place meanwhile.
+ */
+data class PlayerSettingsAsk(
+    val emulator: ReadyEmulator, val with: InstalledEmulator?, val beforePlay: Boolean, val tried: Set<String> = emptySet(), val restored: Boolean = false,
+)
 
 /**
  * Settings other players use for a game on the same kind of device. Nothing is sent before the
  * user agreed. Opened by Play, the game simply starts when there is nothing to offer, so [onPlay]
- * is called.
+ * is called. [onUndo] puts the user's old settings back and says whether that worked; null when there are none.
  */
 @Composable
 fun PlayerSettingsDialog(
     ask: PlayerSettingsAsk, title: String, system: String, onUse: suspend (PlayerReport) -> Unit, onPlay: () -> Unit, onDismiss: () -> Unit,
+    onUndo: (suspend () -> Boolean)? = null,
 ) {
     val container = LocalContainer.current
     val emulator = ask.emulator
@@ -73,6 +80,17 @@ fun PlayerSettingsDialog(
         }
     }
 
+    /** What became of an undo: true when the old settings are back. */
+    var undone by remember { mutableStateOf<Boolean?>(null) }
+    // The callback goes once there is nothing left to undo, but the popup still has to say how it went.
+    val undo = onUndo?.takeIf { !beforePlay && !using && undone != true }?.let { undo ->
+        PopupChoice(PadButton.X, str(R.string.player_settings_undo)) { scope.launch { undone = undo() } }
+    }
+    undone?.let {
+        UndoResult(it, onDismiss)
+        return
+    }
+
     fun use(report: PlayerReport) {
         if (container.playerSettings.needsFolder(emulator, ask.with?.packageName)) {
             chosen = report
@@ -86,7 +104,7 @@ fun PlayerSettingsDialog(
         NeonPopup(
             str(R.string.player_settings_ask_title), onDismiss,
             confirm = PopupChoice(PadButton.A, str(R.string.player_settings_turn_on)) { answer(true) },
-            extras = if (beforePlay) listOf(PopupChoice(PadButton.X, str(R.string.player_settings_no)) { answer(false, onPlay) }) else emptyList(),
+            extras = if (beforePlay) listOf(PopupChoice(PadButton.X, str(R.string.player_settings_no)) { answer(false, onPlay) }) else listOfNotNull(undo),
             text = str(R.string.player_settings_ask), maxWidth = 600.dp,
         )
         return
@@ -96,7 +114,7 @@ fun PlayerSettingsDialog(
         found = null
         try {
             val reports = withTimeout(if (beforePlay) 8_000 else 20_000) { container.emuReady.reports(emulator, title, system) }
-            if (reports.isEmpty() && beforePlay) onPlay() else found = reports.take(5)
+            if (reports.isEmpty() && beforePlay) onPlay() else found = reports.filter { it.id !in ask.tried }.take(5)
         } catch (e: Exception) {
             if (e is CancellationException && e !is kotlinx.coroutines.TimeoutCancellationException) throw e
             AppLog.warn("EmuReady", "No reports for $title", e)
@@ -108,6 +126,7 @@ fun PlayerSettingsDialog(
         return
     }
     val reports = found.orEmpty()
+    val back = if (ask.restored) str(R.string.player_settings_undone) + " " else ""
     NeonPopup(
         str(R.string.player_settings), onDismiss,
         confirm = when {
@@ -115,12 +134,12 @@ fun PlayerSettingsDialog(
             reports.isNotEmpty() && !using -> PopupChoice(PadButton.A, str(R.string.player_settings_use)) { use(reports[highlighted.coerceIn(reports.indices)]) }
             else -> null
         },
-        extras = if (beforePlay && reports.isNotEmpty() && !using) listOf(PopupChoice(PadButton.X, str(R.string.player_settings_without), onClick = onPlay)) else emptyList(),
+        extras = if (beforePlay && reports.isNotEmpty() && !using) listOf(PopupChoice(PadButton.X, str(R.string.player_settings_without), onClick = onPlay)) else listOfNotNull(undo),
         text = when {
             failed -> str(R.string.player_settings_failed)
             using || found == null -> str(R.string.player_settings_looking)
-            reports.isEmpty() -> str(R.string.player_settings_none)
-            emulator.changes != null || emulator == ReadyEmulator.Azahar -> str(R.string.player_settings_pick_azahar, name)
+            reports.isEmpty() -> back + str(if (ask.tried.isEmpty()) R.string.player_settings_none else R.string.player_settings_none_other)
+            emulator.changes != null || emulator == ReadyEmulator.Azahar -> back + str(R.string.player_settings_pick_azahar, name)
             else -> str(R.string.player_settings_pick, name)
         },
         maxWidth = 640.dp,
@@ -137,6 +156,36 @@ fun PlayerSettingsDialog(
                 }
             }
         },
+    )
+}
+
+@Composable
+private fun UndoResult(worked: Boolean, onDismiss: () -> Unit) = NeonPopup(
+    str(R.string.player_settings), onDismiss,
+    text = str(if (worked) R.string.player_settings_undone else R.string.player_settings_undo_failed), maxWidth = 600.dp,
+)
+
+/**
+ * The user was back quickly from the first start with new settings: offers another player's, and
+ * the old ones when the app can put them back ([onUndo]). Closing it keeps the new ones.
+ */
+@Composable
+fun SettingsTrialDialog(name: String, onUndo: (suspend () -> Boolean)?, onAnother: () -> Unit, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var undone by remember { mutableStateOf<Boolean?>(null) }
+    undone?.let {
+        UndoResult(it, onDismiss)
+        return
+    }
+    NeonPopup(
+        str(R.string.player_settings_trial_title), onDismiss,
+        confirm = PopupChoice(PadButton.A, str(R.string.player_settings_another)) { if (!busy) onAnother() },
+        extras = if (onUndo == null) emptyList() else listOf(
+            PopupChoice(PadButton.X, str(R.string.player_settings_old)) { if (!busy) { busy = true; scope.launch { undone = onUndo() } } },
+        ),
+        backLabel = str(R.string.player_settings_keep),
+        text = str(if (onUndo == null) R.string.player_settings_trial_only_other else R.string.player_settings_trial, name), maxWidth = 640.dp,
     )
 }
 

@@ -282,7 +282,7 @@
     <string name="core_failed">Le cœur n\'a pas pu être installé. Vous pouvez aussi l\'obtenir dans RetroArch : Charger un cœur > Télécharger un cœur.</string>
     <string name="core_wrong_folder">Ce n\'est pas le dossier de RetroArch. Réessayez et appuyez tout de suite sur Utiliser ce dossier.</string>
     <string name="core_closed">RetroArch s\'est fermé aussitôt. Son cœur manque peut-être : appuyez sur Jouer pour l\'installer.</string>
-    <string name="player_settings">Réglages de Joueurs</string>
+    <string name="player_settings">Réglages de la Communauté</string>
     <string name="player_settings_detail">Cherche sur emuready.com les réglages d\'autres joueurs pour un appareil comme le vôtre</string>
     <string name="player_settings_ask_title">Utiliser les Réglages d\'Autres Joueurs ?</string>
     <string name="player_settings_ask">Sur emuready.com, les joueurs partagent les réglages avec lesquels un jeu tourne bien sur leur appareil. L\'app peut y chercher les jeux auxquels vous jouez. Le modèle de votre appareil et le nom du jeu sont envoyés à ce site.</string>
@@ -302,6 +302,16 @@
     <string name="player_settings_folder">%1$s garde les réglages des jeux dans son propre dossier. Appuyez sur Autoriser, puis sur Utiliser ce dossier à la page suivante. Une seule fois suffit.</string>
     <string name="player_settings_folder_wrong">Ce n\'est pas le dossier de %1$s. Réessayez et appuyez tout de suite sur Utiliser ce dossier.</string>
     <string name="player_settings_not_used">Ces réglages n\'ont pas pu être utilisés. Les vôtres sont inchangés.</string>
+    <string name="player_settings_trial_title">Ces Réglages Ont-ils Fonctionné ?</string>
+    <string name="player_settings_trial">Vous êtes vite revenu de %1$s. Si le jeu tournait mal, vous pouvez essayer les réglages d\'un autre joueur ou reprendre les vôtres.</string>
+    <string name="player_settings_trial_only_other">Vous êtes vite revenu de %1$s. Si le jeu tournait mal, vous pouvez essayer les réglages d\'un autre joueur. Les vôtres ne se modifient que dans %1$s.</string>
+    <string name="player_settings_another">En Essayer d\'Autres</string>
+    <string name="player_settings_old">Mes Anciens Réglages</string>
+    <string name="player_settings_keep">Garder Ceux-ci</string>
+    <string name="player_settings_undo">Annuler les Réglages</string>
+    <string name="player_settings_undone">Vos anciens réglages sont de retour.</string>
+    <string name="player_settings_undo_failed">Vos anciens réglages n\'ont pas pu être remis.</string>
+    <string name="player_settings_none_other">Personne d\'autre n\'a encore partagé de réglages de ce jeu pour un appareil comme le vôtre.</string>
     <string name="play_with">Jouer avec</string>
     <string name="play_with_hint">Votre choix est gardé pour cette console et peut être changé dans Réglages > Consoles.</string>
     <string name="play_vita_install">Installez d\'abord ce jeu dans Vita3K : ouvrez Vita3K, touchez + et choisissez le zip du jeu.</string>

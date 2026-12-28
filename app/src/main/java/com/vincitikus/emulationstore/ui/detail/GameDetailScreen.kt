@@ -1,5 +1,7 @@
 package com.vincitikus.emulationstore.ui.detail
 
+import com.vincitikus.emulationstore.data.emuready.ReadyEmulator
+import com.vincitikus.emulationstore.data.emuready.SettingsTrial
 import com.vincitikus.emulationstore.ui.components.requestPageFocus
 import android.content.Context
 import android.content.Intent
@@ -378,11 +380,27 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
                 return
             }
         settingsSeen()
+        // GameNative asks by itself, after the game, whether to keep the settings.
+        if (ask.emulator != ReadyEmulator.GameNative) withContext(Dispatchers.IO) {
+            runCatching { container.playerSettings.memory.started(SettingsTrial(game.key, ask.emulator.type, ask.tried + report.id, System.currentTimeMillis())) }
+        }
         when {
             start == null -> ask.with?.let { play(context, it, failed) }
             runCatching { context.startActivity(start) }.isSuccess -> container.playTimes.started(game.key)
             else -> say(failed)
         }
+    }
+
+    /** The start with new settings the user came back from a moment ago. */
+    val settingsTrial = MutableStateFlow<SettingsTrial?>(null)
+
+    /** Puts back the settings the game had before. False when that did not work. */
+    suspend fun undoSettings(ask: PlayerSettingsAsk): Boolean {
+        val game = ui.value.game ?: return false
+        val packageName = ask.with?.packageName ?: return false
+        val file = withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile) }
+        return runCatching { container.playerSettings.undo(ask.emulator, game, file, packageName) }
+            .onFailure { AppLog.warn("EmuReady", "The old settings of ${game.title} could not be put back", it) }.isSuccess
     }
 
     private var vitaStartedAt: Long? = null
@@ -399,6 +417,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
      * is there no longer counts and [noCore] is shown.
      */
     fun cameBack(why: String, noCore: String) {
+        container.playerSettings.memory.cameBack(gameKey)?.let { settingsTrial.value = it }
         trustedStart?.let { (core, at) ->
             trustedStart = null
             if (android.os.SystemClock.elapsedRealtime() - at < 6_000) {
@@ -474,6 +493,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     }
     val extras = LocalContainer.current.extras
     val missingCore by vm.missingCore.collectAsState()
+    val settingsTrial by vm.settingsTrial.collectAsState()
     val settings by LocalContainer.current.settings.settings.collectAsState()
     val retro = LocalContainer.current.retro
     val biosOffer by vm.biosOffer.offer.collectAsState()
@@ -482,7 +502,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null && settingsTrial == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -806,6 +826,27 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                 }
             },
             onDismiss = { playerSettings = null },
+            onUndo = suspend { vm.undoSettings(ask) }.takeIf { container.playerSettings.canUndo(ask.emulator, game, ask.with?.packageName) },
+        )
+    }
+    LaunchedEffect(settingsTrial, game, settingsFor) {
+        // The game is played in another emulator by now.
+        if (game != null && settingsTrial != null && settingsFor?.emulator?.type != settingsTrial?.emulator) vm.settingsTrial.value = null
+    }
+    settingsTrial?.let { trial ->
+        val ask = settingsFor?.takeIf { it.emulator.type == trial.emulator } ?: return@let
+        val undo = suspend { vm.undoSettings(ask) }.takeIf { game != null && container.playerSettings.canUndo(ask.emulator, game, ask.with?.packageName) }
+        SettingsTrialDialog(
+            ask.with?.emulator?.name ?: ask.emulator.label, undo,
+            onAnother = {
+                scope.launch {
+                    // The next settings start from the user's own, and those stay if none is picked.
+                    val restored = undo?.invoke() == true
+                    vm.settingsTrial.value = null
+                    playerSettings = ask.copy(tried = trial.tried, restored = restored)
+                }
+            },
+            onDismiss = { vm.settingsTrial.value = null },
         )
     }
     missingCore?.let { missing ->

@@ -282,7 +282,7 @@
     <string name="core_failed">Não foi possível instalar o núcleo. Você também pode baixá-lo no RetroArch: Carregar núcleo > Baixar um núcleo.</string>
     <string name="core_wrong_folder">Essa não é a pasta do próprio RetroArch. Tente de novo e aperte Usar esta pasta direto.</string>
     <string name="core_closed">O RetroArch fechou na hora. O núcleo pode estar faltando: aperte Jogar para instalar.</string>
-    <string name="player_settings">Ajustes de Jogadores</string>
+    <string name="player_settings">Ajustes da Comunidade</string>
     <string name="player_settings_detail">Procura no emuready.com os ajustes de outros jogadores para um aparelho como o seu</string>
     <string name="player_settings_ask_title">Usar Ajustes de Outros Jogadores?</string>
     <string name="player_settings_ask">No emuready.com, jogadores compartilham os ajustes com que um jogo roda bem no aparelho deles. O app pode procurar lá os jogos que você joga. O modelo do seu aparelho e o nome do jogo são enviados a esse site.</string>
@@ -302,6 +302,16 @@
     <string name="player_settings_folder">O %1$s guarda os ajustes dos jogos na própria pasta. Aperte Permitir e, na página seguinte, Usar esta pasta. Só é preciso uma vez.</string>
     <string name="player_settings_folder_wrong">Essa não é a pasta do próprio %1$s. Tente de novo e aperte Usar esta pasta direto.</string>
     <string name="player_settings_not_used">Não foi possível usar estes ajustes. Os seus continuam iguais.</string>
+    <string name="player_settings_trial_title">Estes Ajustes Funcionaram?</string>
+    <string name="player_settings_trial">Você voltou rápido do %1$s. Se o jogo não rodou bem, pode testar os ajustes de outro jogador ou voltar aos seus.</string>
+    <string name="player_settings_trial_only_other">Você voltou rápido do %1$s. Se o jogo não rodou bem, pode testar os ajustes de outro jogador. Os seus só podem ser mudados no próprio %1$s.</string>
+    <string name="player_settings_another">Testar Outros</string>
+    <string name="player_settings_old">Meus Ajustes Antigos</string>
+    <string name="player_settings_keep">Manter Estes</string>
+    <string name="player_settings_undo">Desfazer</string>
+    <string name="player_settings_undone">Seus ajustes antigos estão de volta.</string>
+    <string name="player_settings_undo_failed">Não foi possível voltar aos seus ajustes antigos.</string>
+    <string name="player_settings_none_other">Mais ninguém compartilhou ainda ajustes deste jogo para um aparelho como o seu.</string>
     <string name="play_with">Jogar com</string>
     <string name="play_with_hint">Sua escolha vale para este console e pode ser mudada em Configurações > Consoles.</string>
     <string name="play_vita_install">Primeiro instale este jogo no Vita3K: abra o Vita3K, toque em + e escolha o zip do jogo.</string>

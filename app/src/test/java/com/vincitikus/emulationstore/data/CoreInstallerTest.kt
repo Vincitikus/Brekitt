@@ -20,6 +20,7 @@ import com.vincitikus.emulationstore.data.emuready.GameSettingsFiles
 import com.vincitikus.emulationstore.data.emuready.PlayerReport
 import com.vincitikus.emulationstore.data.emuready.PlayerSettings
 import com.vincitikus.emulationstore.data.emuready.ReadyEmulator
+import com.vincitikus.emulationstore.data.emuready.SettingsMemory
 import com.vincitikus.emulationstore.data.library.LibraryGame
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -130,7 +131,7 @@ class CoreInstallerTest {
                 writePermission = android.Manifest.permission.MANAGE_DOCUMENTS
             },
         )
-        val settings = PlayerSettings(context, EmuReady(OkHttpClient(), "1"), context.cacheDir)
+        val settings = PlayerSettings(context, EmuReady(OkHttpClient(), "1"), context.cacheDir, SettingsMemory(File(user, "memory.json")))
         val game = LibraryGame(
             key = "ngc/prime.iso", system = "ngc", systemName = "", title = "Metroid Prime", sortKey = "", fileName = "prime.iso", coverUrl = null, sizeBytes = 0,
             regions = emptyList(), languages = emptyList(), releaseDate = null, isFolder = false, sourceIds = emptyList(), downloadable = false,
@@ -146,8 +147,16 @@ class CoreInstallerTest {
         val file = File(user, "GameSettings/GM8E01.ini").apply { parentFile!!.mkdirs(); writeText("[Core]\nMMU = True\n") }
         settings.use(ReadyEmulator.Dolphin, report("internal_resolution" to "2", "vsync" to "false"), game, rom, Dolphin)
         settings.use(ReadyEmulator.Dolphin, report("internal_resolution" to "3"), game, rom, Dolphin)
-        assertEquals("[Core]\nMMU = True\n[Video_Hardware]\nVSync = False\n[Video_Settings]\nInternalResolution = 3\n", file.readText())
+        assertEquals("[Core]\nMMU = True\n[Video_Settings]\nInternalResolution = 3\n", file.readText())
         assertEquals("[Core]\nMMU = True\n", File(user, "GameSettings/GM8E01.ini.before").readText())
+        settings.undo(ReadyEmulator.Dolphin, game, rom, Dolphin)
+        assertEquals("[Core]\nMMU = True\n", file.readText())
+        // Without settings of its own, the game has none again.
+        file.delete()
+        settings.use(ReadyEmulator.Dolphin, report("internal_resolution" to "3"), game, rom, Dolphin)
+        assertTrue(file.exists())
+        settings.undo(ReadyEmulator.Dolphin, game, rom, Dolphin)
+        assertFalse(file.exists())
     }
 
     /** RetroArch's private folder the way it offers it: the ids are plain paths. */
@@ -181,7 +190,7 @@ class CoreInstallerTest {
             check(File(documentId).renameTo(to))
             return to.path
         }
-        override fun deleteDocument(documentId: String) { check(File(documentId).delete()) }
+        override fun deleteDocument(documentId: String) { check(file(documentId).delete()) }
         override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
             if (full) throw java.io.FileNotFoundException("No space left")
             return ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.parseMode(mode))

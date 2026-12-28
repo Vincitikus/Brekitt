@@ -680,7 +680,7 @@ class ScreenshotTest {
             container.settings.updatePrefs { it.copy(playerSettings = true) }
             container.settings.settings.first { it.prefs.playerSettings == true }
         }
-        shoot("07-game-player-settings", "Player Settings") { GameDetailScreen(game.key, {}, {}, {}) }
+        shoot("07-game-player-settings", "Community Settings") { GameDetailScreen(game.key, {}, {}, {}) }
         compose.onNodeWithText("Play").performClick()
         shootPopup("07-player-settings", "Odin 3 Max")
         // A touch on the button at the bottom uses the highlighted row.
@@ -691,7 +691,7 @@ class ScreenshotTest {
         check(game.key in container.settings.current.prefs.playerSettingsSeen)
     }
 
-    private fun reportsFor(emulatorId: String, system: String, key: String, vararg values: Pair<String, String>) {
+    private fun reportsFor(emulatorId: String, system: String, key: String, vararg values: Pair<String, String>, undo: (suspend () -> Boolean)? = null) {
         reported = key to values.toList()
         runBlocking {
             container.settings.updatePrefs { it.copy(playerSettings = true) }
@@ -701,7 +701,7 @@ class ScreenshotTest {
         val ready = com.vincitikus.emulationstore.data.emuready.ReadyEmulator.entries.first { it.type == emulatorId }
         val ask = com.vincitikus.emulationstore.ui.detail.PlayerSettingsAsk(ready, com.vincitikus.emulationstore.data.emulators.InstalledEmulator(emulator, emulator.packages.first()), beforePlay = false)
         shootPopup("07-player-settings-$emulatorId", "Odin 3 Max") {
-            com.vincitikus.emulationstore.ui.detail.PlayerSettingsDialog(ask, "Metroid Prime", system, {}, {}, {})
+            com.vincitikus.emulationstore.ui.detail.PlayerSettingsDialog(ask, "Metroid Prime", system, {}, {}, {}, undo)
         }
     }
 
@@ -712,11 +712,67 @@ class ScreenshotTest {
         compose.onNode(inPopup("Allow")).assertExists()
     }
 
+    /** Back in the app right after the first start with new settings: another player's are offered, once. */
+    @Test fun aQuickReturnOffersOtherSettings() {
+        val game = switchGame()
+        installedApp("dev.eden.eden_emulator")
+        runBlocking {
+            container.settings.updatePrefs { it.copy(playerSettings = true) }
+            container.settings.settings.first { it.prefs.playerSettings == true }
+        }
+        val life = object : androidx.lifecycle.LifecycleOwner {
+            override val lifecycle = androidx.lifecycle.LifecycleRegistry(this).apply { currentState = androidx.lifecycle.Lifecycle.State.RESUMED }
+        }
+        fun leaveAndReturn() {
+            compose.runOnUiThread {
+                life.lifecycle.currentState = androidx.lifecycle.Lifecycle.State.STARTED
+                life.lifecycle.currentState = androidx.lifecycle.Lifecycle.State.RESUMED
+            }
+            compose.waitForIdle()
+        }
+        shoot("07-game-player-settings", "Community Settings") {
+            CompositionLocalProvider(androidx.lifecycle.compose.LocalLifecycleOwner provides life) { GameDetailScreen(game.key, {}, {}, {}) }
+        }
+        compose.onNodeWithText("Play").performClick()
+        shootPopup("07-player-settings", "Perfect · AYN Odin 3 Max")
+        compose.onNode(inPopup("Use These")).performClick()
+        compose.waitUntil(10_000) { compose.waitForIdle(); startedApp() != null }
+        compose.waitForIdle()
+        leaveAndReturn()
+        shootPopup("07-player-settings-trial", "Did These Settings Work?")
+        // Eden's folder is not open to the app, so there is nothing it could put back.
+        compose.onNode(inPopup("My Old Settings")).assertDoesNotExist()
+        compose.onNode(inPopup("Try Another")).performClick()
+        shootPopup("07-player-settings-another", "Great · AYN Odin 3 Max")
+        compose.onAllNodesWithText("Perfect · AYN Odin 3 Max", substring = true).fetchSemanticsNodes().let { check(it.isEmpty()) }
+        compose.onNode(inPopup("Back")).performClick()
+        leaveAndReturn()
+        compose.onAllNodesWithText("Did These Settings Work?").fetchSemanticsNodes().let { check(it.isEmpty()) }
+    }
+
+    @Test fun oldSettingsCanBePutBack() {
+        var undone = 0
+        shootPopup("07-player-settings-trial-undo", "My Old Settings") {
+            com.vincitikus.emulationstore.ui.detail.SettingsTrialDialog("Dolphin", { undone++; true }, {}, {})
+        }
+        compose.onNode(inPopup("My Old Settings")).performClick()
+        shootPopup("07-player-settings-undone", "Your old settings are back.")
+        check(undone == 1)
+    }
+
+    @Test fun theSettingsPopupOffersUndo() {
+        var undone = 0
+        reportsFor("dolphin", "ngc", "nintendo_gamecube", "Internal Resolution" to "3") { undone++; true }
+        compose.onNode(inPopup("Undo")).performClick()
+        shootPopup("07-player-settings-undone", "Your old settings are back.")
+        check(undone == 1)
+    }
+
     /** The first Play asks before anything is sent to EmuReady; a no starts the game and is not asked again. */
     @Test fun playAsksBeforeLookingForPlayerSettings() {
         val game = switchGame()
         installedApp("dev.eden.eden_emulator")
-        shoot("07-game-player-settings-new", "Player Settings") { GameDetailScreen(game.key, {}, {}, {}) }
+        shoot("07-game-player-settings-new", "Community Settings") { GameDetailScreen(game.key, {}, {}, {}) }
         compose.onNodeWithText("Play").performClick()
         shootPopup("07-player-settings-ask", "Use Settings From Other Players?")
         check(startedApp() == null)

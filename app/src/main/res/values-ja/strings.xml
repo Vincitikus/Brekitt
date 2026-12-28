@@ -282,7 +282,7 @@
     <string name="core_failed">コアをインストールできませんでした。RetroArch の「コアをロード」>「コアをダウンロード」でも入手できます。</string>
     <string name="core_wrong_folder">RetroArch 専用のフォルダではありません。もう一度試し、すぐに「このフォルダを使用」を押してください。</string>
     <string name="core_closed">RetroArch がすぐに終了しました。コアがない可能性があります。プレイを押してインストールしてください。</string>
-    <string name="player_settings">プレイヤー設定</string>
+    <string name="player_settings">コミュニティ設定</string>
     <string name="player_settings_detail">emuready.com で、同じような端末の他のプレイヤーの設定を探します</string>
     <string name="player_settings_ask_title">他のプレイヤーの設定を使いますか?</string>
     <string name="player_settings_ask">emuready.com では、端末ごとにゲームがよく動く設定をプレイヤーが共有しています。プレイするゲームについて、アプリがそこを調べられます。端末のモデル名とゲーム名がそのサイトに送られます。</string>
@@ -302,6 +302,16 @@
     <string name="player_settings_folder">%1$s はゲームごとの設定を専用のフォルダに保存します。「許可」を押し、次の画面で「このフォルダを使用」を押してください。必要なのは一度だけです。</string>
     <string name="player_settings_folder_wrong">%1$s 専用のフォルダではありません。もう一度試し、すぐに「このフォルダを使用」を押してください。</string>
     <string name="player_settings_not_used">この設定は使えませんでした。自分の設定は変わっていません。</string>
+    <string name="player_settings_trial_title">この設定で動きましたか?</string>
+    <string name="player_settings_trial">%1$s からすぐに戻りました。ゲームがうまく動かなかった場合は、他のプレイヤーの設定を試すか、元の設定に戻せます。</string>
+    <string name="player_settings_trial_only_other">%1$s からすぐに戻りました。ゲームがうまく動かなかった場合は、他のプレイヤーの設定を試せます。元の設定は %1$s の中でのみ変更できます。</string>
+    <string name="player_settings_another">他の設定を試す</string>
+    <string name="player_settings_old">元の設定に戻す</string>
+    <string name="player_settings_keep">このまま使う</string>
+    <string name="player_settings_undo">元に戻す</string>
+    <string name="player_settings_undone">元の設定に戻しました。</string>
+    <string name="player_settings_undo_failed">元の設定に戻せませんでした。</string>
+    <string name="player_settings_none_other">このゲームの設定を同じような端末で共有したプレイヤーは他にまだいません。</string>
     <string name="play_with">プレイに使うアプリ</string>
     <string name="play_with_hint">選択はこの本体に保存され、設定 > 本体で変更できます。</string>
     <string name="play_vita_install">先にこのゲームを Vita3K にインストールしてください。Vita3K を開き、+ をタップしてゲームの zip を選びます。</string>

@@ -12,7 +12,7 @@ import java.io.InputStream
  * picker. Emulators keep their files where other apps cannot go; most of them offer their folder
  * this way.
  *
- * Files are only added or replaced. Nothing is deleted but an own copy that was cut short.
+ * Files are only added or replaced. Nothing is deleted but an own copy that was cut short, and what [delete] is asked for.
  */
 class DocumentTree(private val resolver: ContentResolver, private val tree: Uri) {
     private class Child(val id: String, val size: Long, val isFolder: Boolean)
@@ -50,6 +50,13 @@ class DocumentTree(private val resolver: ContentResolver, private val tree: Uri)
 
     /** Writes [content] into [name], over what is in it now. */
     fun replace(folder: String, name: String, content: ByteArray) = put(folder, name, content.size.toLong()) { content.inputStream() }
+
+    /** Removes the file [name], when it is there. */
+    fun delete(folder: String, name: String) {
+        val id = list(folder)[name]?.takeIf { !it.isFolder }?.id ?: return
+        if (!DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id))) throw IOException("$name could not be removed")
+        list(folder).remove(name)
+    }
 
     private fun put(folder: String, name: String, size: Long, open: () -> InputStream) {
         val id = list(folder)[name]?.id ?: create(folder, name, "application/octet-stream")
