@@ -37,7 +37,15 @@ object EmulatorBios {
         in NotInRetroArch -> null
         "dc", "dreamcast", "naomi", "naomi2", "atomiswave" -> "dc"
         "ps2" -> "pcsx2/bios"
+        "fm-towns" -> "geartowns"
         else -> ""
+    }
+
+    /** The BIOS files [system]'s RetroArch core cannot start a game without, by the names it looks for; empty when it needs none. */
+    fun retroArchNeeds(system: String): List<String> = when (system) {
+        "amiga-cd32" -> listOf("kick40060.CD32", "kick40060.CD32.ext")
+        "fm-towns" -> listOf("FMT_SYS.ROM", "FMT_DOS.ROM", "FMT_FNT.ROM", "FMT_DIC.ROM")
+        else -> emptyList()
     }
 
     /** Emulators the user has to set up by hand for [system]. */

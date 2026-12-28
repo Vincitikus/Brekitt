@@ -68,11 +68,53 @@ class PlayTest {
         assertTrue("dirksimple" in names)
     }
 
+    @Test fun anAndroidGameIsInstalledOnceThenStartedAndAnUpdateNeedsTheSameMaker() {
+        val games = com.vincitikus.emulationstore.data.emulators.AndroidGames
+        val apk = File(context.cacheDir, "Tower.apk").apply { writeText("apk") }
+        assertNull(games.read(context, apk))
+        val packages = shadowOf(context.packageManager)
+        fun app(version: Int) = PackageInfo().apply { packageName = "example.tower"; versionCode = version }
+        packages.setPackageArchiveInfo(apk.path, app(5))
+        assertFalse(games.read(context, apk)!!.installed)
+        packages.installPackage(app(5))
+        games.read(context, apk)!!.let { assertTrue(it.installed && !it.newer && it.sameSigner) }
+        packages.setPackageArchiveInfo(apk.path, app(6))
+        assertTrue(games.read(context, apk)!!.newer)
+        assertFalse(games.sameSigner(setOf("a"), setOf("b")))
+        assertTrue(games.sameSigner(setOf("a", "old"), setOf("old")))
+        // An app file is a game among Android games only.
+        assertTrue(com.vincitikus.emulationstore.data.systems.GameFiles.isGameFile("Tower.apk", "android"))
+        assertFalse(com.vincitikus.emulationstore.data.systems.GameFiles.isGameFile("Tower.apk", "psx"))
+    }
+
+    @Test fun aPackageOfPartsKeepsThePartsForThisDevice() {
+        val packages = com.vincitikus.emulationstore.data.emulators.AndroidPackage
+        fun files(vararg names: String) = names.associateWith { if ("config" in it) 1L else 9L }
+        val arm = listOf("arm64-v8a", "armeabi-v7a")
+        val xapk = files("example.tower.apk", "config.arm64_v8a.apk", "config.armeabi_v7a.apk", "config.x86.apk", "config.en.apk", "config.xhdpi.apk", "manifest.json", "icon.png", "Android/obb/example.tower/main.5.example.tower.obb")
+        assertEquals("example.tower.apk", packages.main(xapk))
+        assertEquals(listOf("example.tower.apk", "config.arm64_v8a.apk", "config.en.apk", "config.xhdpi.apk"), packages.parts(xapk, arm))
+        assertNull(packages.parts(files("base.apk", "split_config.x86.apk"), arm))
+        assertEquals(mapOf("Android/obb/example.tower/main.5.example.tower.obb" to "main.5.example.tower.obb"), packages.data(xapk.keys, "example.tower"))
+        assertTrue(packages.data(listOf("Android/obb/other/main.1.other.obb", "Android/obb/example.tower/../x.obb"), "example.tower").isEmpty())
+        // Google's own tool keeps the parts in a folder, with whole apps for old devices beside them.
+        val apks = files("toc.pb", "splits/base-master.apk", "splits/base-master_2.apk", "splits/base-arm64_v8a.apk", "splits/base-en.apk", "standalones/standalone-x86.apk")
+        assertEquals(listOf("splits/base-master.apk", "splits/base-arm64_v8a.apk", "splits/base-en.apk"), packages.parts(apks, arm))
+        assertFalse(com.vincitikus.emulationstore.data.download.Archives.isArchive("Tower.xapk"))
+        // One that cannot be opened, such as an encrypted .apkm, is not taken for a game to start.
+        assertNull(com.vincitikus.emulationstore.data.emulators.AndroidGames.read(context, File(context.cacheDir, "Locked.apkm").apply { writeText("locked") }))
+    }
+
     @Test fun aLaserdiscGameGetsTheCoreForItsKind() {
         install("com.retroarch.aarch64")
         val retroArch = EmulatorCatalog.installed(context, "daphne").single()
         fun core(name: String) = retroArch.emulator.intent(context, retroArch.packageName, File(context.cacheDir, name).apply { writeText("rom") }, "daphne").getStringExtra("LIBRETRO")!!
         assertTrue(core("lair.zip").endsWith("/daphne_libretro_android.so"))
+        assertTrue(core("lair.dirksimple").endsWith("/dirksimple_libretro_android.so"))
+        assertTrue(listOf("lair.ogv", "lair.dirksimple", "game.hex", "game.arduboy", "game.duck").all(com.vincitikus.emulationstore.data.systems.GameFiles::isGameFile))
+        // Daphne reads the zip itself, whatever is in it.
+        assertFalse(com.vincitikus.emulationstore.data.download.UnzipAdvice.advise("daphne", "lair.zip", listOf("a.bin", "b.bin")) { true }.unpack)
+        assertEquals("geartowns", com.vincitikus.emulationstore.data.emulators.EmulatorBios.retroArchFolder("fm-towns"))
         assertTrue(core("lair.ogv").endsWith("/dirksimple_libretro_android.so"))
     }
 

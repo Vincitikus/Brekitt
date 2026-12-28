@@ -4,6 +4,9 @@ package com.vincitikus.emulationstore.data.systems
 object GameFiles {
     private val Archives = setOf("zip", "7z", "rar")
 
+    /** An Android app, alone or as a package of several parts. */
+    val AndroidApps = setOf("apk", "xapk", "apks", "apkm")
+
     private val Roms = setOf(
         // Nintendo
         "nes", "unf", "unif", "fds", "sfc", "smc", "swc", "fig", "bs", "st", "z64", "n64", "v64", "ndd",
@@ -17,19 +20,21 @@ object GameFiles {
         "xbe", "xiso", "xex", "god",
         // NEC, SNK, Atari, others
         "pce", "sgx", "ngp", "ngc", "neo", "a26", "a52", "a78", "lnx", "lyx", "j64", "jag", "abs", "cof", "rom",
-        "ws", "wsc", "col", "cv", "int", "vec", "o2", "chf", "sv", "duck", "hex", "arduboy", "tic", "p8", "wasm", "nx",
+        "ws", "wsc", "col", "cv", "int", "vec", "o2", "chf", "sv", "duck", "hex", "arduboy", "ogv", "dirksimple", "tic", "p8", "wasm", "nx",
         // Computers
         "d64", "t64", "tap", "prg", "crt", "g64", "x64", "adf", "adz", "dms", "ipf", "hdf", "lha", "dsk", "cas", "mx1", "mx2",
         "tzx", "z80", "sna", "szx", "trd", "scl", "atr", "xex", "xfd", "car", "st", "msa", "stx", "d88", "fdi", "hdi", "hdm", "xdf", "dim",
-        "exe", "com", "bat", "conf", "dosz", "scummvm", "woz", "do", "po", "nib", "2mg", "ssd", "dsd", "uef",
+        "exe", "com", "bat", "conf", "dosz", "scummvm", "woz", "do", "po", "nib", "2mg", "2img", "hdv", "atx", "dcm", "d77", "ssd", "dsd", "uef",
         // Arcade and disc images
         "cue", "bin", "img", "ccd", "sub", "mdx", "nrg", "m3u", "toc", "cdr", "dat",
     )
 
     private val All: Set<String> = Archives + Roms - setOf("dat", "bat", "conf")
 
-    fun isGameFile(name: String): Boolean {
+    /** [system] is the console the file belongs to, when known: an app file is a game only among Android games. */
+    fun isGameFile(name: String, system: String? = null): Boolean {
         if (name.startsWith(".")) return false
+        if (system == "android" && FileNameTags.extension(name) in AndroidApps) return true
         return FileNameTags.extension(name) in All
     }
 }

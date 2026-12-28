@@ -55,6 +55,7 @@ import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.detail.canPlay
 import com.vincitikus.emulationstore.ui.detail.InstallOffer
 import com.vincitikus.emulationstore.data.download.RomStorage
+import com.vincitikus.emulationstore.data.emulators.AndroidGames
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.data.library.Library
 import com.vincitikus.emulationstore.data.library.LibraryGame
@@ -103,6 +104,12 @@ fun continueGames(library: Library, played: Map<String, Played>, limit: Int = 4)
  */
 suspend fun startNow(container: AppContainer, context: Context, game: LibraryGame): Boolean {
     if (game.system == com.vincitikus.emulationstore.data.steam.Steam.System) return com.vincitikus.emulationstore.data.steam.Steam.start(context, container.playTimes, game.key)
+    if (game.system == AndroidGames.System) {
+        val state = withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let { AndroidGames.read(context, it) } }
+        if (state?.installed != true || !AndroidGames.start(context, state.packageName)) return false
+        container.playTimes.started(game.key)
+        return true
+    }
     val found = EmulatorCatalog.installed(context, game.system)
     val chosen = container.settings.current.prefs.emulators[game.system]
     val with = found.firstOrNull { it.emulator.id == chosen } ?: found.singleOrNull() ?: return false

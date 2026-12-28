@@ -64,6 +64,7 @@
     <string name="bios_place_pick_ours">%1$s : choisissez ce dossier comme dossier BIOS : %2$s</string>
     <string name="bios_place_up_to_date">%s a déjà ces fichiers</string>
     <string name="bios_place_wrong_folder">Ce n\'est pas le dossier de cet émulateur.</string>
+    <string name="bios_retroarch_needs">RetroArch a besoin de ces fichiers BIOS pour cette console : %1$s</string>
     <string name="bytes_of">%1$s sur %2$s</string>
     <string name="calendar_earlier">Précédent</string>
     <string name="calendar_later">Suivant</string>
@@ -258,6 +259,12 @@
     <string name="pad_fn_zoom_out">Réduire</string>
     <string name="pad_main_menu">Menu principal</string>
     <string name="play_failed">Impossible de démarrer %s.</string>
+    <string name="android_other_signer">Ce fichier est signé par un autre auteur que l\'appli installée, donc Android ne peut pas la mettre à jour. Rien n\'a été modifié et vos sauvegardes sont intactes.</string>
+    <string name="android_unreadable">Android ne peut pas lire ce fichier comme une appli. Il est peut-être endommagé ou chiffré.</string>
+    <string name="android_failed">Le jeu n\'a pas pu être installé.</string>
+    <string name="android_no_data_access">Les données du jeu n\'ont pas pu être enregistrées, il n\'a donc pas été installé. Autorisez cette appli à installer des applis inconnues, fermez-la et rouvrez-la, puis réessayez.</string>
+    <string name="android_preparing">Préparation du jeu pour l\'installation… %1$d%%</string>
+    <string name="android_wrong_device">Ce jeu n\'a pas de version pour le processeur ou la version d\'Android de cet appareil.</string>
     <string name="play_none_known">L\'appli ne connaît pas encore d\'émulateur Android pour cette console.</string>
     <string name="play_offer_title">Installer %1$s ?</string>
     <string name="play_offer_text">Rien sur cet appareil ne peut encore lancer les jeux %1$s. %2$s le peut.</string>

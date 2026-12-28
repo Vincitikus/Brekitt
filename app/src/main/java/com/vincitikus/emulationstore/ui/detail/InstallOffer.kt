@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.emulators.EmulatorBios
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.data.emulators.RetroArchCoreNames
 import com.vincitikus.emulationstore.data.steam.Steam
@@ -79,7 +80,11 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
                     runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(one.packageName)) }
                 }
             },
-            text = str(R.string.play_core_text, core), maxWidth = 560.dp,
+            text = listOfNotNull(
+                str(R.string.play_core_text, core),
+                EmulatorBios.retroArchNeeds(system).takeIf { it.isNotEmpty() }?.let { str(R.string.bios_retroarch_needs, it.joinToString(", ")) },
+            ).joinToString("\n"),
+            maxWidth = 560.dp,
         )
         return
     }

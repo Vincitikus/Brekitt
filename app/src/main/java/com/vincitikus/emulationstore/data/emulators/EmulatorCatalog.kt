@@ -75,7 +75,7 @@ object EmulatorCatalog {
 
     /** The core for a game: the console's, except that a laserdisc game comes in two kinds that need different ones. */
     fun retroArchCore(system: String, file: File?): String? =
-        if (system == "daphne" && file?.extension.equals("ogv", ignoreCase = true)) "dirksimple" else RetroArchCores[system]
+        if (system == "daphne" && file?.extension?.lowercase() in setOf("ogv", "dirksimple")) "dirksimple" else RetroArchCores[system]
 
     /** The folder of the unpacked Switch game whose program is [main] ("Game/exefs/main" or "Game/base/exefs/main"), else null. */
     private fun unpackedSwitchGame(main: File): File? {
@@ -214,7 +214,7 @@ object EmulatorCatalog {
             for (path in listOf("exefs/main", "PS3_GAME/USRDIR/EBOOT.BIN")) File(folder, path).takeIf { it.isFile }?.let { return it }
         }
         val files = game.walkTopDown().maxDepth(3).filter { it.isFile }.toList()
-        for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx", "ogv")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
+        for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx", "dirksimple", "ogv")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
         files.firstOrNull { it.name.equals("EBOOT.PBP", ignoreCase = true) || it.name.equals("EBOOT.BIN", ignoreCase = true) }?.let { return it }
         return files.filter { GameFiles.isGameFile(it.name) }.maxByOrNull { it.length() }
     }

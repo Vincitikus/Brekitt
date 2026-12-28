@@ -148,11 +148,11 @@ object SystemCatalog {
 
     /**
      * Whether a system's emulators need its games out of the zip. Disc and newer handheld games
-     * do. Cartridge and arcade emulators read zips, and a Vita game is installed from its zip.
+     * do, and Android installs no zips. Cartridge and arcade emulators read zips, and a Vita game is installed from its zip.
      */
     fun unzipByDefault(slug: String): Boolean = get(slug)?.kind == DeviceKind.Disc || slug in UnzippedHandhelds
 
-    private val UnzippedHandhelds = setOf("3ds", "switch", "switch-2", "psp")
+    private val UnzippedHandhelds = setOf("3ds", "switch", "switch-2", "psp", "android")
 
     /**
      * Finds a system from any of the given names (RomM slug, folder name, display name).

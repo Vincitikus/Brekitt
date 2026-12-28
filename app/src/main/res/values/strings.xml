@@ -65,6 +65,7 @@
     <string name="bios_place_pick_ours">%1$s: choose this as its BIOS folder: %2$s</string>
     <string name="bios_place_up_to_date">%s already has these files</string>
     <string name="bios_place_wrong_folder">That is not this emulator\'s folder.</string>
+    <string name="bios_retroarch_needs">RetroArch needs these BIOS files for this console: %1$s</string>
     <string name="bytes_of">%1$s of %2$s</string>
     <string name="calendar_earlier">Earlier</string>
     <string name="calendar_later">Later</string>
@@ -259,6 +260,12 @@
     <string name="pad_fn_zoom_out">Zoom Out</string>
     <string name="pad_main_menu">Main Menu</string>
     <string name="play_failed">%s could not be started.</string>
+    <string name="android_other_signer">This file is signed by a different maker than the installed app, so Android can\'t update it. Nothing was changed, and your saves are safe.</string>
+    <string name="android_unreadable">Android can\'t read this file as an app. It may be damaged or encrypted.</string>
+    <string name="android_failed">The game could not be installed.</string>
+    <string name="android_no_data_access">The game\'s data files could not be saved, so it was not installed. Allow this app to install unknown apps, close and reopen it, then try again.</string>
+    <string name="android_preparing">Getting the game ready to install… %1$d%%</string>
+    <string name="android_wrong_device">This game has no version for this device\'s processor or Android version.</string>
     <string name="play_none_known">The app knows no Android emulator for this console yet.</string>
     <string name="play_offer_title">Install %1$s?</string>
     <string name="play_offer_text">Nothing on this device can play %1$s games yet. %2$s can.</string>

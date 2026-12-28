@@ -64,6 +64,7 @@
     <string name="bios_place_pick_ours">%1$s: BIOSフォルダーとしてこれを選んでください: %2$s</string>
     <string name="bios_place_up_to_date">%s にはすでにこれらのファイルがあります</string>
     <string name="bios_place_wrong_folder">それはこのエミュレーターのフォルダーではありません。</string>
+    <string name="bios_retroarch_needs">この本体では RetroArch に次のBIOSファイルが必要です: %1$s</string>
     <string name="bytes_of">%1$s / %2$s</string>
     <string name="calendar_earlier">前の月</string>
     <string name="calendar_later">次の月</string>
@@ -258,6 +259,12 @@
     <string name="pad_fn_zoom_out">縮小</string>
     <string name="pad_main_menu">メインメニュー</string>
     <string name="play_failed">%s を起動できませんでした。</string>
+    <string name="android_other_signer">このファイルはインストール済みのアプリと署名が異なるため、Android は更新できません。何も変更していないので、セーブデータは無事です。</string>
+    <string name="android_unreadable">Android はこのファイルをアプリとして読み込めません。破損しているか暗号化されている可能性があります。</string>
+    <string name="android_failed">ゲームをインストールできませんでした。</string>
+    <string name="android_no_data_access">ゲームのデータを保存できなかったため、インストールしていません。このアプリに不明なアプリのインストールを許可し、アプリを閉じて開き直してから、もう一度お試しください。</string>
+    <string name="android_preparing">インストールの準備中… %1$d%%</string>
+    <string name="android_wrong_device">このゲームには、このデバイスのプロセッサまたは Android バージョンに対応した版がありません。</string>
     <string name="play_none_known">この本体のAndroid用エミュレーターはまだ登録されていません。</string>
     <string name="play_offer_title">%1$s をインストールしますか?</string>
     <string name="play_offer_text">このデバイスにはまだ %1$s のゲームを遊べるアプリがありません。%2$s なら遊べます。</string>

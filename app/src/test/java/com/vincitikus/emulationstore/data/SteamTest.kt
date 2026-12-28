@@ -72,7 +72,8 @@ class SteamTest {
 
     @Test fun theAccountsGamesBecomeAConsoleInTheLibrary() = runBlocking {
         container.steam.signIn("https://steamcommunity.com/id/player/", "key123")
-        assertEquals("76561190000000001", container.settings.current.prefs.steamId)
+        // What was saved reaches the settings a moment later.
+        withTimeout(10_000) { container.settings.settings.first { it.prefs.steamId == "76561190000000001" } }
         // The key is kept sealed, never as typed.
         assertEquals("321yek", container.settings.current.prefs.steamKeySealed)
         assertEquals(listOf("Portal", "Portal 2"), container.steam.games.value.map { it.name })
@@ -87,6 +88,7 @@ class SteamTest {
         assertEquals(2, library.systems.single { it.slug == Steam.System }.count)
 
         container.steam.signOut()
+        withTimeout(10_000) { container.settings.settings.first { it.prefs.steamKeySealed.isEmpty() } }
         assertTrue(container.steam.games.value.isEmpty())
         assertEquals("", container.settings.current.prefs.steamKeySealed)
     }

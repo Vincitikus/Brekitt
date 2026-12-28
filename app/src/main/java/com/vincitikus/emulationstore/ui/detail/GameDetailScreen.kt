@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.vincitikus.emulationstore.ui.LocalContainer
@@ -84,6 +85,8 @@ import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.ui.components.TextInputDialog
 import com.vincitikus.emulationstore.data.emulators.InstalledEmulator
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
+import com.vincitikus.emulationstore.data.emulators.AndroidGames
+import com.vincitikus.emulationstore.data.emulators.AndroidPackage
 import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.ui.components.PopupChoice
 import com.vincitikus.emulationstore.data.db.DownloadEntity
@@ -263,7 +266,54 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         }
     }
 
-    /** The game's file on this device, when it is a single file that can be shared. */
+    /** What Android makes of a downloaded Android game; null when it is not here or cannot be read. */
+    suspend fun androidGame(context: android.content.Context): AndroidGames.State? = withContext(Dispatchers.IO) {
+        val game = ui.value.game?.takeIf { it.system == AndroidGames.System } ?: return@withContext null
+        RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let { AndroidGames.read(context, it) }
+    }
+
+    /** How far the parts of an Android game are copied; null when none is being installed. */
+    val androidProgress = MutableStateFlow<Float?>(null)
+
+    /** Starts an Android game that is installed, else installs it; [update] installs over the one that is there. Android asks first. */
+    fun playAndroid(context: android.content.Context, update: Boolean = false) {
+        val game = ui.value.game ?: return
+        if (androidProgress.value != null) return
+        val failed = context.getString(R.string.play_failed, game.title)
+        viewModelScope.launch {
+            val state = androidGame(context)
+            when {
+                state == null -> say(context.getString(R.string.android_unreadable))
+                state.installed && !update -> if (AndroidGames.start(context, state.packageName)) container.playTimes.started(game.key) else say(failed)
+                !state.sameSigner -> say(context.getString(R.string.android_other_signer))
+                state.inParts -> installParts(context, state)
+                else -> runCatching { AndroidGames.install(context, state.file) }.onFailure { AppLog.warn("Play", "Android's installer did not open", it); say(context.getString(R.string.android_failed)) }
+            }
+        }
+    }
+
+    private suspend fun installParts(context: android.content.Context, state: AndroidGames.State) {
+        message.value = null
+        androidProgress.value = 0f
+        val text = try {
+            when (AndroidPackage.install(context.applicationContext, state.file, state.packageName) { androidProgress.value = it }) {
+                AndroidPackage.Outcome.Installed, AndroidPackage.Outcome.Cancelled -> null
+                AndroidPackage.Outcome.NoDataAccess -> R.string.android_no_data_access
+                AndroidPackage.Outcome.WrongDevice -> R.string.android_wrong_device
+                AndroidPackage.Outcome.OtherSigner -> R.string.android_other_signer
+                AndroidPackage.Outcome.Failed -> R.string.android_failed
+            }?.let(context::getString)
+        } catch (e: AndroidPackage.NoSpace) {
+            context.getString(R.string.error_no_space, formatBytes(e.missing))
+        } catch (e: java.io.IOException) {
+            AppLog.warn("Play", "${state.file.name} could not be installed", e)
+            context.getString(R.string.android_failed)
+        } finally {
+            androidProgress.value = null
+        }
+        text?.let(::say)
+    }
+
     /** The emulators on this device that play this game's console. */
     fun emulators(context: android.content.Context): List<InstalledEmulator> =
         ui.value.game?.let { EmulatorCatalog.installed(context, it.system) }.orEmpty()
@@ -307,6 +357,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         if (android.os.SystemClock.elapsedRealtime() - since < 10_000) say(why)
     }
 
+    /** The game's file on this device, when it is a single file that can be shared. */
     suspend fun installedFile(): File? = withContext(Dispatchers.IO) {
         val game = ui.value.game ?: return@withContext null
         RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.takeIf { it.isFile }
@@ -347,6 +398,13 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     var playWith by remember { mutableStateOf<List<InstalledEmulator>?>(null) }
     val played by LocalContainer.current.playTimes.played.collectAsState()
     val noEmulator = str(R.string.play_none_known)
+    val androidProgress by vm.androidProgress.collectAsState()
+    // Android's installer comes in front of the app, so what is installed is read again on the way back.
+    var visits by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        visits++
+        onPauseOrDispose { }
+    }
     var installOffer by remember { mutableStateOf<Installable?>(null) }
     val manualFailed = str(R.string.manual_failed)
     val playTimes = LocalContainer.current.playTimes
@@ -375,6 +433,10 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
 
     /** Play: starts the game, or asks which emulator, or offers to install one. */
     fun startGame(game: LibraryGame) {
+        if (game.system == AndroidGames.System) {
+            vm.playAndroid(context)
+            return
+        }
         if (!canPlay(context, game.system)) {
             installOffer = AppInstaller.forSystem(game.system)
             if (installOffer == null) vm.say(noEmulator)
@@ -398,6 +460,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                 game == null -> MessageState(str(R.string.detail_gone), str(R.string.action_back), onBack)
                 else -> {
                     val installed = ui.badges.isInstalled(game)
+                    val androidGame by produceState<AndroidGames.State?>(null, game.key, installed, visits, androidProgress == null) {
+                        value = if (installed && game.system == AndroidGames.System) vm.androidGame(context) else null
+                    }
                     val favorite = ui.badges.isFavorite(game)
                     val download = ui.badges.download(game)
                     // The best source that knows anything about the game describes it.
@@ -464,8 +529,15 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                         }
                                     }
                                     installed -> {
-                                        ActionButton(Icons.Filled.PlayArrow, str(R.string.action_play), Modifier.focusRequester(primary), filled = true) {
+                                        val toInstall = androidGame?.installed == false
+                                        ActionButton(
+                                            if (toInstall) Icons.Filled.SystemUpdateAlt else Icons.Filled.PlayArrow,
+                                            str(if (toInstall) R.string.action_install else R.string.action_play), Modifier.focusRequester(primary), filled = true,
+                                        ) {
                                             startGame(game)
+                                        }
+                                        if (androidGame?.newer == true) {
+                                            ActionButton(Icons.Filled.SystemUpdateAlt, str(R.string.action_update)) { vm.playAndroid(context, update = true) }
                                         }
                                         ActionButton(Icons.Filled.Delete, str(R.string.action_delete)) { confirmDelete = true }
                                     }
@@ -507,6 +579,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                     scope.launch { vm.installedFile()?.let { runCatching { shareFile(context, it, shareTitle) } } }
                                 }
                             }
+                            androidProgress?.let { Text(str(R.string.android_preparing, (it * 100).toInt()), color = Neon.Text, modifier = Modifier.padding(top = 8.dp)) }
                             ui.message?.let { Text(it, color = Neon.Error, modifier = Modifier.padding(top = 8.dp)) }
                             extrasOpen?.let { kind ->
                                 ExtrasDialog(kind, extraStates, settings, onDownload = { files -> scope.launch { extras.download(files) } }) { extrasOpen = null }

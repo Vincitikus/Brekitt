@@ -64,6 +64,7 @@
     <string name="bios_place_pick_ours">%1$s:请把这个文件夹选为它的 BIOS 文件夹:%2$s</string>
     <string name="bios_place_up_to_date">%s 已有这些文件</string>
     <string name="bios_place_wrong_folder">那不是这个模拟器的文件夹。</string>
+    <string name="bios_retroarch_needs">RetroArch 运行这台主机需要以下 BIOS 文件:%1$s</string>
     <string name="bytes_of">%1$s / %2$s</string>
     <string name="calendar_earlier">更早</string>
     <string name="calendar_later">更晚</string>
@@ -258,6 +259,12 @@
     <string name="pad_fn_zoom_out">缩小</string>
     <string name="pad_main_menu">主菜单</string>
     <string name="play_failed">无法启动 %s。</string>
+    <string name="android_other_signer">此文件的签名与已安装的应用不同,安卓无法更新它。未做任何更改,您的存档是安全的。</string>
+    <string name="android_unreadable">安卓无法将此文件识别为应用。文件可能已损坏或加密。</string>
+    <string name="android_failed">无法安装该游戏。</string>
+    <string name="android_no_data_access">无法保存游戏数据,因此没有安装。请允许此应用安装未知应用,关闭并重新打开它,然后重试。</string>
+    <string name="android_preparing">正在准备安装游戏… %1$d%%</string>
+    <string name="android_wrong_device">此游戏没有适用于此设备处理器或安卓版本的版本。</string>
     <string name="play_none_known">应用暂时没有适用于这台主机的安卓模拟器。</string>
     <string name="play_offer_title">安装 %1$s?</string>
     <string name="play_offer_text">此设备上还没有能运行 %1$s 游戏的应用。%2$s 可以运行。</string>

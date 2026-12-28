@@ -54,8 +54,11 @@ data class FileNameTags(
         fun stripExtension(fileName: String): String {
             val dot = fileName.lastIndexOf('.')
             // Extensions are short and have no spaces; "Vol. 2" is not an extension.
-            return if (dot > 0 && fileName.length - dot <= 6 && ' ' !in fileName.substring(dot)) fileName.substring(0, dot) else fileName
+            return if (dot > 0 && (fileName.length - dot <= 6 && ' ' !in fileName.substring(dot) || fileName.substring(dot + 1).lowercase() in LongEndings)) fileName.substring(0, dot) else fileName
         }
+
+        /** Endings longer than most, which would else be taken for a part of the title. */
+        private val LongEndings = setOf("arduboy", "dirksimple")
 
         fun extension(fileName: String): String =
             fileName.substring(stripExtension(fileName).length).removePrefix(".").lowercase()

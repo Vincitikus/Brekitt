@@ -125,6 +125,11 @@ fun BiosPlaceDialog(system: String, shared: File = Environment.getExternalStorag
             rows.forEachIndexed { index, (label, action) ->
                 PopupOption(label, false, if (index == 0) Modifier.focusRequester(focus) else Modifier, action)
             }
+            val needs = EmulatorBios.retroArchNeeds(system)
+            if (needs.isNotEmpty()) Text(
+                str(R.string.bios_retroarch_needs, needs.joinToString(", ")), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+            )
             hints.forEach { hint ->
                 val line = when (hint.advice) {
                     EmulatorBios.Advice.PickOurFolder -> R.string.bios_place_pick_ours

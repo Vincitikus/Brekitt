@@ -38,7 +38,7 @@ object FolderScanner {
             // The console's own folder must be readable; a broken sub-folder only loses its own games.
             val listed = if (depth == 0) files.list(path) else runCatching { files.list(path) }.getOrElse { return }
             val entries = listed.filter { isSafeName(it.name) && !isJunk(it.name) }
-            val gameFiles = entries.filter { !it.isDirectory && GameFiles.isGameFile(it.name) }
+            val gameFiles = entries.filter { !it.isDirectory && GameFiles.isGameFile(it.name, system) }
             val folder = path.substringAfterLast('/')
             fun asFolder() = RemoteEntry(folder, path, true, gameFiles.sumOf { it.size })
             when {
