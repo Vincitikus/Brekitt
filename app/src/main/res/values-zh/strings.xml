@@ -151,7 +151,6 @@
     <string name="emulators_address">项目地址</string>
     <string name="emulators_address_hint">github.com/owner/project</string>
     <string name="emulators_checking">检查中…</string>
-    <string name="emulators_detail">安装和更新模拟器及本应用</string>
     <string name="emulators_installed">已安装 %s</string>
     <string name="emulators_latest">最新 %s</string>
     <string name="emulators_no_release">未找到版本</string>
@@ -160,6 +159,8 @@
     <string name="emulators_not_installed">未安装</string>
     <string name="emulators_pick_file">选择安装包</string>
     <string name="emulators_store">应用商店</string>
+    <string name="emulators_play">Google Play</string>
+    <string name="emulators_website">网站</string>
     <string name="emulators_title">模拟器</string>
     <string name="emulators_up_to_date">已是最新</string>
     <string name="error_bios_checksum">BIOS 文件 %1$s 已损坏：校验和与来源提供的不一致。文件已删除，请重新下载。</string>

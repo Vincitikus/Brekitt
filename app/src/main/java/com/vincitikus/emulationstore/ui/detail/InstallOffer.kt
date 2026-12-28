@@ -51,7 +51,7 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
     val states by container.installer.states.collectAsState()
     var visits by remember { mutableIntStateOf(0) }
     var attempt by remember { mutableIntStateOf(0) }
-    var checking by remember { mutableStateOf(app.source != null) }
+    var checking by remember { mutableStateOf(app.fetched) }
     var note by remember { mutableStateOf<String?>(null) }
     var opened by remember { mutableStateOf(false) }
     val (install, installPopups) = rememberInstall()
@@ -59,7 +59,7 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
     val core = if (app.id == "retroarch") EmulatorCatalog.retroArchCore(system, file)?.let { RetroArchCoreNames[it] ?: it } else null
 
     LaunchedEffect(attempt) {
-        if (app.source == null) return@LaunchedEffect
+        if (!app.fetched) return@LaunchedEffect
         checking = true
         container.installer.refresh(app.id, orBeta = true)
         checking = false
@@ -92,26 +92,34 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
     }
     val state = states[app.id] ?: InstallState(app)
     val progress = state.progress
+    val playFirst = remember(visits) { container.installer.playFirst(InstallState(app)) }
+    val storeName = str(if (remember(visits) { container.installer.hasPlay() }) R.string.emulators_play else R.string.emulators_store)
+    val offline = app.source != null && !checking && progress == null && (state.latest == null || state.error != null)
     NeonPopup(
         str(R.string.play_offer_title, app.name), onDismiss,
         confirm = when {
-            app.source == null -> PopupChoice(PadButton.A, str(R.string.emulators_store)) { if (!container.installer.openStore(app)) note = noStore }
             progress != null -> null
+            playFirst -> PopupChoice(PadButton.A, storeName) { if (!container.installer.openStore(app)) note = noStore }
             state.latest != null -> PopupChoice(PadButton.A, str(R.string.action_install)) { install(state) }
             checking -> null
             else -> PopupChoice(PadButton.A, str(R.string.action_retry)) { attempt++ }
         },
-        extras = if (app.source != null && !checking && progress == null && (state.latest == null || state.error != null))
-            listOf(PopupChoice(PadButton.X, str(R.string.play_offer_page)) { container.installer.openPage(app) }) else emptyList(),
+        extras = listOfNotNull(
+            when {
+                offline -> PopupChoice(PadButton.X, str(R.string.play_offer_page)) { container.installer.openPage(app) }
+                playFirst && progress == null && state.latest != null -> PopupChoice(PadButton.X, str(R.string.emulators_website)) { install(state) }
+                else -> null
+            },
+        ),
         text = listOfNotNull(str(R.string.play_offer_text, systemName, app.name), core?.let { str(R.string.play_offer_core, it) }).joinToString("\n"),
         maxWidth = 560.dp,
     ) {
         val (line, color) = when {
             note != null -> note to Neon.Error
-            app.source == null -> null to Neon.TextDim
+            !app.fetched -> null to Neon.TextDim
             progress != null -> str(R.string.play_offer_downloading, (progress * 100).toInt()) to Neon.Text
             state.error != null && !checking -> state.error to Neon.Error
-            state.latest != null -> str(R.string.emulators_latest, state.latest.tag) to Neon.TextDim
+            state.latest != null -> state.latest.tag.takeIf { it.isNotEmpty() }?.let { str(R.string.emulators_latest, it) } to Neon.TextDim
             checking -> str(R.string.emulators_checking) to Neon.TextDim
             else -> str(R.string.emulators_no_release) to Neon.Error
         }

@@ -151,7 +151,6 @@
     <string name="emulators_address">Adresse Du Projet</string>
     <string name="emulators_address_hint">github.com/owner/project</string>
     <string name="emulators_checking">Vérification…</string>
-    <string name="emulators_detail">Installer et mettre à jour les émulateurs et cette app</string>
     <string name="emulators_installed">Installé : %s</string>
     <string name="emulators_latest">Dernière : %s</string>
     <string name="emulators_no_release">Aucune version trouvée</string>
@@ -160,6 +159,8 @@
     <string name="emulators_not_installed">Non installé</string>
     <string name="emulators_pick_file">Choisir Un Installeur</string>
     <string name="emulators_store">Boutique</string>
+    <string name="emulators_play">Google Play</string>
+    <string name="emulators_website">Site Web</string>
     <string name="emulators_title">Émulateurs</string>
     <string name="emulators_up_to_date">À Jour</string>
     <string name="error_bios_checksum">Le fichier BIOS %1$s est arrivé endommagé : sa somme de contrôle ne correspond pas à celle indiquée par la source. Il a été supprimé. Réessayez le téléchargement.</string>

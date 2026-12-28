@@ -151,7 +151,6 @@
     <string name="emulators_address">Endereço Do Projeto</string>
     <string name="emulators_address_hint">github.com/owner/project</string>
     <string name="emulators_checking">Verificando…</string>
-    <string name="emulators_detail">Instalar e atualizar emuladores e este app</string>
     <string name="emulators_installed">Instalado: %s</string>
     <string name="emulators_latest">Mais recente: %s</string>
     <string name="emulators_no_release">Nenhuma versão encontrada</string>
@@ -160,6 +159,8 @@
     <string name="emulators_not_installed">Não instalado</string>
     <string name="emulators_pick_file">Escolha Um Instalador</string>
     <string name="emulators_store">Loja</string>
+    <string name="emulators_play">Google Play</string>
+    <string name="emulators_website">Site</string>
     <string name="emulators_title">Emuladores</string>
     <string name="emulators_up_to_date">Atualizado</string>
     <string name="error_bios_checksum">O arquivo de BIOS %1$s chegou corrompido: a soma de verificação não corresponde à informada pela fonte. Ele foi excluído. Tente baixar novamente.</string>

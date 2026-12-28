@@ -71,7 +71,7 @@ fun rememberInstall(): Pair<(InstallState) -> Unit, @Composable () -> Unit> {
         picking?.let { state ->
             val release = state.latest!!
             val focus = remember { FocusRequester() }
-            NeonPopup(str(R.string.emulators_pick_file), { picking = null }, text = state.app.name + " " + release.tag, maxWidth = 620.dp) {
+            NeonPopup(str(R.string.emulators_pick_file), { picking = null }, text = (state.app.name + " " + release.tag).trim(), maxWidth = 620.dp) {
                 PopupFocus(focus, release.files.size)
                 Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     release.files.sortedByDescending(Release::score).forEachIndexed { index, file ->
@@ -112,6 +112,13 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
     // Asked again on every draw, so a version installed a moment ago shows when the app is back in front.
     val rows = remember(states, settings.prefs.addedApps, settings.prefs.addedPackages) { container.installer.local() }
     val current = rows.firstOrNull { it.app.id == focused }
+    val storeName = str(if (remember(rows) { container.installer.hasPlay() }) R.string.emulators_play else R.string.emulators_store)
+    fun offers(row: InstallState) = row.progress == null && (row.canUpdate || (row.installed == null && row.app.store != null))
+    fun get(row: InstallState) = when {
+        !offers(row) -> Unit
+        container.installer.playFirst(row) -> note = if (container.installer.openStore(row.app)) null else noStore
+        else -> { note = null; install(row) }
+    }
 
     when {
         adding -> TextInputDialog(
@@ -132,12 +139,16 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
         }
         else -> NeonPopup(
             str(R.string.emulators_title), onDismiss,
-            confirm = current?.takeIf { (it.canUpdate && it.progress == null) || (it.app.source == null && it.installed == null) }?.let {
-                PopupChoice(PadButton.A, str(if (it.installed == null) R.string.action_install else R.string.action_update))
+            confirm = current?.takeIf(::offers)?.let {
+                PopupChoice(PadButton.A, if (it.installed != null) str(R.string.action_update) else if (container.installer.playFirst(it)) storeName else str(R.string.action_install))
             },
             extras = listOfNotNull(
                 PopupChoice(PadButton.Y, str(R.string.emulators_add)) { adding = true },
                 current?.takeIf { it.app.added }?.let { PopupChoice(PadButton.X, str(R.string.action_remove)) { removing = it } },
+                // Google Play is what A opens; the project's own site is the backup.
+                current?.takeIf { it.installed == null && it.progress == null && container.installer.playFirst(it) && (it.latest != null || it.app.website != null) }?.let {
+                    PopupChoice(PadButton.X, str(R.string.emulators_website)) { if (it.latest != null) install(it) else container.installer.openPage(it.app) }
+                },
             ),
             fillScreen = true,
         ) {
@@ -147,12 +158,7 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
                     val shape = RoundedCornerShape(10.dp)
                     Row(
                         Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) focused = row.app.id }
-                            .neonClickable(shape, zoom = 1.01f) {
-                                when {
-                                    row.canUpdate -> install(row)
-                                    row.app.source == null && row.installed == null -> if (!container.installer.openStore(row.app)) note = noStore
-                                }
-                            }
+                            .neonClickable(shape, zoom = 1.01f) { get(row) }
                             .background(Neon.PanelHigh, shape).padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -161,7 +167,7 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
                             Text(
                                 listOfNotNull(
                                     row.installed?.let { str(R.string.emulators_installed, it) } ?: str(R.string.emulators_not_installed),
-                                    row.latest?.takeIf { row.canUpdate }?.let { str(R.string.emulators_latest, it.tag) },
+                                    row.latest?.takeIf { row.canUpdate && it.tag.isNotEmpty() }?.let { str(R.string.emulators_latest, it.tag) },
                                 ).joinToString(" · "),
                                 color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                             )
@@ -169,7 +175,7 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
                         val progress = row.progress
                         when {
                             progress != null -> Pill("${(progress * 100).toInt()}%", Neon.Cyan)
-                            row.app.source == null && row.installed == null -> Pill(str(R.string.emulators_store), Neon.Cyan)
+                            row.installed == null && container.installer.playFirst(row) -> Pill(storeName, Neon.Cyan)
                             row.app.source == null -> Pill(str(R.string.tab_installed), Neon.Success)
                             row.latest == null && checking -> Text(str(R.string.emulators_checking), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
                             row.latest == null -> Text(str(R.string.emulators_no_release), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)

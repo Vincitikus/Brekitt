@@ -62,6 +62,8 @@ class PlayTest {
         assertEquals("DuckStation", EmulatorCatalog.preferred("psx")!!.name)
         assertEquals("M64Plus FZ", EmulatorCatalog.preferred("n64")!!.name)
         assertEquals("RetroArch", EmulatorCatalog.preferred("sega-pico")!!.name)
+        // The ScummVM app takes no games from other apps.
+        assertEquals("RetroArch", EmulatorCatalog.preferred("scummvm")!!.name)
         listOf("playdate", "win", "ports").forEach { assertNull(EmulatorCatalog.preferred(it)) }
         val names = com.vincitikus.emulationstore.data.emulators.RetroArchCoreNames
         assertEquals(emptySet<String>(), EmulatorCatalog.RetroArchCores.values.toSet() - names.keys)

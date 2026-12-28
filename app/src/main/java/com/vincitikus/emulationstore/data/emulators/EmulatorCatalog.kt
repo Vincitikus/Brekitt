@@ -230,8 +230,11 @@ object EmulatorCatalog {
             (emulator.packages + learned[emulator.id].orEmpty()).firstOrNull { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }?.let { InstalledEmulator(emulator, it) }
         }.sortedBy { it.emulator.id == "retroarch" }
 
-    /** The emulator to get for [system] when none is on this device: its own one first, then RetroArch. Null when the app knows none. */
-    fun preferred(system: String): Emulator? = all.filter { system in it.systems }.minByOrNull { it.id == "retroarch" }
+    /**
+     * The emulator to get for [system] when none is on this device: its own one first, then
+     * RetroArch, except that the ScummVM app takes no games from other apps. Null when the app knows none.
+     */
+    fun preferred(system: String): Emulator? = all.filter { system in it.systems }.minByOrNull { (it.id == "retroarch") != (system == "scummvm") }
 
     /**
      * The file an emulator is given for a game on this device: the game's file, or for a game

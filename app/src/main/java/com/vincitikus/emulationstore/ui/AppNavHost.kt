@@ -62,6 +62,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.ViewCarousel
 import com.vincitikus.emulationstore.ui.components.NeonPopup
 import com.vincitikus.emulationstore.ui.components.PopupChoice
@@ -103,6 +104,7 @@ import com.vincitikus.emulationstore.ui.onboarding.OnboardingScreen
 import com.vincitikus.emulationstore.ui.onboarding.RetroSetupScreen
 import com.vincitikus.emulationstore.ui.search.SearchScreen
 import com.vincitikus.emulationstore.ui.settings.ConsolesScreen
+import com.vincitikus.emulationstore.ui.settings.EmulatorsDialog
 import com.vincitikus.emulationstore.ui.settings.SettingsScreen
 import com.vincitikus.emulationstore.ui.shelves.ShelfEditScreen
 import com.vincitikus.emulationstore.ui.sources.SourceEditScreen
@@ -134,6 +136,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
     val container = LocalContainer.current
     val onboarded = remember { container.settings.current.prefs.onboarded }
     var quickMenu by remember { mutableStateOf(false) }
+    var emulators by remember { mutableStateOf(false) }
     val downloads by container.downloads.all.collectAsState()
 
     fun openHome() {
@@ -265,7 +268,9 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
             quickMenu = false
             if (route == HomeRoute) nav.popBackStack(HomeRoute, inclusive = false) else nav.navigate(route) { launchSingleTop = true }
         },
+        onEmulators = { quickMenu = false; emulators = true },
     )
+    if (emulators) EmulatorsDialog { emulators = false }
 }
 
 /** Asks before Back closes the app. Put it before a root screen's content, so the screen's own back handling wins. */
@@ -305,7 +310,7 @@ internal fun ClosedEarlyPopup(closed: ClosedEarly, onDismiss: () -> Unit) {
 
 /** The Start-button menu: shortcuts that work from every screen. */
 @Composable
-private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit) {
+private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulators: () -> Unit) {
     PadDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Pad buttons go to the popup on top, so Start closes the menu from in here.
         PadHandler { if (it == PadButton.Start) onDismiss() }
@@ -313,7 +318,7 @@ private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit) {
         Box(
             Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onDismiss() } },
             contentAlignment = Alignment.Center,
-        ) { QuickMenuPanel(onDismiss, go) }
+        ) { QuickMenuPanel(onDismiss, go, onEmulators) }
     }
 }
 
@@ -321,7 +326,7 @@ private class QuickAction(val icon: ImageVector, val label: String, val detail: 
 
 /** The wide panel of the quick menu: every shortcut as a large tile, all on screen at once. */
 @Composable
-internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
+internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulators: () -> Unit) {
     val container = LocalContainer.current
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsState()
@@ -342,6 +347,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
         },
         QuickAction(Icons.Filled.Dns, str(R.string.sources)) { go(SourcesRoute) },
         QuickAction(Icons.Filled.Settings, str(R.string.settings)) { go(SettingsRoute) },
+        QuickAction(Icons.Filled.SportsEsports, str(R.string.emulators_title), onClick = onEmulators),
         QuickAction(Icons.Filled.Apps, str(R.string.apps_title)) { go(AppsRoute) },
         QuickAction(Icons.Filled.Android, str(R.string.android_settings)) {
             onDismiss()
@@ -352,7 +358,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
     PopupFocus(first)
     val shape = RoundedCornerShape(26.dp)
     Column(
-        Modifier.fillMaxWidth(0.78f)
+        Modifier.fillMaxWidth(0.9f)
             // Inside the menu's own window the activity does not see the buttons, so Start closes it here.
             .onPreviewKeyEvent { event ->
                 if (event.key != Key.ButtonStart && event.key != Key.Menu) false
@@ -381,7 +387,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
     }
 }
 
-private const val QuickColumns = 4
+private const val QuickColumns = 5
 
 @Composable
 private fun QuickTile(action: QuickAction, modifier: Modifier) {

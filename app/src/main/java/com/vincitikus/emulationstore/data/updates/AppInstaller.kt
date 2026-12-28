@@ -2,6 +2,7 @@ package com.vincitikus.emulationstore.data.updates
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.content.FileProvider
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
@@ -29,9 +30,16 @@ data class Installable(
     val packages: List<String> = emptyList(),
     /** True for an entry the person added. */
     val added: Boolean = false,
-    /** The package to show in the device's app store, for an app without [source]. */
+    /** The package that Google Play has it as; null when it is not there. Play is offered first, the other places are the backup. */
     val store: String? = null,
-)
+    /** The address of its installer on its own site, for a project that does not say which version that is. */
+    val direct: String? = null,
+    /** A page to download it from by hand, when the app cannot fetch its installer. */
+    val website: String? = null,
+) {
+    /** True when the app can fetch its installer itself. */
+    val fetched: Boolean get() = source != null || direct != null
+}
 
 /** Where an [Installable] stands on this device. */
 data class InstallState(
@@ -43,8 +51,10 @@ data class InstallState(
     val error: String? = null,
     /** When the installed version was put on the device. */
     val installedAt: Long = 0,
+    /** True when Google Play installed it. Its updates come from there too: Android refuses one that another place signed. */
+    val fromPlay: Boolean = false,
 ) {
-    val canUpdate: Boolean get() = latest != null && (installed == null || latest.isNewerThan(installed, installedAt))
+    val canUpdate: Boolean get() = latest != null && (installed == null || (latest.tag.isNotEmpty() && latest.isNewerThan(installed, installedAt)))
 }
 
 /**
@@ -66,7 +76,25 @@ class AppInstaller(
 
     /** The [state] with what is installed right now. */
     private fun fresh(state: InstallState, app: Installable = state.app): InstallState =
-        installedPackage(app).let { state.copy(app = app, installed = it?.versionName, installedAt = it?.lastUpdateTime ?: 0) }
+        installedPackage(app).let { state.copy(app = app, installed = it?.versionName, installedAt = it?.lastUpdateTime ?: 0, fromPlay = it != null && installerOf(it.packageName) == PlayStore) }
+
+    private fun installerOf(packageName: String): String? = runCatching {
+        if (Build.VERSION.SDK_INT >= 30) context.packageManager.getInstallSourceInfo(packageName).installingPackageName
+        else @Suppress("DEPRECATION") context.packageManager.getInstallerPackageName(packageName)
+    }.getOrNull()
+
+    /** Whether this device has Google Play. It does not tell other apps whether anyone is signed in. */
+    fun hasPlay(): Boolean = runCatching { context.packageManager.getApplicationInfo(PlayStore, 0).enabled }.getOrDefault(false)
+
+    /**
+     * Whether Google Play is the first place to get [state]'s app from, or to update it. It is the
+     * only place for an app that the project publishes nowhere else.
+     */
+    fun playFirst(state: InstallState): Boolean = when {
+        state.installed != null -> state.fromPlay
+        state.app.store == null -> false
+        else -> hasPlay() || !state.app.fetched
+    }
 
     private fun installedPackage(app: Installable): android.content.pm.PackageInfo? =
         (if (app.id == Self.id) listOf(context.packageName) else app.packages + settings.current.prefs.addedPackages[app.id].orEmpty()).firstNotNullOfOrNull { name ->
@@ -87,6 +115,11 @@ class AppInstaller(
         val betas = settings.current.prefs.betaUpdates
         for (app in apps()) {
             if (only != null && app.id != only) continue
+            if (app.direct != null) {
+                val file = ReleaseFile(app.direct.substringAfterLast('/'), app.direct, 0)
+                _states.update { all -> all + (app.id to fresh(all[app.id] ?: InstallState(app), app).copy(latest = Release("", false, listOf(file)))) }
+                continue
+            }
             val source = app.source ?: continue
             val result = runCatching { feed.latest(source, betas) ?: if (orBeta && !betas) feed.latest(source, true) else null }
             _states.update { all ->
@@ -155,13 +188,14 @@ class AppInstaller(
     }
 
     /** Opens the page with [app]'s releases in the browser. */
-    fun openPage(app: Installable): Boolean = app.source != null && runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(app.source.page)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.isSuccess
+    fun openPage(app: Installable): Boolean {
+        val page = app.website ?: app.source?.page ?: return false
+        return runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(page)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    }
 
-    /** Shows [app] in the device's app store. False when the device has none that takes the request. */
+    /** Shows [app] in Google Play, or in another app store on a device without it. False when there is none that takes the request. */
     fun openStore(app: Installable): Boolean {
-        val name = app.store ?: return false
+        val name = installedPackage(app)?.packageName ?: app.store ?: return false
         return listOf("market://details?id=$name", "https://play.google.com/store/apps/details?id=$name").any { address ->
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
         }
@@ -178,6 +212,7 @@ class AppInstaller(
     }
 
     companion object {
+        const val PlayStore = "com.android.vending"
         const val DayMs = 24 * 60 * 60 * 1000L
         private const val OldInstallerMs = 60 * 60 * 1000L
 
@@ -185,11 +220,13 @@ class AppInstaller(
 
         private fun emulator(id: String) = EmulatorCatalog.all.first { it.id == id }
 
-        private fun known(id: String, owner: String, project: String, site: String = ReleaseSource.GitHub, template: String? = null, template32: String? = null): Installable =
-            Installable(id, emulator(id).name, ReleaseSource(owner, project, site, template, template32), emulator(id).packages)
+        private fun known(
+            id: String, owner: String, project: String, site: String = ReleaseSource.GitHub, template: String? = null, template32: String? = null, store: String? = null,
+        ): Installable = Installable(id, emulator(id).name, ReleaseSource(owner, project, site, template, template32), emulator(id).packages, store = store)
 
-        /** An emulator whose project publishes no installer: the device's app store has it. */
-        private fun store(id: String, name: String): Installable = Installable(id, emulator(id).name, null, emulator(id).packages, store = name)
+        /** An emulator without releases the app could follow: Google Play has it. */
+        private fun store(id: String, name: String, direct: String? = null, website: String? = null): Installable =
+            Installable(id, emulator(id).name, null, emulator(id).packages, store = name, direct = direct, website = website)
 
         /** What to install to play [system]'s games when nothing on this device can; null when the app knows of nothing. */
         fun forSystem(system: String): Installable? {
@@ -199,6 +236,7 @@ class AppInstaller(
 
         /** The emulators the app starts games in, each with the place its installer comes from. */
         val Known: List<Installable> = listOf(
+            // RetroArch, ARMSX2 and ARMSX3 are on Google Play too, as other builds that may not take cores or games from this app. So they come from their projects.
             // RetroArch and Dolphin announce versions on GitHub (Dolphin only with tags) and keep the installer on their own sites.
             // The first file is for 64-bit chips, ARM and x86 alike, the second for 32-bit ones.
             known(
@@ -210,29 +248,29 @@ class AppInstaller(
             Installable(
                 "dolphin", emulator("dolphin").name,
                 ReleaseSource("dolphin-emu", "dolphin", template = "https://dl.dolphin-emu.org/releases/{version}/dolphin-{version}.apk", tags = "\\d{4}[a-z]?"),
-                emulator("dolphin").packages,
+                emulator("dolphin").packages, store = "org.dolphinemu.dolphinemu",
             ),
             known("cemu", "SSimco", "Cemu"),
             known("eden", "eden-emu", "eden", "https://git.eden-emu.dev"),
             known("dufolium", "Vincitikus", "Dufolium"),
             known("melonds", "rafaelvcaetano", "melonDS-android"),
             known("azahar", "azahar-emu", "azahar"),
-            store("duckstation", "com.github.stenzek.duckstation"),
+            store("duckstation", "com.github.stenzek.duckstation", direct = "https://www.duckstation.org/android/duckstation-android.apk"),
             known("armsx2", "ARMSX2", "ARMSX2"),
             known("armsx3", "ARMSX2", "ARMSX3"),
             known("rpcsx", "RPCSX", "rpcsx-ui-android"),
             // Its Android installer is on its own site. The paid version is another app, which comes from the app store only.
             Installable(
                 "ppsspp", emulator("ppsspp").name, ReleaseSource("hrydgard", "ppsspp", template = "https://www.ppsspp.org/files/{version_}/ppsspp.apk"),
-                listOf("org.ppsspp.ppsspp"),
+                listOf("org.ppsspp.ppsspp"), store = "org.ppsspp.ppsspp",
             ),
             known("vita3k", "Vita3K", "Vita3K-Android"),
             known("hakux", "rfandango", "hakuX"),
             known("xendroid", "phforner0", "Xendroid-Plus"),
-            Installable("gamenative", "GameNative", ReleaseSource("utkarshdalal", "GameNative"), com.vincitikus.emulationstore.data.steam.Steam.Launchers),
-            store("scummvm", "org.scummvm.scummvm"),
+            Installable("gamenative", "GameNative", ReleaseSource("utkarshdalal", "GameNative"), com.vincitikus.emulationstore.data.steam.Steam.Launchers, store = "app.gamenative"),
+            store("scummvm", "org.scummvm.scummvm", website = "https://www.scummvm.org/downloads/"),
             store("yabasanshiro", "org.devmiyax.yabasanshioro2"),
-            known("flycast", "flyinghead", "flycast"),
+            known("flycast", "flyinghead", "flycast", store = "com.flycast.emulator"),
         )
     }
 }

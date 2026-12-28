@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Science
 import com.vincitikus.emulationstore.ui.home.gamesCount
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Update
@@ -293,7 +292,6 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                         SettingRow(Icons.Filled.EmojiEvents, str(R.string.retro_title), prefs.raUser.ifBlank { str(R.string.retro_not_set) }) { dialog = "retro" }
                         SettingRow(Icons.Filled.Cloud, str(R.string.steam_title), steamGames.size.takeIf { prefs.steamId.isNotBlank() }?.let { gamesCount(it) } ?: str(R.string.retro_not_set)) { dialog = "steam" }
                         SectionTitle(str(R.string.settings_updates))
-                        SettingRow(Icons.Filled.SystemUpdate, str(R.string.emulators_title), str(R.string.emulators_detail)) { dialog = "emulators" }
                         SwitchRow(Icons.Filled.Tune, str(R.string.player_settings), str(R.string.player_settings_detail), prefs.playerSettings == true) { v -> update { it.copy(playerSettings = v) } }
                         SwitchRow(Icons.Filled.Update, str(R.string.update_checks), str(R.string.update_checks_detail), prefs.updateChecks) { v -> update { it.copy(updateChecks = v) } }
                         SwitchRow(Icons.Filled.Science, str(R.string.beta_updates), str(R.string.beta_updates_detail), prefs.betaUpdates) { v ->
@@ -362,7 +360,6 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             { v -> close(); update { it.copy(textPercent = v) } }, ::close,
         )
         "retro" -> RetroAccountDialog(::close)
-        "emulators" -> EmulatorsDialog(::close)
         "steam" -> SteamAccountDialog(::close)
         "certificates" -> CertificatesDialog(container.certificates, ::close)
         "clearLog" -> ConfirmDialog(

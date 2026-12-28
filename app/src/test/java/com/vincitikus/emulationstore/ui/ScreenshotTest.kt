@@ -302,7 +302,7 @@ class ScreenshotTest {
     @Test fun homeQuickMenu() = shoot("03-home-quick-menu", "Quick Menu") {
         HomeScreen({}, {}, {}, {}, {}, {})
         Box(Modifier.fillMaxSize().background(Neon.Night.copy(alpha = 0.6f)), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            com.vincitikus.emulationstore.ui.QuickMenuPanel({}, {})
+            com.vincitikus.emulationstore.ui.QuickMenuPanel({}, {}, {})
         }
     }
 
@@ -857,10 +857,57 @@ class ScreenshotTest {
     }
 
     @Test fun anEmulatorWithoutAnInstallerOpensTheAppStore() {
-        shootPopup("07-install-offer-store", "Install DuckStation?") {
-            com.vincitikus.emulationstore.ui.detail.InstallOffer(com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem("psx")!!, "psx", "PlayStation", null, {}, {})
+        shootPopup("07-install-offer-store", "Install M64Plus FZ?") {
+            com.vincitikus.emulationstore.ui.detail.InstallOffer(com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem("n64")!!, "n64", "Nintendo 64", null, {}, {})
         }
         compose.onNode(inPopup("Install")).assertDoesNotExist()
+        compose.onNodeWithText("App Store").assertExists()
+    }
+
+    private fun installPackage(name: String, from: String? = null) {
+        val packages = org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.content.Context>().packageManager)
+        packages.installPackage(android.content.pm.PackageInfo().apply {
+            packageName = name; versionName = "1.0"
+            applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name; enabled = true }
+        })
+        if (from != null) packages.setInstallSourceInfo(name, from, from)
+    }
+
+    private fun ppssppOffer(name: String) = shootPopup(name, "Install PPSSPP?") {
+        com.vincitikus.emulationstore.ui.detail.InstallOffer(com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem("psp")!!, "psp", "PlayStation Portable", null, {}, {})
+    }
+
+    /** Google Play comes first where the device has it, and the emulator's website is the backup. */
+    @Test fun googlePlayIsOfferedBeforeTheWebsite() {
+        installPackage("com.android.vending")
+        releasesAre("v2.0.2")
+        ppssppOffer("07-install-offer-play")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Website").fetchSemanticsNodes().isNotEmpty() }
+        save("07-install-offer-play")
+        while (startedApp() != null) Unit
+        compose.onNodeWithText("Google Play").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("market://details?id=org.ppsspp.ppsspp", startedApp()?.dataString)
+    }
+
+    @Test fun withoutGooglePlayTheWebsiteIsTheWayToInstall() {
+        releasesAre("v2.0.2")
+        ppssppOffer("07-install-offer-no-play")
+        compose.waitUntil(10_000) { compose.onAllNodes(inPopup("Install")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Google Play").assertDoesNotExist()
+        compose.onNodeWithText("Website").assertDoesNotExist()
+    }
+
+    /** Android refuses an update that is signed by another place than the installed one. */
+    @Test fun anEmulatorIsUpdatedFromWhereItWasInstalled() {
+        installPackage("com.android.vending")
+        installPackage("org.ppsspp.ppsspp", from = "com.android.vending")
+        installPackage("com.flycast.emulator", from = "com.vincitikus.emulationstore")
+        val rows = container.installer.local().associateBy { it.app.id }
+        check(container.installer.playFirst(rows.getValue("ppsspp")))
+        check(!container.installer.playFirst(rows.getValue("flycast")))
+        check(container.installer.playFirst(rows.getValue("dolphin")))
+        check(!container.installer.playFirst(rows.getValue("retroarch")))
     }
 
     private fun homeWith(layout: com.vincitikus.emulationstore.data.settings.HomeLayout) = runBlocking {
@@ -1150,6 +1197,7 @@ class ScreenshotTest {
             .installPackage(android.content.pm.PackageInfo().apply { packageName = name; versionName = version })
         installed("dev.eden.eden_emulator", "0.2.0")
         installed("me.magnum.melonds", "2.0.1")
+        installPackage("com.android.vending")
         val latest = mapOf("Emulation-Store" to "v0.5.0", "eden" to "v0.2.1", "melonDS-android" to "2.0.1", "flycast" to "v2.6", "azahar" to "2125.1", "Cemu" to "0.4", "ARMSX3" to "1.9.10", "Vita3K-Android" to "v15")
         container.installer.feed = object : com.vincitikus.emulationstore.data.updates.ReleaseFeed(okhttp3.OkHttpClient()) {
             override suspend fun latest(source: com.vincitikus.emulationstore.data.updates.ReleaseSource, betas: Boolean) =

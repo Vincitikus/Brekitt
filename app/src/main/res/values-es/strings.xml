@@ -151,7 +151,6 @@
     <string name="emulators_address">Dirección Del Proyecto</string>
     <string name="emulators_address_hint">github.com/owner/project</string>
     <string name="emulators_checking">Comprobando…</string>
-    <string name="emulators_detail">Instala y actualiza emuladores y esta app</string>
     <string name="emulators_installed">Instalado: %s</string>
     <string name="emulators_latest">Última: %s</string>
     <string name="emulators_no_release">No se encontró versión</string>
@@ -160,6 +159,8 @@
     <string name="emulators_not_installed">No instalado</string>
     <string name="emulators_pick_file">Elige Un Instalador</string>
     <string name="emulators_store">Tienda</string>
+    <string name="emulators_play">Google Play</string>
+    <string name="emulators_website">Sitio Web</string>
     <string name="emulators_title">Emuladores</string>
     <string name="emulators_up_to_date">Al Día</string>
     <string name="error_bios_checksum">El archivo BIOS %1$s llegó dañado: su suma de comprobación no coincide con la que indica la fuente. Se ha eliminado. Intenta descargarlo de nuevo.</string>
