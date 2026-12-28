@@ -132,11 +132,7 @@ object Archives {
             }
         }
 
-        private fun inside(name: String): File {
-            val out = File(root, name.replace('\\', '/')).canonicalFile
-            if (!out.path.startsWith(root.path + File.separator)) throw IOException("Unsafe path in archive: $name")
-            return out
-        }
+        private fun inside(name: String): File = StreamedZip.resolve(root, name)
 
         fun folder(name: String) {
             inside(name).mkdirs()

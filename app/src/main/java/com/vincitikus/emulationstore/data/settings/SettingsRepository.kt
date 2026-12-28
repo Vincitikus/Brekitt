@@ -10,6 +10,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.vincitikus.emulationstore.data.model.Source
 import com.vincitikus.emulationstore.data.model.SystemOptions
 import com.vincitikus.emulationstore.data.systems.SystemCatalog
+import com.vincitikus.emulationstore.data.util.AppLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -170,7 +171,19 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val se
     suspend fun updateSources(transform: (List<Source>) -> List<Source>) {
         var written = emptyList<Source>()
         store.edit { prefs ->
-            val next = transform(decodeSources(prefs[Keys.Sources]))
+            val raw = prefs[Keys.Sources]
+            val known = readSources(raw)
+            if (raw != null && known == null && prefs[Keys.UnreadableSources] == null) {
+                AppLog.warn("Settings", "The saved sources can't be read right now; they are kept aside")
+                prefs[Keys.UnreadableSources] = raw
+            }
+            // Sources set aside earlier come back as soon as they can be read again.
+            val back = readSources(prefs[Keys.UnreadableSources])
+            if (back != null) prefs.remove(Keys.UnreadableSources)
+            val current = known.orEmpty()
+            val missing = back.orEmpty().filter { lost -> current.none { it.id == lost.id } }
+            val all = if (missing.isEmpty()) current else (missing + current).mapIndexed { index, source -> source.copy(priority = index) }
+            val next = transform(all)
             prefs[Keys.Sources] = secrets.encrypt(Codec.encodeToString(SourceList, next))
             written = next
         }
@@ -214,16 +227,21 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val se
     private fun decodePrefs(raw: String?): UserPrefs =
         raw?.let { runCatching { Codec.decodeFromString(UserPrefs.serializer(), it) }.getOrNull() } ?: UserPrefs()
 
-    private fun decodeSources(raw: String?): List<Source> =
-        raw?.let(secrets::decrypt)?.let { runCatching { Codec.decodeFromString(SourceList, it) }.getOrNull() } ?: emptyList()
+    private fun decodeSources(raw: String?): List<Source> = readSources(raw).orEmpty()
+
+    /** Null when there are none saved or they can't be read. */
+    private fun readSources(raw: String?): List<Source>? =
+        raw?.let(secrets::decrypt)?.let { runCatching { Codec.decodeFromString(SourceList, it) }.getOrNull() }
 
     private object Keys {
         val Prefs = stringPreferencesKey("prefs")
         val Sources = stringPreferencesKey("sources")
+        val UnreadableSources = stringPreferencesKey("sources_unreadable")
     }
 
     companion object {
-        val Codec = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+        /** A choice this version doesn't know falls back to its default, alone. */
+        val Codec = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true }
         val SourceList = ListSerializer(Source.serializer())
 
         @Suppress("DEPRECATION")

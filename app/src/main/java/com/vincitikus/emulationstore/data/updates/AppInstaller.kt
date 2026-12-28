@@ -179,8 +179,8 @@ class AppInstaller(
 
         private fun emulator(id: String) = EmulatorCatalog.all.first { it.id == id }
 
-        private fun known(id: String, owner: String, project: String, site: String = ReleaseSource.GitHub, template: String? = null): Installable =
-            Installable(id, emulator(id).name, ReleaseSource(owner, project, site, template), emulator(id).packages)
+        private fun known(id: String, owner: String, project: String, site: String = ReleaseSource.GitHub, template: String? = null, template32: String? = null): Installable =
+            Installable(id, emulator(id).name, ReleaseSource(owner, project, site, template, template32), emulator(id).packages)
 
         /** An emulator whose project publishes no installer: the device's app store has it. */
         private fun store(id: String, name: String): Installable = Installable(id, emulator(id).name, null, emulator(id).packages, store = name)
@@ -194,7 +194,11 @@ class AppInstaller(
         /** The emulators the app starts games in, each with the place its installer comes from. */
         val Known: List<Installable> = listOf(
             // RetroArch and Dolphin announce versions on GitHub and keep the installer on their own sites.
-            known("retroarch", "libretro", "RetroArch", template = "https://buildbot.libretro.com/stable/{version}/android/RetroArch_aarch64.apk"),
+            // The first file is for 64-bit chips, ARM and x86 alike, the second for 32-bit ones.
+            known(
+                "retroarch", "libretro", "RetroArch", template = "https://buildbot.libretro.com/stable/{version}/android/RetroArch_aarch64.apk",
+                template32 = "https://buildbot.libretro.com/stable/{version}/android/RetroArch_ra32.apk",
+            ),
             known("m64plus", "mupen64plus-ae", "mupen64plus-ae"),
             known("dolphin", "dolphin-emu", "dolphin", template = "https://dl.dolphin-emu.org/releases/{version}/dolphin-{version}.apk"),
             known("cemu", "SSimco", "Cemu"),

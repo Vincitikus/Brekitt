@@ -13,6 +13,7 @@ import com.vincitikus.emulationstore.data.romm.RommException
 import com.vincitikus.emulationstore.data.romm.UserMessageException
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.source.FileSource
+import com.vincitikus.emulationstore.data.source.RemoteEntry
 import com.vincitikus.emulationstore.data.source.RemoteStream
 import com.vincitikus.emulationstore.data.romm.RommApi
 import com.vincitikus.emulationstore.data.source.WebSource
@@ -178,7 +179,7 @@ class DownloadRunner(
         if (source.type != SourceType.RomM && item.isFolder) {
             // A folder on a share: copy it file by file into a staging folder, then swap it in.
             val staging = DownloadRepository.stagingDir(item)
-            container.gateway.openFiles(source).use { files -> copyFolder(files, item.remoteKey, staging, progress) }
+            container.gateway.openFiles(source).use { files -> copyFolder(files, item.remoteKey, staging, parent, progress) }
             keepOwnFiles(target, staging)
             replace(target, staging)
             origin.delete()
@@ -453,18 +454,30 @@ class DownloadRunner(
         return name
     }
 
-    private suspend fun copyFolder(files: FileSource, path: String, into: File, progress: Progress) {
+    /** The files of the folder at [path] and of those in it, each with its place under [into]. */
+    private suspend fun filesOf(files: FileSource, path: String, into: File): List<Pair<RemoteEntry, File>> {
         into.mkdirs()
-        for (entry in files.list(path)) {
-            coroutineContext.ensureActive()
-            if (!FolderScanner.isSafeName(entry.name) || entry.name.startsWith(".") || FolderScanner.isJunk(entry.name)) continue
-            val out = File(into, RomStorage.safeName(entry.name))
-            if (entry.isDirectory) {
-                copyFolder(files, entry.path, out, progress)
-                continue
+        coroutineContext.ensureActive()
+        return files.list(path)
+            .filter { FolderScanner.isSafeName(it.name) && !it.name.startsWith(".") && !FolderScanner.isJunk(it.name) }
+            .flatMap { entry ->
+                val out = File(into, RomStorage.safeName(entry.name))
+                if (entry.isDirectory) filesOf(files, entry.path, out) else listOf(entry to out)
             }
-            // Files finished by an earlier attempt are marked, since not every source reports sizes.
-            val done = File(into, ".${out.name}.done")
+    }
+
+    /** Files finished by an earlier attempt are marked, since not every source reports sizes. */
+    private fun doneMark(file: File) = File(file.parentFile, ".${file.name}.done")
+
+    private suspend fun copyFolder(files: FileSource, path: String, into: File, spaceIn: File, progress: Progress) {
+        val all = filesOf(files, path, into)
+        val missing = all.sumOf { (entry, out) -> if (out.isFile && doneMark(out).exists()) 0L else entry.size - out.length().coerceAtMost(entry.size) }
+        if (spaceIn.usableSpace < missing) {
+            throw UserMessageException(applicationContext.getString(R.string.error_no_space, formatBytes(missing)))
+        }
+        for ((entry, out) in all) {
+            coroutineContext.ensureActive()
+            val done = doneMark(out)
             if (out.isFile && done.exists()) {
                 progress.add(out.length())
                 continue
@@ -477,7 +490,8 @@ class DownloadRunner(
             }
             done.createNewFile()
         }
-        into.listFiles { file -> file.name.startsWith(".") && file.name.endsWith(".done") }?.forEach { it.delete() }
+        // The marks go only when the whole game is here: a stop before that must not cost the finished folders.
+        all.forEach { (_, out) -> doneMark(out).delete() }
         progress.flush()
     }
 

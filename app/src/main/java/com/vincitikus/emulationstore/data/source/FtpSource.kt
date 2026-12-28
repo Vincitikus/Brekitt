@@ -6,7 +6,9 @@ import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPReply
 import org.apache.commons.net.ftp.FTPSClient
 import java.io.FileNotFoundException
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 
 /** An FTP or FTPS server. One connection, opened on first use. */
 class FtpSource(private val source: Source, endpoint: String, private val timeoutMillis: Int) : FileSource {
@@ -66,9 +68,38 @@ class FtpSource(private val source: Source, endpoint: String, private val timeou
         ftp.restartOffset = offset
         val stream = ftp.retrieveFileStream(name)
             ?: throw if (ftp.replyCode == 550) FileNotFoundException(full) else IOException("Can't open $full: ${ftp.replyString?.trim()}")
-        return RemoteStream(stream, size, resumed = true) {
+        val transfer = Transfer(ftp, stream, full, size)
+        return RemoteStream(transfer, size, resumed = true) {
             // Closing early leaves the transfer half done; the connection is not reused after that.
-            if (runCatching { ftp.completePendingCommand() }.getOrDefault(false).not()) close()
+            if (!transfer.settled && runCatching { ftp.completePendingCommand() }.getOrDefault(false).not()) close()
+        }
+    }
+
+    /**
+     * The bytes of one file. After the last one the server says whether that was all of it, which
+     * is the only way to tell a cut-off file from a whole one when it did not say the [size].
+     */
+    private inner class Transfer(private val ftp: FTPClient, input: InputStream, private val path: String, private val size: Long) : FilterInputStream(input) {
+        var settled = false
+            private set
+
+        override fun read(): Int = super.read().also { if (it < 0) settle() }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it < 0) settle() }
+
+        private fun settle() {
+            if (settled) return
+            settled = true
+            super.close()
+            // A connection that is gone by now says nothing either way.
+            val whole = runCatching { ftp.completePendingCommand() }.getOrNull()
+            if (whole == true) return
+            this@FtpSource.close()
+            if (whole == false && size < 0) throw IOException("The FTP server stopped before the end of $path")
+        }
+
+        override fun close() {
+            if (!settled) super.close()
         }
     }
 

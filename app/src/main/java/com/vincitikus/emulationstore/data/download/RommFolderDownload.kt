@@ -158,9 +158,17 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
             return
         }
         var attempt = 0
+        // Bytes that an attempt fetches a second time were counted already. They are still
+        // reported, as nothing new: that is also when a stop by the user is noticed.
+        var counted = 0L
+        val onReached: suspend (Long) -> Unit = { reached ->
+            val fresh = (reached - counted).coerceAtLeast(0)
+            counted += fresh
+            onBytes(fresh)
+        }
         while (true) {
             try {
-                fetch(entry, out, buffer, onBytes)
+                fetch(entry, out, buffer, onReached)
                 return
             } catch (e: CancellationException) {
                 throw e
@@ -173,7 +181,7 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
         }
     }
 
-    private suspend fun fetch(entry: Entry, out: File, buffer: ByteArray, onBytes: suspend (Long) -> Unit) {
+    private suspend fun fetch(entry: Entry, out: File, buffer: ByteArray, onReached: suspend (Long) -> Unit) {
         out.parentFile?.mkdirs()
         if (out.isDirectory) out.deleteRecursively()
         // Only a large file is worth continuing; a small one is simply fetched again.
@@ -193,7 +201,7 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
             if (!response.isSuccessful) throw RommException("HTTP ${response.code}", response.code)
             val continued = have > 0 && response.code == 206
             var written = if (continued) have else 0L
-            if (continued) onBytes(have)
+            if (continued) onReached(have)
             FileOutputStream(out, continued).use { sink ->
                 val input = response.body.byteStream()
                 while (true) {
@@ -202,7 +210,7 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
                     sink.write(buffer, 0, read)
                     written += read
                     coroutineContext.ensureActive()
-                    onBytes(read.toLong())
+                    onReached(written)
                 }
             }
             if (written != entry.size) {

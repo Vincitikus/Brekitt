@@ -27,6 +27,7 @@ import com.vincitikus.emulationstore.R
 import androidx.compose.ui.unit.sp
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.ui.theme.Neon
+import com.vincitikus.emulationstore.ui.theme.scaled
 
 /** Gamepad buttons by their printed letter. A confirms and B goes back everywhere. */
 enum class PadButton { A, B, X, Y, L1, R1, L2, R2, Start, Select }
@@ -158,8 +159,8 @@ fun FaceButton(button: PadButton, style: ControllerStyle, modifier: Modifier = M
 fun ConfirmBackLegend(style: ControllerStyle, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         FaceButton(PadButton.A, style, size = 16.dp)
-        Text(stringResource(R.string.controller_confirms), color = Neon.TextDim, fontSize = 13.sp, maxLines = 1)
+        Text(stringResource(R.string.controller_confirms), color = Neon.TextDim, fontSize = 13.sp.scaled, maxLines = 1)
         FaceButton(PadButton.B, style, Modifier.padding(start = 10.dp), size = 16.dp)
-        Text(stringResource(R.string.controller_goes_back), color = Neon.TextDim, fontSize = 13.sp, maxLines = 1)
+        Text(stringResource(R.string.controller_goes_back), color = Neon.TextDim, fontSize = 13.sp.scaled, maxLines = 1)
     }
 }

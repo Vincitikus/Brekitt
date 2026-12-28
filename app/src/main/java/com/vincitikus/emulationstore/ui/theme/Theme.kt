@@ -7,11 +7,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 /** Colours taken from the app logo: deep violet night, cyan and magenta neon. */
@@ -62,12 +64,19 @@ private val AppTypography = Base.copy(
 
 val CaptionStyle = TextStyle(fontSize = 12.sp, color = Neon.TextDim)
 
+/** How much larger or smaller than usual text is, by the Text Size setting. */
+val LocalTextScale = staticCompositionLocalOf { 1f }
+
+/** This size with the Text Size setting applied, for text that uses none of the theme's styles. */
+val TextUnit.scaled: TextUnit @Composable get() = this * LocalTextScale.current
+
 @Composable
 fun EmulationStoreTheme(textPercent: Int = 100, content: @Composable () -> Unit) {
-    val typography = remember(textPercent) { AppTypography.scaled(textPercent.coerceIn(70, 160) / 100f) }
+    val factor = textPercent.coerceIn(70, 160) / 100f
+    val typography = remember(textPercent) { AppTypography.scaled(factor) }
     MaterialTheme(colorScheme = Scheme, typography = typography) {
         // Screens draw straight onto the night background, so text defaults to the light colour.
-        CompositionLocalProvider(LocalContentColor provides Neon.Text, content = content)
+        CompositionLocalProvider(LocalContentColor provides Neon.Text, LocalTextScale provides factor, content = content)
     }
 }
 
