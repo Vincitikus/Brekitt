@@ -453,6 +453,39 @@ class ScreenshotTest {
         shoot("06-console-games-nintendo", "Chrono Trigger") { LibraryScreen("snes", null, {}, {}, {}, {}) }
     }
 
+    /** A page opens on the All tab; coming back from a game selects that game, in a list and in Search. */
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun comingBackFromAGameSelectsIt() {
+        val page = androidx.compose.runtime.mutableStateOf("list")
+        val open: (String) -> Unit = { page.value = "game" }
+        shoot("06-console-games-back", "Chrono Trigger") {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) {
+                val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                pages.SaveableStateProvider(page.value) {
+                    when (page.value) {
+                        "list" -> LibraryScreen("snes", null, {}, open, {}, {})
+                        "search" -> SearchScreen({}, open)
+                        else -> androidx.compose.material3.Button({}) { androidx.compose.material3.Text("The Game") }
+                    }
+                }
+            }
+        }
+        fun focused(text: String) = compose.waitUntil(10_000) {
+            compose.onAllNodes(androidx.compose.ui.test.isFocused().and(androidx.compose.ui.test.hasText(text, substring = true))).fetchSemanticsNodes().isNotEmpty()
+        }
+        fun thereAndBack(from: String) {
+            compose.onNodeWithText("Chrono Trigger").performClick()
+            compose.onNodeWithText("The Game").assertExists()
+            page.value = from
+            focused("Chrono Trigger")
+        }
+        focused("All")
+        thereAndBack("list")
+        page.value = "search"
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("chrono")
+        thereAndBack("search")
+    }
+
     /** Y opens the Shelves popup on a console's page. */
     @Test fun systemGamesShelves() {
         val pad = kotlinx.coroutines.flow.MutableSharedFlow<com.vincitikus.emulationstore.ui.components.PadButton>(extraBufferCapacity = 4)

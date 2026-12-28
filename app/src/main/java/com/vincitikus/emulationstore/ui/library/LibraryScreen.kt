@@ -116,7 +116,8 @@ fun LibraryScreen(
 ) {
     val vm = appViewModel(key = "library/$system") { LibraryViewModel(it, system, initialTab) }
     val ui by vm.ui.collectAsState()
-    var focusedKey by remember { mutableStateOf<String?>(null) }
+    // The game that has the focus, or had it last. Kept while another page is open.
+    var focusedKey by rememberSaveable { mutableStateOf<String?>(null) }
     var sortOpen by remember { mutableStateOf(false) }
     var filterOpen by remember { mutableStateOf(false) }
     var newShelf by remember { mutableStateOf(false) }
@@ -148,19 +149,23 @@ fun LibraryScreen(
         }
     }
 
-    // The page opens with the All tab selected rather than the back arrow. Coming back from a game keeps its place.
+    // The page opens with the All tab selected rather than the back arrow. Coming back from a game selects that game.
     val allTab = remember { FocusRequester() }
-    var opened by rememberSaveable { mutableStateOf(false) }
+    val lastGame = remember { FocusRequester() }
+    val returnTo = remember { focusedKey }
     var allTabFocused by remember { mutableStateOf(false) }
+    var lastGameFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (opened) return@LaunchedEffect
-        opened = true
         // When the page before this one leaves, the focus it held falls to the first item here, the back arrow.
-        // That can happen a moment after this page appears, so the All tab takes the focus back for a short while.
+        // That can happen a moment after this page appears, so the focus is taken back for a short while.
         repeat(10) {
-            // A popup that opened in the meantime has the focus now, and the page keeps its place.
-            if (focusedKey != null || OpenPopups.any) return@LaunchedEffect
-            if (!allTabFocused) allTab.requestPageFocus()
+            // The user moved on to another game, or a popup that opened in the meantime has the focus now.
+            if (focusedKey != returnTo || OpenPopups.any) return@LaunchedEffect
+            when {
+                returnTo != null && ui.loading -> Unit
+                ui.games.any { it.key == returnTo } -> if (!lastGameFocused) lastGame.requestPageFocus()
+                !allTabFocused -> allTab.requestPageFocus()
+            }
             kotlinx.coroutines.delay(100)
         }
     }
@@ -231,11 +236,13 @@ fun LibraryScreen(
                             game, ui.badges,
                             showSystem = system == null,
                             onClick = {
+                                // A touch opens a game without giving it the focus.
+                                focusedKey = game.key
                                 if (!picking) onOpenGame(game.key)
                                 else if (game.key in pickable) picked = if (game.key in picked) picked - game.key else picked + game.key
                             },
                             picked = if (picking && game.key in pickable) game.key in picked else null,
-                            modifier = Modifier.roomForGlow(),
+                            modifier = (if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier).roomForGlow(),
                             sourceBadge = if (ui.showSourceBadges) sourceBadge(game.sourceIds, ui.sourceNames) else null,
                             onFocused = { focusedKey = game.key },
                         )

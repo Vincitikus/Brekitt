@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.R
@@ -55,7 +56,18 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
     val settings by container.settings.settings.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestPageFocus() }
+    // Coming back from a game selects that game again. The page before this one can take the focus along a moment later.
+    var openedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val returnTo = remember { openedKey }
+    val lastGame = remember { FocusRequester() }
+    var lastGameFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (returnTo == null) { focus.requestPageFocus(); return@LaunchedEffect }
+        repeat(10) {
+            if (!lastGameFocused) lastGame.requestPageFocus()
+            kotlinx.coroutines.delay(100)
+        }
+    }
     PadHandler { if (it == PadButton.Y) runCatching { focus.requestFocus() } }
 
     val words = remember(query) { FileNameTags.searchKey(query).split(' ').filter { it.isNotBlank() } }
@@ -86,7 +98,8 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
                 ) {
                     items(results, key = { it.key }) { game ->
                         GameCard(
-                            game, badges, showSystem = true, onClick = { onOpenGame(game.key) },
+                            game, badges, showSystem = true, onClick = { openedKey = game.key; onOpenGame(game.key) },
+                            modifier = if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier,
                             sourceBadge = if (settings.enabledSources.size > 1) sourceBadge(game.sourceIds, names) else null,
                         )
                     }
