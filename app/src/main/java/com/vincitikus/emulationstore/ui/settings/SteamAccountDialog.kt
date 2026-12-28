@@ -1,12 +1,12 @@
 package com.vincitikus.emulationstore.ui.settings
 
+import com.vincitikus.emulationstore.ui.components.PopupTextField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,14 +68,14 @@ fun SteamAccountDialog(onDismiss: () -> Unit) {
     ) {
         PopupFocus(first)
         Column {
-            OutlinedTextField(
-                account, { account = it; error = null }, singleLine = true, label = { Text(str(R.string.steam_account)) },
+            PopupTextField(
+                account, { account = it; error = null }, str(R.string.steam_account),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { runCatching { second.requestFocus() } }),
                 modifier = Modifier.fillMaxWidth().focusRequester(first),
             )
-            OutlinedTextField(
-                key, { key = it.trim(); error = null }, singleLine = true, label = { Text(str(R.string.retro_key)) },
+            PopupTextField(
+                key, { key = it.trim(); error = null }, str(R.string.retro_key),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).focusRequester(second),

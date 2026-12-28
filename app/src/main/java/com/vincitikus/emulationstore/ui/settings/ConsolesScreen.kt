@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.settings
 
+import com.vincitikus.emulationstore.ui.components.PopupTextField
 import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.ui.components.NeonPopup
 import com.vincitikus.emulationstore.ui.components.PopupChoice
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -156,8 +156,8 @@ fun ConsolesScreen(onBack: () -> Unit) {
             // Not the text field: that would open the keyboard over everything else in here.
             PopupFocus(focus, system.slug)
             Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(
-                    folder, { folder = it }, singleLine = true, label = { Text(str(R.string.console_folder)) },
+                PopupTextField(
+                    folder, { folder = it }, str(R.string.console_folder),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                     modifier = Modifier.fillMaxWidth(),

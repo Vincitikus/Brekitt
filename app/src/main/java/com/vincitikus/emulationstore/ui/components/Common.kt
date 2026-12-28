@@ -29,7 +29,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -221,8 +220,8 @@ fun TextInputDialog(
         backLabel = str(R.string.action_cancel),
     ) {
         PopupFocus(focus)
-        OutlinedTextField(
-            text, { text = it }, singleLine = true, label = { Text(label) },
+        PopupTextField(
+            text, { text = it }, label,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onSave(text.trim()) }),
             modifier = Modifier.fillMaxWidth().focusRequester(focus),

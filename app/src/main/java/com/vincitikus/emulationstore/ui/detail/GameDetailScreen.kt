@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.detail
 
+import com.vincitikus.emulationstore.ui.components.requestPageFocus
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -474,7 +475,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     }
                     val extraFiles = page.extras
                     val extraStates by remember(extraFiles) { extras.observe(extraFiles) }.collectAsState(emptyList())
-                    LaunchedEffect(Unit) { runCatching { primary.requestFocus() } }
+                    LaunchedEffect(Unit) { primary.requestPageFocus() }
                     Row(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
                         Column(Modifier.width(210.dp).padding(top = 16.dp)) {
                             CoverImage(

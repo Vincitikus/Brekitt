@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.feedback.Tones.Effect
@@ -109,6 +111,80 @@ class PadKeysDialogTest {
         assertTrue(tap(KeyEvent.KEYCODE_ESCAPE))
         assertTrue(tap(KeyEvent.KEYCODE_BACK))
         assertEquals(2 to 3, confirmed to dismissed)
+    }
+
+    /** A row that held the focus can leave a popup; the popup must take the focus back and go on hearing its buttons. */
+    @Test fun aPopupWhoseFocusedRowLeavesTakesTheFocusBack() {
+        style = ControllerStyle.Xbox
+        var row by mutableStateOf(true)
+        val focus = FocusRequester()
+        var focusedRow = -1
+        open {
+            NeonPopup("List", { dismissed++ }, confirm = PopupChoice(PadButton.A, "Go") { confirmed++ }) {
+                if (row) {
+                    PopupFocus(focus)
+                    Box(Modifier.size(200.dp, 40.dp).focusRequester(focus).focusable())
+                }
+                repeat(2) { index -> Box(Modifier.size(200.dp, 40.dp).onFocusChanged { if (it.isFocused) focusedRow = index }.focusable()) }
+            }
+        }
+        row = false
+        compose.waitForIdle()
+        assertTrue(tap(KeyEvent.KEYCODE_BUTTON_A))
+        assertEquals(1, confirmed)
+        // No row has the selector now; the first press of the D-pad puts it on the first one.
+        tap(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(0, focusedRow)
+        assertTrue(tap(KeyEvent.KEYCODE_BUTTON_B))
+        assertEquals(1, dismissed)
+    }
+
+    /** A page asks for the focus through [requestPageFocus]; while a popup is open it gets none, and the popup's rows work. */
+    @Test fun aPageDoesNotTakeTheFocusBehindAPopup() {
+        style = ControllerStyle.Xbox
+        val page = FocusRequester()
+        val first = FocusRequester()
+        var pageFocused = false
+        var focusedRow = -1
+        var picked = -1
+        open {
+            Box(Modifier.size(40.dp).focusRequester(page).onFocusChanged { pageFocused = it.isFocused }.focusable())
+            NeonPopup("List", { dismissed++ }) {
+                PopupFocus(first)
+                repeat(3) { row ->
+                    Box(
+                        Modifier.size(200.dp, 40.dp).then(if (row == 0) Modifier.focusRequester(first) else Modifier)
+                            .onFocusChanged { if (it.isFocused) focusedRow = row }.neonClickable { picked = row },
+                    )
+                }
+            }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                repeat(10) { page.requestPageFocus(); kotlinx.coroutines.delay(100) }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1500)
+        compose.waitForIdle()
+        assertEquals(false, pageFocused)
+        assertEquals(0, focusedRow)
+        tap(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(1, focusedRow)
+        tap(KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals(1, picked)
+    }
+
+    /** The keyboard waits: a text field in a popup takes no text until it is selected with the confirm button. */
+    @Test fun aTextFieldInAPopupWaitsToBeSelected() {
+        style = ControllerStyle.Xbox
+        var saved: String? = null
+        open { TextInputDialog("New Shelf", "RPGs", "Name", { saved = it }, { dismissed++ }) }
+        val typable = androidx.compose.ui.test.hasSetTextAction()
+        compose.onNode(androidx.compose.ui.test.isFocused()).assertExists()
+        compose.onNode(typable).assertDoesNotExist()
+        assertTrue(tap(KeyEvent.KEYCODE_BUTTON_A))
+        compose.onNode(typable).assertExists()
+        compose.onNode(typable).performTextReplacement("Racing")
+        compose.onNodeWithText("Racing").assertExists()
+        assertEquals(null, saved)
     }
 
     /** After a tap on the screen nothing is focusable by key, and the popup must still hear its buttons. */

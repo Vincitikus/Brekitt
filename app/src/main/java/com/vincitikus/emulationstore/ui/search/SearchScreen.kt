@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.search
 
+import com.vincitikus.emulationstore.ui.components.requestPageFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +55,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
     val settings by container.settings.settings.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestPageFocus() }
     PadHandler { if (it == PadButton.Y) runCatching { focus.requestFocus() } }
 
     val words = remember(query) { FileNameTags.searchKey(query).split(' ').filter { it.isNotBlank() } }

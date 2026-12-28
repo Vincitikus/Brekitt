@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.shelves
 
+import com.vincitikus.emulationstore.ui.components.PopupTextField
 import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.ui.components.NeonPopup
 import com.vincitikus.emulationstore.ui.components.PopupChoice
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -220,8 +220,8 @@ private fun RuleDialog(initial: ShelfRule, systems: List<Pair<String, String>>, 
     ) {
         PopupFocus(focus)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(
-                text, { text = it }, singleLine = true, label = { Text(str(R.string.shelf_rule_title_contains)) },
+            PopupTextField(
+                text, { text = it }, str(R.string.shelf_rule_title_contains),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),

@@ -77,11 +77,13 @@ import com.vincitikus.emulationstore.ui.components.Hint
 import com.vincitikus.emulationstore.ui.components.LoadingState
 import com.vincitikus.emulationstore.ui.components.MessageState
 import com.vincitikus.emulationstore.ui.components.NeonTopBar
+import com.vincitikus.emulationstore.ui.components.OpenPopups
 import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.components.SectionTitle
 import com.vincitikus.emulationstore.ui.components.TextInputDialog
 import com.vincitikus.emulationstore.ui.components.neonClickable
+import com.vincitikus.emulationstore.ui.components.requestPageFocus
 import com.vincitikus.emulationstore.ui.components.roomForGlow
 import com.vincitikus.emulationstore.ui.shelves.ShelvesDialog
 import com.vincitikus.emulationstore.ui.str
@@ -156,8 +158,9 @@ fun LibraryScreen(
         // When the page before this one leaves, the focus it held falls to the first item here, the back arrow.
         // That can happen a moment after this page appears, so the All tab takes the focus back for a short while.
         repeat(10) {
-            if (focusedKey != null) return@LaunchedEffect
-            if (!allTabFocused) runCatching { allTab.requestFocus() }
+            // A popup that opened in the meantime has the focus now, and the page keeps its place.
+            if (focusedKey != null || OpenPopups.any) return@LaunchedEffect
+            if (!allTabFocused) allTab.requestPageFocus()
             kotlinx.coroutines.delay(100)
         }
     }

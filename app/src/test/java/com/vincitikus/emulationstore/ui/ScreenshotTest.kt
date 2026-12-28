@@ -393,6 +393,9 @@ class ScreenshotTest {
         shootPopup("07-game-shelves", "Create Shelf")
         compose.onNode(inPopup("Create Shelf")).performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
+        // The field takes text once it is selected; until then the keyboard stays closed.
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).assertDoesNotExist()
+        compose.onNode(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.EditableText)).performClick()
         compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("Platformers")
         compose.onNode(inPopup("Save")).performClick()
         shootPopup("07-game-shelves-new", "Platformers")

@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.onboarding
 
+import com.vincitikus.emulationstore.ui.components.PopupTextField
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,16 +58,16 @@ private class RetroForm(user: String) {
 
 /** The two fields of the account, the line that says where the key is found, and what went wrong. */
 @Composable
-private fun RetroFields(form: RetroForm, first: FocusRequester, onDone: () -> Unit) {
+private fun RetroFields(form: RetroForm, first: FocusRequester, inPopup: Boolean, onDone: () -> Unit) {
     val second = remember { FocusRequester() }
-    OutlinedTextField(
-        form.user, { form.user = it; form.error = null }, singleLine = true, label = { Text(str(R.string.retro_user)) },
+    PopupTextField(
+        form.user, { form.user = it; form.error = null }, str(R.string.retro_user), waitForSelect = inPopup,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = { runCatching { second.requestFocus() } }),
         modifier = Modifier.fillMaxWidth().focusRequester(first),
     )
-    OutlinedTextField(
-        form.key, { form.key = it.trim(); form.error = null }, singleLine = true, label = { Text(str(R.string.retro_key)) },
+    PopupTextField(
+        form.key, { form.key = it.trim(); form.error = null }, str(R.string.retro_key), waitForSelect = inPopup,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).focusRequester(second),
@@ -122,7 +122,7 @@ fun RetroSetupScreen(onDone: () -> Unit) {
             )
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Text(str(R.string.retro_setup_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
-                RetroFields(form, userFocus, save)
+                RetroFields(form, userFocus, inPopup = false, save)
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 SetupButton(str(R.string.action_skip), primary = false, modifier = Modifier.focusRequester(skipFocus), onClick = skip)
@@ -163,6 +163,6 @@ fun RetroAccountDialog(onDismiss: () -> Unit) {
         maxWidth = 520.dp,
     ) {
         PopupFocus(focus)
-        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) { RetroFields(form, focus, save) }
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) { RetroFields(form, focus, inPopup = true, save) }
     }
 }

@@ -2,6 +2,7 @@ package com.vincitikus.emulationstore.ui.components
 
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -201,9 +202,18 @@ object OpenPopups {
 
     internal fun closed(popup: Any) { stack.remove(popup) }
 
+    /** True while any popup is open: the focus is the popup's then, and the page behind leaves it alone. */
+    val any: Boolean get() = stack.isNotEmpty()
+
     /** Whether a handler living in [popup] (null for a normal screen) gets the pad buttons right now. */
     fun accepts(popup: Any?): Boolean = if (popup == null) stack.isEmpty() else stack.lastOrNull() === popup
 }
+
+/**
+ * Gives the focus to an item of a page, unless a popup is open. A page that asks while one of its
+ * popups is up would show its selector behind the popup, and lose the place the popup was opened from.
+ */
+fun FocusRequester.requestPageFocus(): Boolean = !OpenPopups.any && runCatching { requestFocus() }.getOrDefault(false)
 
 /** The popup this part of the screen is inside of, null on a normal screen. See [OpenPopups]. */
 val LocalPopup = staticCompositionLocalOf<Any?> { null }

@@ -29,7 +29,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -91,6 +93,7 @@ fun NeonPopup(
     val keys = remember { FocusRequester() }
     var confirmDown by remember { mutableStateOf(false) }
     var focusInside by remember { mutableStateOf(false) }
+    var panelFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(26.dp)
 
     DisposableEffect(title) {
@@ -111,17 +114,23 @@ fun NeonPopup(
 
     // The popup sets its own width; the platform's default one is too narrow for some of them.
     PadDialog(onDismissRequest = ::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val focusManager = LocalFocusManager.current
         PadHandler { button -> byButton.firstOrNull { it.button == button }?.let(::choose) }
-        // The panel takes the focus unless something inside it already has.
-        LaunchedEffect(Unit) {
-            repeat(10) {
-                if (focusInside || runCatching { keys.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+        // The panel takes the focus unless something inside it already has, and takes it back
+        // whenever nothing inside holds it any more: an item that had it can leave the popup (a
+        // list that is read again, a row that is removed), and a popup without the focus shows no
+        // selector. A popup's window can also take longer than a few frames to appear on a busy
+        // device, so the request is repeated until it is taken.
+        LaunchedEffect(focusInside) {
+            if (focusInside) return@LaunchedEffect
+            repeat(FocusTries) {
+                if (runCatching { keys.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
                 withFrameNanos { }
             }
         }
         Column(
             (if (fillScreen) Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.92f) else Modifier.padding(vertical = 16.dp).widthIn(min = 380.dp, max = maxWidth))
-                .onFocusChanged { focusInside = it.hasFocus }
+                .onFocusChanged { focusInside = it.hasFocus; panelFocused = it.isFocused }
                 .focusRequester(keys)
                 .onKeyEvent { event ->
                     when (event.key) {
@@ -133,6 +142,13 @@ fun NeonPopup(
                                 confirmDown = false
                                 choose(pressConfirm)
                             }
+                            true
+                        }
+                        // With the focus on the panel itself no row shows the selector, and the D-pad
+                        // has no neighbour to move to: any direction goes to the first row instead.
+                        Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight -> {
+                            if (!panelFocused) return@onKeyEvent false
+                            if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(FocusDirection.Enter)
                             true
                         }
                         else -> false
@@ -170,6 +186,9 @@ fun NeonPopup(
 
 private const val LogTag = "Popup"
 
+/** How many frames a popup keeps asking for the focus: a few seconds. */
+private const val FocusTries = 300
+
 /**
  * Gives the focus to [requester] when a popup opens. A popup's window is not laid out yet when
  * its content is first composed, so the request is repeated for a few frames until it is taken.
@@ -180,7 +199,7 @@ fun PopupFocus(requester: FocusRequester, key: Any? = Unit) {
     // A preview has no keys to send, and a focused text field would blink its cursor in it for ever.
     if (LocalInspectionMode.current) return
     LaunchedEffect(key) {
-        repeat(10) {
+        repeat(FocusTries) {
             if (runCatching { requester.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             withFrameNanos { }
         }
