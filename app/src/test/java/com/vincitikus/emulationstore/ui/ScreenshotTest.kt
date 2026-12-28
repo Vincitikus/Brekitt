@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -883,6 +884,37 @@ class ScreenshotTest {
     @Test fun homeSideList() {
         homeWith(com.vincitikus.emulationstore.data.settings.HomeLayout.SideList)
         shoot("02-home-side-list", "Super Nintendo") { HomeScreen({}, {}, {}, {}, {}, {}) }
+    }
+
+    /** A layout just picked in the settings shows its selector at once, and a console is selected again when its page closes. */
+    private fun selectorComesBack(layout: HomeLayout, start: String) {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        homeWith(layout)
+        val open = androidx.compose.runtime.mutableStateOf<String?>(null)
+        shoot("02-home-selector-${layout.name}", start) {
+            val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) {
+                if (open.value == null) pages.SaveableStateProvider("home") { HomeScreen({ open.value = it }, {}, {}, {}, {}, {}) }
+            }
+        }
+        fun isSelected(text: String) = compose.onAllNodes(androidx.compose.ui.test.isFocused()).fetchSemanticsNodes().any { node ->
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == text } == true ||
+                node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.any { it == text } == true
+        }
+        compose.waitUntil(5_000) { isSelected(start) }
+        compose.onAllNodesWithText("Super Nintendo").onFirst().performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("snes", open.value)
+        open.value = null
+        compose.waitUntil(5_000) { isSelected("Super Nintendo") }
+    }
+
+    @Test fun gridSelectorComesBack() = selectorComesBack(HomeLayout.Grid, "All Games")
+
+    @Test fun onlyAnItemOnTheScreenIsSelected() {
+        org.junit.Assert.assertEquals("snes", com.vincitikus.emulationstore.ui.home.placeInView("snes", listOf("library", "snes")))
+        org.junit.Assert.assertEquals("wii", com.vincitikus.emulationstore.ui.home.placeInView("library", listOf("wii", "snes")))
+        org.junit.Assert.assertEquals("snes", com.vincitikus.emulationstore.ui.home.placeInView("snes", emptyList()))
     }
 
     @Test fun playCalendarFull() {

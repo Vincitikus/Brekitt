@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
@@ -25,11 +26,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,8 +55,10 @@ import com.vincitikus.emulationstore.ui.components.NeonTopBar
 import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.components.SystemIcon
+import com.vincitikus.emulationstore.ui.components.keysInUse
 import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.components.systemLook
+import com.vincitikus.emulationstore.ui.components.takePageFocus
 import com.vincitikus.emulationstore.ui.components.rememberSystemLogo
 import com.vincitikus.emulationstore.ui.components.Pill
 import androidx.compose.foundation.Image
@@ -200,19 +207,30 @@ internal fun gamesCount(count: Int): String = pluralStringResource(R.plurals.gam
 
 @Composable
 private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit) {
+    val state = rememberLazyGridState()
+    // The card the selector starts on: the one opened last, so coming back from a console finds it again.
+    var place by rememberSaveable { mutableStateOf(LibraryKey) }
+    val first = remember { FocusRequester() }
+    val keys = keysInUse()
+    LaunchedEffect(keys) {
+        place = placeInView(place, state.layoutInfo.visibleItemsInfo.map { it.key })
+        first.takePageFocus()
+    }
+    fun start(key: String) = if (key == place) Modifier.focusRequester(first) else Modifier
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
+        state = state,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = systemBarHeight() + 44.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item(key = "library") {
-            Tile(str(R.string.library), gamesCount(total), Neon.Magenta, onOpenLibrary) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
+        item(key = LibraryKey) {
+            Tile(str(R.string.library), gamesCount(total), Neon.Magenta, { place = LibraryKey; onOpenLibrary() }, start(LibraryKey)) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
         }
         items(systems, key = { it.slug }) { system ->
             val look = systemLook(system.slug, system.name)
             val logo = rememberSystemLogo(look, system.slug)
-            Tile(system.name, gamesCount(system.count), look.color, { onOpenSystem(system.slug) }) {
+            Tile(system.name, gamesCount(system.count), look.color, { place = system.slug; onOpenSystem(system.slug) }, start(system.slug)) {
                 if (logo != 0) Image(
                     painterResource(logo), system.name, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.94f)),
                     contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(TileArt),
@@ -222,14 +240,21 @@ private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (
     }
 }
 
+/** The key of the card for all games, which no console's name can be. */
+internal const val LibraryKey = "library"
+
+/** [wanted] while it is among the items on the screen, else the first of those: only an item that is there can be selected. */
+internal fun placeInView(wanted: String, visible: List<Any>): String =
+    if (visible.isEmpty() || wanted in visible) wanted else visible.first().toString()
+
 private val TileArt = 54.dp
 
 /** One card of the grid, coloured like the same console's card in the carousel but without a glow. */
 @Composable
-private fun Tile(title: String, detail: String, color: Color, onClick: () -> Unit, art: @Composable () -> Unit) {
+private fun Tile(title: String, detail: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier, art: @Composable () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        Modifier.fillMaxWidth().neonClickable(shape, glow = false, color = color, onClick = onClick)
+        modifier.fillMaxWidth().neonClickable(shape, glow = false, color = color, onClick = onClick)
             .background(Neon.Panel).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

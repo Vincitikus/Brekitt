@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -234,7 +235,7 @@ fun HomeContinue(
         SectionTitle(str(R.string.consoles), Modifier.padding(start = 24.dp, bottom = 4.dp))
         val cards: @Composable (Modifier) -> Unit = { size ->
             LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item(key = "library") { LogoCard(null, if (recent.isEmpty()) size.focusRequester(first) else size, onClick = onOpenLibrary) }
+                item(key = LibraryKey) { LogoCard(null, if (recent.isEmpty()) size.focusRequester(first) else size, onClick = onOpenLibrary) }
                 items(systems, key = { it.slug }) { system -> LogoCard(system, size) { onOpenSystem(system.slug) } }
             }
         }
@@ -257,22 +258,29 @@ fun HomeSideList(
     val current = systems.firstOrNull { it.slug == selected }
     val games = remember(library, selected) { if (selected.isEmpty()) library.games else library.games.filter { it.system == selected } }
     val first = remember { FocusRequester() }
+    val state = rememberLazyListState()
     val keys = keysInUse()
-    LaunchedEffect(keys) { first.takePageFocus() }
+    // The console the selector starts on: the chosen one, so coming back from its games finds it again.
+    var place by remember { mutableStateOf(selected.ifEmpty { LibraryKey }) }
+    LaunchedEffect(keys) {
+        place = placeInView(selected.ifEmpty { LibraryKey }, state.layoutInfo.visibleItemsInfo.map { it.key })
+        first.takePageFocus()
+    }
+    fun start(key: String) = if (key == place) Modifier.focusRequester(first) else Modifier
 
     Row(Modifier.fillMaxSize().padding(start = 14.dp, top = 4.dp)) {
         LazyColumn(
-            Modifier.width(170.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.width(170.dp), state, verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(top = 2.dp, bottom = systemBarHeight() + 40.dp, start = 2.dp, end = 2.dp),
         ) {
             items(systems, key = { it.slug }) { system ->
                 LogoCard(
-                    system, Modifier.fillMaxWidth().height(50.dp).then(if (system.slug == systems.first().slug) Modifier.focusRequester(first) else Modifier),
+                    system, Modifier.fillMaxWidth().height(50.dp).then(start(system.slug)),
                     selected = system.slug == selected, onFocused = { selected = system.slug },
                 ) { onOpenSystem(system.slug) }
             }
-            item(key = "library") {
-                LogoCard(null, Modifier.fillMaxWidth().height(50.dp), selected = selected.isEmpty(), onFocused = { selected = "" }, onClick = onOpenLibrary)
+            item(key = LibraryKey) {
+                LogoCard(null, Modifier.fillMaxWidth().height(50.dp).then(start(LibraryKey)), selected = selected.isEmpty(), onFocused = { selected = "" }, onClick = onOpenLibrary)
             }
         }
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
