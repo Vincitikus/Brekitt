@@ -197,6 +197,19 @@ class PadKeysDialogTest {
         assertEquals(1 to 1, confirmed to dismissed)
     }
 
+    /** Back ends the touch mode before the page closes, so the page behind it opens with its selector. */
+    @Test fun theBackButtonBringsTheSelectorBackFirst() {
+        style = ControllerStyle.Xbox
+        val order = ArrayList<String>()
+        val press = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_B)
+        assertTrue(keys.onKey(press, { order += "back"; true }, { order += "selector" }))
+        assertEquals(listOf("selector", "back"), order)
+        // A swipe back on the screen is a touch, and stays one.
+        order.clear()
+        keys.onKey(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK), { order += "back"; true }, { order += "selector" })
+        assertEquals(listOf("back"), order)
+    }
+
     /** The release of the press that opened a popup, and a button held down, must not answer it. */
     @Test fun onlyAPressThatStartedInThePopupCounts() {
         style = ControllerStyle.Xbox

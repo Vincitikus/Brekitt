@@ -73,7 +73,7 @@ class PadKeys(
     /**
      * Handles one key event of a window. [deliver] hands an event to that window's own handling
      * and must not come back here. [unused] is called for a select button that nothing took
-     * and for the buttons the screens react to themselves: after a touch nothing has the focus, and only
+     * and for back and the buttons the screens react to themselves: after a touch nothing has the focus, and only
      * the D-pad ends that by itself. Returns true when the event is used up.
      */
     fun onKey(event: KeyEvent, deliver: (KeyEvent) -> Boolean, unused: () -> Unit): Boolean {
@@ -116,6 +116,8 @@ class PadKeys(
                     }
                 }
                 if (action.keyCode == event.keyCode) return deliver(event)
+                // Before the page closes, so the one behind it can show its selector as it comes back.
+                if (firstDown && action.keyCode == KeyEvent.KEYCODE_BACK) unused()
                 val used = deliver(
                     KeyEvent(event.downTime, event.eventTime, event.action, action.keyCode, event.repeatCount, event.metaState,
                         event.deviceId, event.scanCode, event.flags, event.source),
