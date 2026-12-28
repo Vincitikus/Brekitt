@@ -61,6 +61,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
     var openedKey by rememberSaveable { mutableStateOf<String?>(null) }
     val returnTo = remember { openedKey }
     val lastGame = remember { FocusRequester() }
+    val firstResult = remember { FocusRequester() }
     var lastGameFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (returnTo == null) { focus.requestPageFocus(); return@LaunchedEffect }
@@ -86,7 +87,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             leadingIcon = { Icon(Icons.Filled.Search, null) },
             trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, str(R.string.action_clear)) } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).leftWithDpad().focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).leftWithDpad(firstResult).focusRequester(focus),
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -100,7 +101,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
                     items(results, key = { it.key }) { game ->
                         GameCard(
                             game, badges, showSystem = true, onClick = { openedKey = game.key; onOpenGame(game.key) },
-                            modifier = if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier,
+                            modifier = (if (game === results.first()) Modifier.focusRequester(firstResult) else Modifier).then(if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier),
                             sourceBadge = if (settings.enabledSources.size > 1) sourceBadge(game.sourceIds, names) else null,
                         )
                     }

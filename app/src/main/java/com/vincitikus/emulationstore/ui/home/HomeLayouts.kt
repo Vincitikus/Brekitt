@@ -120,7 +120,7 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
         game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile)
     } ?: return false
     if (container.missingCore(with, game.system, file) != null) return false
-    return runCatching { context.startActivity(with.emulator.intent(context, with.packageName, file, game.system)) }
+    return runCatching { with.start(context, file, game.system) }
         .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }
         .onSuccess {
             AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName}) from the home screen")

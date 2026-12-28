@@ -4,8 +4,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.ComponentActivity
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import com.vincitikus.emulationstore.data.systems.GameFiles
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
@@ -41,7 +46,26 @@ class Emulator(
 }
 
 /** An emulator that is on this device, under the package it is installed as. */
-class InstalledEmulator(val emulator: Emulator, val packageName: String)
+class InstalledEmulator(val emulator: Emulator, val packageName: String) {
+    /**
+     * Starts [file] in it. RetroArch with another game still open only closes when it is asked for
+     * a new one, so when the app is in front again at once it is asked a second time.
+     */
+    fun start(context: Context, file: File, system: String) {
+        val intent = emulator.intent(context, packageName, file, system)
+        context.startActivity(intent)
+        val activity = context as? ComponentActivity ?: return
+        if (emulator.id == "retroarch") activity.lifecycleScope.launch {
+            delay(ClosesWithinMs)
+            if (activity.lifecycle.currentState == Lifecycle.State.RESUMED) runCatching { context.startActivity(intent) }
+        }
+    }
+
+    companion object {
+        /** Coming back sooner than this after a start means that an earlier game was closed. */
+        const val ClosesWithinMs = 900L
+    }
+}
 
 object EmulatorCatalog {
     private fun view(start: Emulator.Start, activity: String? = null, action: String = Intent.ACTION_VIEW): Intent =

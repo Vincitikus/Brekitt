@@ -355,7 +355,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
                 missingCore.value = missing
                 return@launch
             }
-            val started = file != null && runCatching { context.startActivity(with.emulator.intent(context, with.packageName, file, game.system)) }
+            val started = file != null && runCatching { with.start(context, file, game.system) }
                 .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }.isSuccess
             if (started) {
                 AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName})")
@@ -431,8 +431,10 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     fun cameBack(why: String, noCore: String) {
         container.playerSettings.memory.cameBack(gameKey)?.let { settingsTrial.value = it }
         trustedStart?.let { (core, at) ->
+            val away = android.os.SystemClock.elapsedRealtime() - at
+            if (away < InstalledEmulator.ClosesWithinMs) return@let
             trustedStart = null
-            if (android.os.SystemClock.elapsedRealtime() - at < 6_000) {
+            if (away < 6_000) {
                 viewModelScope.launch { container.settings.updatePrefs { it.copy(trustedCores = it.trustedCores - core) } }
                 say(noCore)
             }
@@ -582,6 +584,13 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     val extraFiles = page.extras
                     val extraStates by remember(extraFiles) { extras.observe(extraFiles) }.collectAsState(emptyList())
                     LaunchedEffect(Unit) { primary.requestPageFocus() }
+                    val active = download?.status?.isActive == true
+                    val paused = download?.status == DownloadStatus.Paused
+                    // Cancel and Delete go away with what they end, and the selector then belongs on the main button.
+                    var backToMain by remember { mutableStateOf(false) }
+                    LaunchedEffect(active || paused, installed) {
+                        if (backToMain) { backToMain = false; primary.requestPageFocus() }
+                    }
                     Row(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
                         Column(Modifier.width(210.dp).padding(top = 16.dp)) {
                             CoverImage(
@@ -621,43 +630,35 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 Modifier.padding(top = 14.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                when {
-                                    download?.status?.isActive == true -> {
-                                        ActionButton(Icons.Filled.Pause, str(R.string.action_pause), Modifier.focusRequester(primary), filled = true) { vm.pause() }
-                                        ActionButton(Icons.Filled.Close, str(R.string.action_cancel)) { vm.cancel() }
-                                    }
-                                    download?.status == DownloadStatus.Paused -> {
-                                        ActionButton(Icons.Filled.PlayArrow, str(R.string.action_resume), Modifier.focusRequester(primary), filled = true) { vm.resume() }
-                                        ActionButton(Icons.Filled.Close, str(R.string.action_cancel)) { vm.remove() }
-                                    }
-                                    game.system == Steam.System -> {
-                                        ActionButton(Icons.Filled.PlayArrow, str(R.string.action_play), Modifier.focusRequester(primary), filled = true) {
-                                            startGame(game)
-                                        }
-                                    }
-                                    installed -> {
-                                        val toInstall = androidGame?.installed == false
-                                        ActionButton(
-                                            if (toInstall) Icons.Filled.SystemUpdateAlt else Icons.Filled.PlayArrow,
-                                            str(if (toInstall) R.string.action_install else R.string.action_play), Modifier.focusRequester(primary), filled = true,
-                                        ) {
-                                            startGame(game)
-                                        }
-                                        if (androidGame?.newer == true) {
-                                            ActionButton(Icons.Filled.SystemUpdateAlt, str(R.string.action_update)) { vm.playAndroid(context, update = true) }
-                                        }
-                                        if (ui.badges.isInRomFolder(game)) ActionButton(Icons.Filled.Delete, str(R.string.action_delete)) { confirmDelete = true }
-                                    }
-                                    game.downloadable -> ActionButton(
-                                        if (download?.status == DownloadStatus.Failed) Icons.Filled.Refresh else Icons.Filled.Download,
-                                        str(if (download?.status == DownloadStatus.Failed) R.string.action_retry else R.string.action_download),
-                                        Modifier.focusRequester(primary), filled = true,
+                                val failed = download?.status == DownloadStatus.Failed
+                                val toInstall = androidGame?.installed == false
+                                // One button that changes, not one for each state: a button that is taken away drops the selector.
+                                val main: Triple<ImageVector, Int, () -> Unit>? = when {
+                                    active -> Triple(Icons.Filled.Pause, R.string.action_pause) { vm.pause() }
+                                    paused -> Triple(Icons.Filled.PlayArrow, R.string.action_resume) { vm.resume() }
+                                    game.system == Steam.System -> Triple(Icons.Filled.PlayArrow, R.string.action_play) { startGame(game) }
+                                    installed -> Triple(
+                                        if (toInstall) Icons.Filled.SystemUpdateAlt else Icons.Filled.PlayArrow,
+                                        if (toInstall) R.string.action_install else R.string.action_play,
+                                    ) { startGame(game) }
+                                    game.downloadable -> Triple(
+                                        if (failed) Icons.Filled.Refresh else Icons.Filled.Download, if (failed) R.string.action_retry else R.string.action_download,
                                     ) { vm.download(notOffered) }
+                                    else -> null
+                                }
+                                main?.let { (icon, label, act) -> ActionButton(icon, str(label), Modifier.focusRequester(primary), filled = true, onClick = act) }
+                                if (active || paused) {
+                                    ActionButton(Icons.Filled.Close, str(R.string.action_cancel)) { backToMain = true; if (active) vm.cancel() else vm.remove() }
+                                } else if (installed && game.system != Steam.System) {
+                                    if (androidGame?.newer == true) {
+                                        ActionButton(Icons.Filled.SystemUpdateAlt, str(R.string.action_update)) { vm.playAndroid(context, update = true) }
+                                    }
+                                    if (ui.badges.isInRomFolder(game)) ActionButton(Icons.Filled.Delete, str(R.string.action_delete)) { backToMain = true; confirmDelete = true }
                                 }
                                 ActionButton(
                                     if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                     str(if (favorite) R.string.action_unfavorite else R.string.action_favorite),
-                                    if (!installed && !game.downloadable && game.system != Steam.System && download?.status?.isActive != true && download?.status != DownloadStatus.Paused) Modifier.focusRequester(primary) else Modifier,
+                                    if (main == null) Modifier.focusRequester(primary) else Modifier,
                                 ) { vm.toggleFavorite() }
                                 if (installed || game.system == Steam.System) settingsFor?.let { ask ->
                                     ActionButton(Icons.Filled.Tune, str(R.string.player_settings)) { playerSettings = ask }
