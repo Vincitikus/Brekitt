@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.data.model.Source
 import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.ui.LocalContainer
@@ -58,6 +59,7 @@ import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 fun sourceIcon(type: SourceType): ImageVector = when (type) {
@@ -145,7 +147,7 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
                     IconButton(onClick = { move(source, 1) }, enabled = index < sources.lastIndex) { Icon(Icons.Filled.ArrowDownward, str(R.string.move_down)) }
                     Switch(
                         checked = source.enabled,
-                        onCheckedChange = { on -> scope.launch { container.settings.saveSource(source.copy(enabled = on)) } },
+                        onCheckedChange = { on -> scope.launch { switchSource(container, source, on) } },
                     )
                 }
             }
@@ -165,4 +167,13 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
             }
         }
     }
+}
+
+/** Switches [source] on or off. One switched on is read at once: syncs passed it by until now. */
+internal suspend fun switchSource(container: AppContainer, source: Source, on: Boolean) {
+    container.settings.saveSource(source.copy(enabled = on))
+    if (!on) return
+    // The sync reads the sources from the settings, which hear of the change a moment later.
+    container.settings.settings.first { it.source(source.id)?.enabled != false }
+    container.sync.start(onlySource = source.id)
 }

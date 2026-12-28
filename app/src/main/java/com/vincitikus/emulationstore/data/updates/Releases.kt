@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.data.updates
 
+import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -25,6 +26,8 @@ data class ReleaseSource(
      * installer's address, with {version} where the version goes.
      */
     val template: String? = null,
+    /** The same for devices without a 64-bit chip, when they need another file. */
+    val template32: String? = null,
 ) {
     val address: String get() = if (site == GitHub) "https://api.github.com/repos/$owner/$project/releases?per_page=10"
     else "${site.trimEnd('/')}/api/v1/repos/$owner/$project/releases?limit=10"
@@ -66,7 +69,7 @@ data class Release(val tag: String, val beta: Boolean, val files: List<ReleaseFi
      */
     fun installer(remembered: String? = null): ReleaseFile? {
         if (files.size <= 1) return files.firstOrNull()
-        remembered?.let { kind -> files.firstOrNull { kindOf(it.name) == kind } }?.let { return it }
+        remembered?.let { kind -> files.firstOrNull { kindOf(it.name) == kind && runs(it) } }?.let { return it }
         val scored = files.groupBy(::score).toSortedMap(compareByDescending { it })
         return scored.entries.first().value.singleOrNull()
     }
@@ -75,13 +78,32 @@ data class Release(val tag: String, val beta: Boolean, val files: List<ReleaseFi
         /** A file name without its version, so the same kind of installer is found again in the next release. */
         fun kindOf(name: String): String = name.lowercase().replace(Regex("v?\\d+(\\.\\d+)*"), "").replace(Regex("[^a-z]+"), "-").trim('-')
 
-        /** Higher is a better fit for a 64-bit ARM handheld or phone. */
+        /** The chips this device runs programs for, the best one first. */
+        val deviceChips: List<String> get() = Build.SUPPORTED_ABIS?.toList().orEmpty().ifEmpty { listOf("arm64-v8a") }
+
+        /** The chips a file is made for by its name; empty when the name doesn't say. */
+        private fun chips(name: String): Set<String> = buildSet {
+            val text = name.lowercase()
+            if (listOf("arm64", "aarch64", "armv8").any { it in text }) add("arm64-v8a")
+            if (listOf("armeabi", "armv7", "arm32").any { it in text }) add("armeabi-v7a")
+            if (listOf("x86_64", "x86-64", "x64").any { it in text }) add("x86_64")
+            if ("x86" in text.replace("x86_64", "").replace("x86-64", "")) add("x86")
+        }
+
+        private fun runs(file: ReleaseFile): Boolean = chips(file.name).let { made -> made.isEmpty() || deviceChips.any { it in made } }
+
+        /** Higher is a better fit for this device. */
         fun score(file: ReleaseFile): Int {
             val name = file.name.lowercase()
-            var score = 0
-            if (listOf("arm64", "aarch64", "armv8").any { it in name }) score += 3
+            val made = chips(name)
+            var score = when {
+                made.isEmpty() -> 0
+                deviceChips.first() in made -> 3
+                runs(file) -> -1
+                else -> -5
+            }
             if ("universal" in name) score += 1
-            if (listOf("x86", "x64", "armeabi", "armv7", "arm32", "chromeos").any { it in name }) score -= 5
+            if ("chromeos" in name) score -= 5
             if (listOf("debug", "legacy").any { it in name }) score -= 2
             return score
         }
@@ -127,7 +149,7 @@ open class ReleaseFeed(private val client: OkHttpClient) {
         val request = Request.Builder().url(source.address).header("Accept", "application/json").build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            parse(response.body.string(), betas, source.template)
+            parse(response.body.string(), betas, source.template32?.takeIf { Release.deviceChips.none { chip -> "64" in chip } } ?: source.template)
         }
     }
 

@@ -182,12 +182,23 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     /** The console's first packed game: asked once whether such games are unpacked, with what the app recommends. */
     val unzipQuestion = MutableStateFlow<UnzipAdvice.Advice?>(null)
 
+    /** True while the app looks inside the archive before it asks. */
+    val lookingInside = MutableStateFlow(false)
+
     fun download(notOffered: String) {
+        if (lookingInside.value) return
         val game = ui.value.game ?: return
         val current = container.settings.current
         if (!game.isFolder && Archives.isArchive(game.fileName) && current.options(game.system).autoExtract == null && game.system !in current.prefs.unzipAsked) {
             // The question waits a moment for a look inside the archive on its source.
-            viewModelScope.launch { unzipQuestion.value = container.downloads.advice(game.system, game.fileName, container.archivePeek.names(game)) }
+            lookingInside.value = true
+            viewModelScope.launch {
+                try {
+                    unzipQuestion.value = container.downloads.advice(game.system, game.fileName, container.archivePeek.names(game))
+                } finally {
+                    lookingInside.value = false
+                }
+            }
             return
         }
         start(notOffered)
@@ -499,6 +510,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val retro = LocalContainer.current.retro
     val biosOffer by vm.biosOffer.offer.collectAsState()
     val unzipQuestion by vm.unzipQuestion.collectAsState()
+    val lookingInside by vm.lookingInside.collectAsState()
     val notOffered = str(R.string.detail_no_source)
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -666,6 +678,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 }
                             }
                             androidProgress?.let { Text(str(R.string.android_preparing, (it * 100).toInt()), color = Neon.Text, modifier = Modifier.padding(top = 8.dp)) }
+                            if (lookingInside) Text(str(R.string.emulators_checking), color = Neon.Text, modifier = Modifier.padding(top = 8.dp))
                             ui.message?.let { Text(it, color = Neon.Error, modifier = Modifier.padding(top = 8.dp)) }
                             extrasOpen?.let { kind ->
                                 ExtrasDialog(kind, extraStates, settings, onDownload = { files -> scope.launch { extras.download(files) } }) { extrasOpen = null }

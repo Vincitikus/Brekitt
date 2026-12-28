@@ -123,10 +123,7 @@ object RomStorage {
             }
             val buffer = ByteArray(BufferSize)
             for (entry in archive.entries()) {
-                val out = File(root, entry.name).canonicalFile
-                if (!out.path.startsWith(root.path + File.separator)) {
-                    throw IOException("Unsafe path in zip: ${entry.name}")
-                }
+                val out = StreamedZip.resolve(root, entry.name)
                 if (entry.isDirectory) {
                     out.mkdirs()
                 } else {

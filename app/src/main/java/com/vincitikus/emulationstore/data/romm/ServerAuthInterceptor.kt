@@ -1,6 +1,7 @@
 package com.vincitikus.emulationstore.data.romm
 
 import okhttp3.Interceptor
+import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 
@@ -20,13 +21,27 @@ class ServerAuthInterceptor(
         if (!request.isHttps && !allowHttp()) {
             throw IOException("Insecure (http) connections are turned off in Settings.")
         }
-        if (request.header("Authorization") != null) return chain.proceed(request)
+        request.header("Authorization")?.let { return proceed(chain, request, it) }
         val tagged = request.tag(ServerAuth::class.java)
         val header = when {
             tagged != null && tagged != ServerAuth.None -> tagged.header()
             // The longest matching base wins when two servers share a host.
             else -> servers().filter { it.owns(request.url) }.maxByOrNull { it.baseUrl.encodedPath.length }?.auth?.header()
         } ?: return chain.proceed(request)
-        return chain.proceed(request.newBuilder().header("Authorization", header).build())
+        return proceed(chain, request.newBuilder().header("Authorization", header).build(), header)
+    }
+
+    /**
+     * A server that answers http by pointing to its https address is asked there again with the
+     * sign-in, which is dropped on the way when the address changes. Only the same machine gets
+     * it, and only on the way to https.
+     */
+    private fun proceed(chain: Interceptor.Chain, request: Request, header: String): Response {
+        val response = chain.proceed(request)
+        val moved = response.request
+        val refused = response.code == 401 || response.code == 403
+        if (!refused || request.isHttps || !moved.isHttps || moved.url.host != request.url.host || moved.header("Authorization") != null) return response
+        response.close()
+        return chain.proceed(moved.newBuilder().header("Authorization", header).build())
     }
 }

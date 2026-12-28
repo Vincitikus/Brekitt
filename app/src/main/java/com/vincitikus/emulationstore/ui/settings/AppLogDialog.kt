@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
+import com.vincitikus.emulationstore.ui.theme.scaled
 import kotlinx.coroutines.launch
 
 /** How many of the newest lines the viewer shows; the exported file has everything. */
@@ -95,7 +96,7 @@ fun AppLogDialog(lines: List<String>, onExport: () -> Unit, onClear: () -> Unit,
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                     items(lines.size) { index ->
                         val line = lines[index]
-                        Text(line, color = lineColor(line), fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
+                        Text(line, color = lineColor(line), fontFamily = FontFamily.Monospace, fontSize = 11.sp.scaled, lineHeight = 15.sp.scaled)
                     }
                 }
             }
