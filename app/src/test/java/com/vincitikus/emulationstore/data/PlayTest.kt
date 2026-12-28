@@ -162,6 +162,16 @@ class PlayTest {
         assertNull(unknown.getStringArrayExtra("AppStartParameters"))
     }
 
+    @Test fun aWiiUGameWithADotInItsNameIsHandedToCemusGameScreen() {
+        install("info.cemu.cemu")
+        val game = File(context.cacheDir, "New Super Mario Bros. U (USA).wua").apply { writeText("x") }
+        val intent = EmulatorCatalog.installed(context, "wiiu").single().let { it.emulator.intent(context, it.packageName, game, "wiiu") }
+        assertEquals(android.content.ComponentName("info.cemu.cemu", "info.cemu.cemu.emulation.EmulationActivity"), intent.component)
+        assertEquals("content", intent.data!!.scheme)
+        // Cemu tells the kind of game from the ending of the address.
+        assertTrue(intent.dataString!!.endsWith(".wua"))
+    }
+
     @Test fun flycastReachesTheTracksBesideACueSheetAndNothingElse() {
         install("com.flycast.emulator")
         val dir = File(context.cacheDir, "dc").apply { deleteRecursively(); mkdirs() }.canonicalFile

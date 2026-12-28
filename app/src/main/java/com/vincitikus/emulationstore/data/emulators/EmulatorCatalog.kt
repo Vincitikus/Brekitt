@@ -150,7 +150,10 @@ object EmulatorCatalog {
             view(it, "com.flycast.emulator.MainActivity").setDataAndType(it.uriInFolder(), "application/octet-stream")
         },
         Emulator("azahar", "Azahar", listOf("io.github.azahar_emu.azahar", "org.azahar_emu.azahar"), setOf("3ds")) { view(it) },
-        Emulator("cemu", "Cemu", listOf("info.cemu.cemu"), setOf("wiiu")) { view(it) },
+        Emulator("cemu", "Cemu", listOf("info.cemu.cemu"), setOf("wiiu")) {
+            // Named, because its filter for files misses every name with a dot before the ending, like "Bros. U.wua".
+            view(it, "info.cemu.cemu.emulation.EmulationActivity")
+        },
         Emulator("armsx3", "ARMSX3", listOf("com.armsx3", "com.armsx3.play"), setOf("ps3")) {
             // It opens games by their plain path only, and an unpacked disc by its folder.
             Intent(Intent.ACTION_VIEW).setComponent(ComponentName(it.packageName, "com.armsx2.Main"))
@@ -172,7 +175,7 @@ object EmulatorCatalog {
                 .putExtra("game_uri", it.file.absolutePath)
         },
         Emulator("yabasanshiro", "Yaba Sanshiro 2", listOf("org.devmiyax.yabasanshioro2.pro", "org.devmiyax.yabasanshioro2"), setOf("saturn")) { view(it) },
-        Emulator("scummvm", "ScummVM", listOf("org.scummvm.scummvm"), setOf("scummvm")) { view(it) },
+        Emulator("scummvm", "ScummVM", listOf("org.scummvm.scummvm"), setOf("scummvm")) { null }, // It takes no games from other apps.
     )
 
     /**
