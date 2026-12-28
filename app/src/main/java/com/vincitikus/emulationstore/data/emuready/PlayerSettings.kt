@@ -29,17 +29,22 @@ class PlayerSettings(private val context: Context, private val emuReady: EmuRead
         else -> ReadyEmulator.entries.firstOrNull { it.type == with.emulator.id && game.system in it.consoles }
     }
 
-    private fun dolphinFolder(packageName: String): Uri = DocumentsContract.buildTreeDocumentUri("$packageName.user", DolphinRoot)
+    /** Dolphin's whole folder. It calls it "root", but "root/" once the user has picked it. */
+    private fun isDolphinFolder(packageName: String, tree: Uri): Boolean =
+        tree.authority == "$packageName.user" && DocumentsContract.getTreeDocumentId(tree).trimEnd('/') == DolphinRoot
+
+    private fun dolphinFolder(packageName: String): Uri? =
+        context.contentResolver.persistedUriPermissions.firstOrNull { it.isWritePermission && isDolphinFolder(packageName, it.uri) }?.uri
 
     /** Whether the user still has to open the folder of [emulator], installed as [packageName], for the app. */
-    fun needsFolder(emulator: ReadyEmulator, packageName: String?): Boolean = emulator == ReadyEmulator.Dolphin && packageName != null &&
-        context.contentResolver.persistedUriPermissions.none { it.isWritePermission && it.uri == dolphinFolder(packageName) }
+    fun needsFolder(emulator: ReadyEmulator, packageName: String?): Boolean =
+        emulator == ReadyEmulator.Dolphin && packageName != null && dolphinFolder(packageName) == null
 
     /** Where the folder picker should open. */
     fun folderStart(packageName: String): Uri = DocumentsContract.buildRootUri("$packageName.user", DolphinRoot)
 
     /** Keeps the user's permission for the folder [tree]. False when it is not the emulator's own. */
-    fun acceptFolder(packageName: String, tree: Uri): Boolean = tree == dolphinFolder(packageName) && runCatching {
+    fun acceptFolder(packageName: String, tree: Uri): Boolean = isDolphinFolder(packageName, tree) && runCatching {
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }.onFailure { AppLog.warn("EmuReady", "The permission for the emulator's folder could not be kept", it) }.isSuccess
 
@@ -77,7 +82,7 @@ class PlayerSettings(private val context: Context, private val emuReady: EmuRead
             }
             ReadyEmulator.Dolphin -> {
                 val id = file?.let(DiscIds::dolphin) ?: throw IOException("The game's id could not be read")
-                val tree = DocumentTree(context.contentResolver, dolphinFolder(packageName))
+                val tree = DocumentTree(context.contentResolver, dolphinFolder(packageName) ?: throw IOException("Dolphin's folder is not open to this app"))
                 val folder = tree.folder("GameSettings")
                 val old = tree.read(folder, "$id.ini")
                 if (old != null && !tree.has(folder, "$id.ini.before")) tree.replace(folder, "$id.ini.before", old)

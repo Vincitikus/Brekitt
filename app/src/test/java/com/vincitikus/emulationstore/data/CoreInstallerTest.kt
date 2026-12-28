@@ -140,7 +140,7 @@ class CoreInstallerTest {
         assertTrue(settings.needsFolder(ReadyEmulator.Dolphin, Dolphin))
         assertFalse(settings.needsFolder(ReadyEmulator.Ppsspp, Dolphin))
         assertFalse(settings.acceptFolder(Dolphin, DocumentsContract.buildTreeDocumentUri("$Dolphin.user", "root/GameSettings")))
-        assertTrue(settings.acceptFolder(Dolphin, DocumentsContract.buildTreeDocumentUri("$Dolphin.user", "root")))
+        assertTrue(settings.acceptFolder(Dolphin, DocumentsContract.buildTreeDocumentUri("$Dolphin.user", "root/")))
         assertFalse(settings.needsFolder(ReadyEmulator.Dolphin, Dolphin))
 
         val file = File(user, "GameSettings/GM8E01.ini").apply { parentFile!!.mkdirs(); writeText("[Core]\nMMU = True\n") }
