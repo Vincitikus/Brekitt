@@ -297,6 +297,14 @@ class KnownBugsTest {
         assertTrue("the new source was never asked", requests.any { it.url.encodedPath.startsWith("/new/") })
     }
 
+    /** On a device the sync that followed the save found no such source, and its games only came with the next one. */
+    @Test fun aSavedSourceIsKnownAtOnce() = runBlocking {
+        repeat(30) { n ->
+            container.settings.saveSource(Source("s$n", "S$n", SourceType.Web, endpoints = listOf("http://localhost/$n"), priority = n))
+            assertTrue("source $n is not known yet", container.settings.current.source("s$n") != null)
+        }
+    }
+
     @Test fun aSyncKeepsTheOrderAndTheGamesTheUserGaveACollectionShelf() = runBlocking {
         container.shelves.mirrorCollections("romm", mapOf("c1" to ("Best" to listOf("a", "b"))))
         val shelf = container.shelves.all().single()

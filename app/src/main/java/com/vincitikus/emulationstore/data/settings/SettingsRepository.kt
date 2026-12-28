@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -167,10 +168,14 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val se
     }
 
     suspend fun updateSources(transform: (List<Source>) -> List<Source>) {
+        var written = emptyList<Source>()
         store.edit { prefs ->
             val next = transform(decodeSources(prefs[Keys.Sources]))
             prefs[Keys.Sources] = secrets.encrypt(Codec.encodeToString(SourceList, next))
+            written = next
         }
+        // [current] follows a moment later. What comes next, such as reading the new source, relies on it.
+        withTimeoutOrNull(2_000) { settings.first { it.sources == written } }
     }
 
     suspend fun saveSource(source: Source) = updateSources { list ->
