@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.emulators.InstalledEmulator
@@ -54,6 +55,7 @@ fun PlayerSettingsDialog(
     var found by remember { mutableStateOf<List<PlayerReport>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var using by remember { mutableStateOf(false) }
+    var highlighted by remember { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
 
     fun answer(yes: Boolean, then: () -> Unit = {}) {
@@ -61,6 +63,11 @@ fun PlayerSettingsDialog(
             container.settings.updatePrefs { it.copy(playerSettings = yes) }
             then()
         }
+    }
+
+    fun use(report: PlayerReport) {
+        using = true
+        scope.launch { onUse(report) }
     }
 
     if (!agreed) {
@@ -89,7 +96,7 @@ fun PlayerSettingsDialog(
         str(R.string.player_settings), onDismiss,
         confirm = when {
             failed -> PopupChoice(PadButton.A, str(R.string.action_retry)) { attempt++ }
-            reports.isNotEmpty() && !using -> PopupChoice(PadButton.A, str(R.string.player_settings_use))
+            reports.isNotEmpty() && !using -> PopupChoice(PadButton.A, str(R.string.player_settings_use)) { use(reports[highlighted.coerceIn(reports.indices)]) }
             else -> null
         },
         extras = if (beforePlay && reports.isNotEmpty() && !using) listOf(PopupChoice(PadButton.X, str(R.string.player_settings_without), onClick = onPlay)) else emptyList(),
@@ -107,10 +114,8 @@ fun PlayerSettingsDialog(
                     reports.forEachIndexed { index, report ->
                         val on = if (report.sameDevice) str(R.string.player_settings_same_device) else str(R.string.player_settings_same_chip)
                         val votes = if (report.upVotes > 0) " · " + str(R.string.player_settings_votes, report.upVotes) else ""
-                        PopupOption("${report.label} · ${report.device} · $on$votes", false, if (index == 0) Modifier.focusRequester(focus) else Modifier) {
-                            using = true
-                            scope.launch { onUse(report) }
-                        }
+                        val row = if (index == 0) Modifier.focusRequester(focus) else Modifier
+                        PopupOption("${report.label} · ${report.device} · $on$votes", false, row.onFocusChanged { if (it.hasFocus) highlighted = index }) { use(report) }
                     }
                 }
             }

@@ -642,7 +642,8 @@ class ScreenshotTest {
         shoot("07-game-player-settings", "Player Settings") { GameDetailScreen(game.key, {}, {}, {}) }
         compose.onNodeWithText("Play").performClick()
         shootPopup("07-player-settings", "Odin 3 Max")
-        compose.onAllNodesWithText("Perfect", substring = true).onFirst().performClick()
+        // A touch on the button at the bottom uses the highlighted row.
+        compose.onNode(inPopup("Use These")).performClick()
         var started: android.content.Intent? = null
         compose.waitUntil(10_000) { compose.waitForIdle(); started = started ?: startedApp(); started != null }
         check(started!!.getStringExtra("custom_settings") == "[Core]" && started!!.getStringExtra("title_id") == "0100152000022000") { started.toString() }
