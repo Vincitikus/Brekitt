@@ -103,8 +103,19 @@ object Versions {
             val y = b.getOrElse(i) { 0 }
             if (x != y) return x > y
         }
-        return false
+        val x = testStage(candidate)
+        val y = testStage(current)
+        return if (x.first != y.first) x.first > y.first else x.second > y.second
     }
+
+    /** How far along a test version is (alpha, beta, rc, and its number); a finished version comes after all of them. */
+    private fun testStage(text: String): Pair<Int, Int> {
+        val found = Stage.find(text.lowercase()) ?: return Finished to 0
+        return listOf("alpha", "beta", "rc").indexOf(found.groupValues[1]) to (found.groupValues[2].toIntOrNull() ?: 0)
+    }
+
+    private const val Finished = 3
+    private val Stage = Regex("""^\D*\d+(?:\.\d+)*[-_. ]?(alpha|beta|rc)[-_. ]?(\d*)""")
 }
 
 /** Asks a project's site for its releases. */

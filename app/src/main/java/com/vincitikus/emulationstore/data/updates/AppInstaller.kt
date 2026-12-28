@@ -105,9 +105,10 @@ class AppInstaller(
     suspend fun install(app: Installable, release: Release, file: ReleaseFile): Boolean = withContext(Dispatchers.IO) {
         fun set(change: (InstallState) -> InstallState) = _states.update { all -> all + (app.id to change(all[app.id] ?: InstallState(app))) }
         val folder = File(context.cacheDir, "installers").apply { mkdirs() }
-        // Old installers are not kept: each one is as large as the app it installs.
-        folder.listFiles()?.forEach { it.delete() }
-        val target = File(folder, app.id + ".apk")
+        // The id of an added app is an address, which is no file name.
+        val target = File(folder, app.id.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".apk")
+        // Old installers are not kept: each one is as large as the app it installs. A recent one may still be arriving or being installed.
+        folder.listFiles()?.filter { it == target || System.currentTimeMillis() - it.lastModified() > OldInstallerMs }?.forEach { it.delete() }
         try {
             set { it.copy(progress = 0f, error = null) }
             client.newCall(Request.Builder().url(file.url).build()).execute().use { response ->
@@ -172,6 +173,7 @@ class AppInstaller(
 
     companion object {
         const val DayMs = 24 * 60 * 60 * 1000L
+        private const val OldInstallerMs = 60 * 60 * 1000L
 
         val Self = Installable("self", "Emulation Store", ReleaseSource("Vincitikus", "Emulation-Store"), )
 

@@ -165,6 +165,7 @@
     <string name="emulators_up_to_date">Up To Date</string>
     <string name="error_bios_checksum">The BIOS file %1$s arrived damaged: its checksum does not match the one the source lists. It was deleted. Try downloading it again.</string>
     <string name="error_cant_create_folder">Could not create the folder %1$s. Check file access in Settings.</string>
+    <string name="error_cant_unpack">The archive could not be unpacked. It may be broken or protected by a password.</string>
     <string name="error_cant_save">The download finished but could not be moved into place.</string>
     <string name="error_connect">Could not connect. Is the server on and the address right?</string>
     <string name="error_file_not_found">Not found: %1$s</string>

@@ -141,7 +141,7 @@ class DownloadRunner(
                     }
                     else -> Unit
                 }
-                dao.setStatus(item.gameKey, DownloadStatus.Downloading)
+                dao.carryOn(item.gameKey, DownloadStatus.Downloading)
             }
         }
     }
@@ -179,6 +179,7 @@ class DownloadRunner(
             // A folder on a share: copy it file by file into a staging folder, then swap it in.
             val staging = DownloadRepository.stagingDir(item)
             container.gateway.openFiles(source).use { files -> copyFolder(files, item.remoteKey, staging, progress) }
+            keepOwnFiles(target, staging)
             replace(target, staging)
             origin.delete()
             return@withContext
@@ -217,7 +218,7 @@ class DownloadRunner(
             replace(target, part)
             return@withContext
         }
-        dao.setStatus(item.gameKey, DownloadStatus.Extracting)
+        dao.carryOn(item.gameKey, DownloadStatus.Extracting)
         val staging = DownloadRepository.stagingDir(item)
         staging.deleteRecursively()
         try {
@@ -233,7 +234,7 @@ class DownloadRunner(
         } catch (e: Throwable) {
             staging.deleteRecursively()
             if (e !is Cancelled && e !is Paused) part.delete() // a broken archive is not worth resuming
-            throw e
+            throw unpackError(item, e)
         }
         if (item.isFolder) {
             // RomM's zip of a multi-file game becomes the game's folder.
@@ -254,8 +255,6 @@ class DownloadRunner(
     private suspend fun streamRommFolder(item: DownloadEntity, source: Source, target: File, parent: File, progress: Progress) {
         val staging = DownloadRepository.stagingDir(item)
         DownloadRepository.partFile(item).delete()
-        // Asked again for a game whose folder is already there: go on from it, the files that are whole are kept.
-        if (!staging.exists() && target.isDirectory) target.renameTo(staging)
         val fresh = !staging.exists()
         val config = container.gateway.rommConfig(source)
         // For a game of very many files the server needs minutes before its first byte.
@@ -309,6 +308,7 @@ class DownloadRunner(
             AppLog.info(Tag, "\"${item.fileName}\": the zip inside the folder was unpacked")
             return
         } else {
+            keepOwnFiles(target, staging)
             replace(target, staging)
         }
         AppLog.info(Tag, "\"${item.fileName}\": all ${known.files} files are in")
@@ -323,7 +323,7 @@ class DownloadRunner(
     private suspend fun unzipInside(item: DownloadEntity, staging: File, target: File, parent: File, progress: Progress): Boolean {
         if (!container.downloads.unpacks(item.system, "game.zip")) return false
         val zip = staging.listFiles()?.singleOrNull()?.takeIf { it.isFile && Archives.isArchive(it.name) } ?: return false
-        dao.setStatus(item.gameKey, DownloadStatus.Extracting)
+        dao.carryOn(item.gameKey, DownloadStatus.Extracting)
         val unpacked = File(target.path + ".unzip" + RomStorage.StagingSuffix)
         unpacked.deleteRecursively()
         try {
@@ -334,10 +334,11 @@ class DownloadRunner(
             return false
         } catch (e: Throwable) {
             unpacked.deleteRecursively()
-            throw e
+            throw unpackError(item, e)
         }
-        if (target.exists()) target.deleteRecursively()
-        RomStorage.installExtracted(unpacked, parent, FileNameTags.stripExtension(item.fileName))
+        progress.checkCancelledNow()
+        val placed = RomStorage.installExtracted(unpacked, parent, FileNameTags.stripExtension(item.fileName))
+        if (target.exists() && target != placed) target.deleteRecursively()
         staging.deleteRecursively()
         return true
     }
@@ -491,9 +492,32 @@ class DownloadRunner(
         }
     }
 
+    /** Puts [from] in the place of [target]. What was there is only deleted once the new one is in place. */
     private fun replace(target: File, from: File) {
-        if (target.exists()) target.deleteRecursively()
-        if (!from.renameTo(target)) throw UserMessageException(applicationContext.getString(R.string.error_cant_save))
+        val old = File(target.path + ".old" + RomStorage.StagingSuffix)
+        val moved = target.exists() && run { old.deleteRecursively(); target.renameTo(old) }
+        if (!moved && target.exists()) target.deleteRecursively()
+        if (!from.renameTo(target)) {
+            if (moved) old.renameTo(target)
+            throw UserMessageException(applicationContext.getString(R.string.error_cant_save))
+        }
+        if (moved) old.deleteRecursively()
+    }
+
+    /** Copies what [installed] holds besides the game's own files, such as saves, into [fresh], which takes its place. */
+    private fun keepOwnFiles(installed: File, fresh: File) {
+        if (!installed.isDirectory) return
+        installed.walkTopDown().filter { it.isFile }.forEach { file ->
+            val place = File(fresh, file.relativeTo(installed).path)
+            if (!place.exists()) file.copyTo(place)
+        }
+    }
+
+    /** What to report when unpacking failed: fetching the same archive again would not help. */
+    private fun unpackError(item: DownloadEntity, e: Throwable): Throwable {
+        if (e !is IOException || e is Cancelled || e is Paused || e is ArchiveTooBigException || e is UserMessageException) return e
+        AppLog.warn(Tag, "\"${item.fileName}\" could not be unpacked", e)
+        return UserMessageException(applicationContext.getString(R.string.error_cant_unpack))
     }
 
     /** Tracks one item's bytes and speed, and writes them to the database a few times a second. */
@@ -527,9 +551,13 @@ class DownloadRunner(
             checkCancelledNow()
         }
 
-        suspend fun flush() = dao.setProgress(item.gameKey, done, maxOf(total, done), 0)
+        /** Writes the final numbers. A stop in the last moment still counts. */
+        suspend fun flush() {
+            checkCancelledNow()
+            dao.setProgress(item.gameKey, done, maxOf(total, done), 0)
+        }
 
-        private suspend fun checkCancelledNow() = stop(stoppedAs(item))
+        suspend fun checkCancelledNow() = stop(stoppedAs(item))
 
         private fun stop(how: DownloadStatus?) {
             if (how == DownloadStatus.Cancelled) throw Cancelled()

@@ -164,6 +164,7 @@
     <string name="emulators_up_to_date">最新</string>
     <string name="error_bios_checksum">BIOSファイル %1$s は破損しています。チェックサムがソースの値と一致しません。ファイルは削除されました。もう一度ダウンロードしてください。</string>
     <string name="error_cant_create_folder">フォルダー %1$s を作成できませんでした。設定でファイルアクセスを確認してください。</string>
+    <string name="error_cant_unpack">アーカイブを展開できませんでした。破損しているか、パスワードで保護されている可能性があります。</string>
     <string name="error_cant_save">ダウンロードは完了しましたが、保存先へ移動できませんでした。</string>
     <string name="error_connect">接続できませんでした。サーバーの電源とアドレスを確認してください。</string>
     <string name="error_file_not_found">見つかりません: %1$s</string>

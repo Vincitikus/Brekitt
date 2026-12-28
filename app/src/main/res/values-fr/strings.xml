@@ -164,6 +164,7 @@
     <string name="emulators_up_to_date">À Jour</string>
     <string name="error_bios_checksum">Le fichier BIOS %1$s est arrivé endommagé : sa somme de contrôle ne correspond pas à celle indiquée par la source. Il a été supprimé. Réessayez le téléchargement.</string>
     <string name="error_cant_create_folder">Impossible de créer le dossier %1$s. Vérifiez l\'accès aux fichiers dans les Paramètres.</string>
+    <string name="error_cant_unpack">L\'archive n\'a pas pu être décompressée. Elle est peut-être endommagée ou protégée par un mot de passe.</string>
     <string name="error_cant_save">Le téléchargement est terminé mais n\'a pas pu être déplacé.</string>
     <string name="error_connect">Connexion impossible. Le serveur est-il allumé et l\'adresse correcte ?</string>
     <string name="error_file_not_found">Introuvable : %1$s</string>

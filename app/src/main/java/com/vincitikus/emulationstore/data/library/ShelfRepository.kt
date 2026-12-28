@@ -10,9 +10,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import java.io.File
 import java.util.UUID
 
 /** A user-made collection: games added by hand plus games matching its rules. */
@@ -48,7 +52,12 @@ data class Shelf(
     fun contains(game: LibraryGame, library: Library): Boolean = resolve(library).any { it.key == game.key }
 }
 
-class ShelfRepository(private val dao: ShelfDao, scope: CoroutineScope) {
+class ShelfRepository(
+    private val dao: ShelfDao,
+    scope: CoroutineScope,
+    /** Remembers what each mirrored collection held at the last sync, to tell the user's own changes from the server's. */
+    private val mirrored: File,
+) {
     val shelves: StateFlow<List<Shelf>> = dao.observeAll()
         .map { list -> list.map { it.toShelf() } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -80,15 +89,35 @@ class ShelfRepository(private val dao: ShelfDao, scope: CoroutineScope) {
      */
     suspend fun mirrorCollections(sourceId: String, collections: Map<String, Pair<String, List<String>>>) {
         val prefix = mirrorPrefix(sourceId)
+        val before = readMirrored()
         val existing = dao.all().map { it.toShelf() }
         var next = (existing.maxOfOrNull { it.position } ?: -1) + 1
         existing.filter { it.id.startsWith(prefix) && it.id.removePrefix(prefix) !in collections }.forEach { dao.delete(it.id) }
         for ((remoteId, collection) in collections) {
             val (name, keys) = collection
             val old = existing.firstOrNull { it.id == prefix + remoteId }
-            save(old?.copy(name = name, manual = keys) ?: Shelf(prefix + remoteId, name, position = next++, manual = keys))
+            save(old?.copy(name = name, manual = merge(old, before[old.id], keys)) ?: Shelf(prefix + remoteId, name, position = next++, manual = keys))
         }
+        val held = before.filterKeys { !it.startsWith(prefix) } + collections.map { (id, collection) -> prefix + id to collection.second }
+        runCatching { withContext(Dispatchers.IO) { mirrored.writeText(Json.encodeToString(Mirrored, held)) } }
     }
+
+    /** [keys] from the server, with the user's order and the games added by hand on [old]. [last] is what the server held before. */
+    private fun merge(old: Shelf, last: List<String>?, keys: List<String>): List<String> {
+        val now = keys.toSet()
+        val shown = keys.filter { it !in old.excluded }
+        if (last != null && old.manual == last.filter { it !in old.excluded }) return shown
+        val gone = last.orEmpty().toSet() - now
+        val kept = old.manual.filter { it !in gone && it !in old.excluded }.distinct()
+        return kept + (shown - kept.toSet())
+    }
+
+    fun forgetMirrors() {
+        mirrored.delete()
+    }
+
+    private fun readMirrored(): Map<String, List<String>> =
+        runCatching { Json.decodeFromString(Mirrored, mirrored.readText()) }.getOrDefault(emptyMap())
 
     /** Removes the mirrored shelves of every server that is not in [sourceIds]. */
     suspend fun retainMirrors(sourceIds: List<String>) {
@@ -102,7 +131,7 @@ class ShelfRepository(private val dao: ShelfDao, scope: CoroutineScope) {
         val game = library.byKey[gameKey] ?: return
         save(
             if (shelf.contains(game, library)) shelf.copy(manual = shelf.manual - gameKey, excluded = shelf.excluded + gameKey)
-            else shelf.copy(manual = shelf.manual + gameKey, excluded = shelf.excluded - gameKey),
+            else shelf.copy(manual = shelf.manual - gameKey + gameKey, excluded = shelf.excluded - gameKey),
         )
     }
 
@@ -143,6 +172,7 @@ class ShelfRepository(private val dao: ShelfDao, scope: CoroutineScope) {
         fun isMirror(shelfId: String): Boolean = shelfId.startsWith(MirrorTag)
 
         private val Rules = ListSerializer(ShelfRule.serializer())
+        private val Mirrored = MapSerializer(String.serializer(), ListSerializer(String.serializer()))
         private val Keys = ListSerializer(String.serializer())
     }
 }

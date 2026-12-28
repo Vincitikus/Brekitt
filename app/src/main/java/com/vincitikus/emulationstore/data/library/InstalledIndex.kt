@@ -31,7 +31,7 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
 
         fun has(system: String, fileName: String): Boolean {
             val names = folders[resolve(system)] ?: return false
-            return fileName.lowercase() in names.exact || FileNameTags.stripExtension(fileName).lowercase() in names.bases
+            return RomStorage.matchName(fileName) in names.exact || RomStorage.matchName(FileNameTags.stripExtension(fileName)) in names.bases
         }
 
         companion object {
@@ -73,8 +73,8 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
                 put(
                     dir.name.lowercase(),
                     Snapshot.Names(
-                        exact = children.mapTo(HashSet()) { it.lowercase() },
-                        bases = children.mapTo(HashSet()) { FileNameTags.stripExtension(it).lowercase() },
+                        exact = children.mapTo(HashSet()) { RomStorage.matchName(it) },
+                        bases = children.mapNotNullTo(HashSet()) { RomStorage.baseOf(File(dir, it)) },
                     ),
                 )
             }
@@ -84,8 +84,8 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
         val all = folders + own.mapNotNull { (system, dir) ->
             val children = games(dir) ?: return@mapNotNull null
             "/$system" to Snapshot.Names(
-                exact = children.mapTo(HashSet()) { it.lowercase() },
-                bases = children.mapTo(HashSet()) { FileNameTags.stripExtension(it).lowercase() },
+                exact = children.mapTo(HashSet()) { RomStorage.matchName(it) },
+                bases = children.mapNotNullTo(HashSet()) { RomStorage.baseOf(File(dir, it)) },
             )
         }
         return Snapshot(all) { system -> if (system in own) "/$system" else RomStorage.safeName(RomStorage.folderName(current, system)).lowercase() }

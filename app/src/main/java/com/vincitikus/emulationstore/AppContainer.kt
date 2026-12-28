@@ -93,7 +93,7 @@ class AppContainer(
         steam.games.map { games -> games.map(com.vincitikus.emulationstore.data.steam.Steam::toLibraryGame) },
     )
 
-    val shelves = ShelfRepository(database.shelves(), appScope)
+    val shelves = ShelfRepository(database.shelves(), appScope, File(context.filesDir, "collections.json"))
 
     val bios = BiosRepository(File(context.filesDir, "bios.json"), settings)
 

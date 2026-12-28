@@ -14,6 +14,7 @@ import com.vincitikus.emulationstore.data.romm.RommException
 import com.vincitikus.emulationstore.data.romm.ServerConfig
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
+import com.vincitikus.emulationstore.data.systems.FileNameTags
 import com.vincitikus.emulationstore.data.source.SourceGateway
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -64,6 +65,8 @@ data class ExtraFile(
     val game: String,
     val title: String,
     val cover: String?,
+    /** What it is called here: its [name], or with a number when another file of the game has the same one. */
+    val savedAs: String? = null,
 ) {
     /** Its key in the download queue, where games are keyed by their game key. */
     val downloadKey: String get() = "$KeyPrefix$sourceId:$fileId"
@@ -91,19 +94,30 @@ data class ExtraStatus(val file: ExtraFile, val state: ExtraState, val download:
 object ExtraStorage {
     const val Folder = "updates and dlc"
 
+    /** Files of one kind that share a name, from different folders on the server, get a number so that each has its place. */
+    fun withOwnNames(files: List<ExtraFile>): List<ExtraFile> {
+        val taken = HashSet<String>()
+        val names = files.sortedBy { it.fileId }.associate { file ->
+            val base = FileNameTags.stripExtension(file.name)
+            val name = generateSequence(1) { it + 1 }.map { if (it == 1) file.name else "$base ($it)" + file.name.removePrefix(base) }
+                .first { taken.add(file.kind.folder + "/" + RomStorage.matchName(it)) }
+            file.fileId to name
+        }
+        return files.map { it.copy(savedAs = names.getValue(it.fileId)) }
+    }
+
     /** The folder of [system]'s updates and DLC: the user's pick, else the one beside its games. */
     fun systemDir(settings: AppSettings, system: String): File =
         settings.options(system).extrasFolder?.takeIf { it.isNotBlank() }?.let(::File) ?: defaultDir(settings, system)
 
     fun defaultDir(settings: AppSettings, system: String): File {
         val games = RomStorage.ownDir(settings, system) ?: File(settings.romRoot.path)
-        val beside = games.absoluteFile.parentFile ?: games
-        return File(File(beside, Folder), RomStorage.safeName(RomStorage.folderName(settings, system)))
+        return File(File(settings.besideOf(games), Folder), RomStorage.safeName(RomStorage.folderName(settings, system)))
     }
 
     /** Where [file] ends up. The file sits three folders below [systemDir] at most, which is as deep as Eden looks. */
     fun target(settings: AppSettings, file: ExtraFile): File =
-        File(File(File(systemDir(settings, file.system), RomStorage.safeName(file.game)), file.kind.folder), RomStorage.safeName(file.name))
+        File(File(File(systemDir(settings, file.system), RomStorage.safeName(file.game)), file.kind.folder), RomStorage.safeName(file.savedAs ?: file.name))
 
     fun isInstalled(settings: AppSettings, file: ExtraFile): Boolean {
         val target = target(settings, file)
@@ -270,7 +284,7 @@ class GameExtras(
         val details = RommExtras.fetch(client, config, copy.row.remoteKey)
         val extras = if (!copy.row.isFolder) emptyList() else details.extras.map {
             ExtraFile(it.kind, copy.source.id, it.id, it.name, it.size, game.system, copy.row.fileName, game.title, game.coverUrl)
-        }
+        }.let(ExtraStorage::withOwnNames)
         val manual = details.manualPath?.let { config.resolve("/assets/romm/resources/" + it.trimStart('/')) }
             ?: details.manualFile?.let { config.baseUrl.api("roms", it.id.toString(), "files", "content", it.name).build().toString() }
         return GamePage(extras, manual, details.notes.map { GameNote(it.title, it.author, it.text) })

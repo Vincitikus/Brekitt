@@ -110,6 +110,10 @@ suspend fun resetApp(container: AppContainer) {
         AppLog.clear(container.context)
         container.context.cacheDir.resolve("covers").deleteRecursively()
         container.certificates.clear()
+        container.playTimes.clear()
+        container.bios.retainSources(emptyList())
+        container.steam.save(emptyList())
+        container.shelves.forgetMirrors()
     }
     container.settings.clear()
     container.installed.refresh()

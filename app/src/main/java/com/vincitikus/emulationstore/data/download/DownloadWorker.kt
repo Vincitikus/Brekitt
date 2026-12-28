@@ -15,7 +15,9 @@ import com.vincitikus.emulationstore.data.db.DownloadStatus
 import com.vincitikus.emulationstore.data.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Works through the download queue, several games at a time, until it is empty.
@@ -36,12 +38,17 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val lanes = container.settings.current.prefs.simultaneousDownloads.coerceIn(1, MaxLanes)
         AppLog.info("Worker", "Download worker started: $lanes at a time, attempt ${runAttemptCount + 1}")
         try {
+            // A lane without work stays while another is busy: a game added meanwhile starts at once.
+            val busy = AtomicInteger()
             coroutineScope {
                 repeat(lanes) {
                     launch {
                         while (true) {
-                            val item = dao.claimNext() ?: break
-                            runner.run(item)
+                            busy.incrementAndGet()
+                            val item = dao.claimNext()
+                            if (item != null) runner.run(item)
+                            if (busy.decrementAndGet() == 0 && item == null) break
+                            if (item == null) delay(IdleLaneMs)
                         }
                     }
                 }
@@ -105,6 +112,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     companion object {
         const val MaxLanes = 4
+        private const val IdleLaneMs = 500L
         private const val NotificationId = 1001
     }
 }

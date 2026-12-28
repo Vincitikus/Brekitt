@@ -164,6 +164,7 @@
     <string name="emulators_up_to_date">Al Día</string>
     <string name="error_bios_checksum">El archivo BIOS %1$s llegó dañado: su suma de comprobación no coincide con la que indica la fuente. Se ha eliminado. Intenta descargarlo de nuevo.</string>
     <string name="error_cant_create_folder">No se pudo crear la carpeta %1$s. Revisa el acceso a archivos en Ajustes.</string>
+    <string name="error_cant_unpack">No se pudo descomprimir el archivo. Puede estar dañado o protegido con contraseña.</string>
     <string name="error_cant_save">La descarga terminó pero no se pudo mover a su lugar.</string>
     <string name="error_connect">No se pudo conectar. ¿Está encendido el servidor y es correcta la dirección?</string>
     <string name="error_file_not_found">No encontrado: %1$s</string>

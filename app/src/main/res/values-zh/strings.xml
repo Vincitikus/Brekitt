@@ -164,6 +164,7 @@
     <string name="emulators_up_to_date">已是最新</string>
     <string name="error_bios_checksum">BIOS 文件 %1$s 已损坏：校验和与来源提供的不一致。文件已删除，请重新下载。</string>
     <string name="error_cant_create_folder">无法创建文件夹 %1$s。请在设置中检查文件访问权限。</string>
+    <string name="error_cant_unpack">无法解压该压缩包。文件可能已损坏或受密码保护。</string>
     <string name="error_cant_save">下载已完成，但无法移动到目标位置。</string>
     <string name="error_connect">无法连接。服务器是否已开启，地址是否正确？</string>
     <string name="error_file_not_found">未找到：%1$s</string>

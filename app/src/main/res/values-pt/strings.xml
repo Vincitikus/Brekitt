@@ -164,6 +164,7 @@
     <string name="emulators_up_to_date">Atualizado</string>
     <string name="error_bios_checksum">O arquivo de BIOS %1$s chegou corrompido: a soma de verificação não corresponde à informada pela fonte. Ele foi excluído. Tente baixar novamente.</string>
     <string name="error_cant_create_folder">Não foi possível criar a pasta %1$s. Verifique o acesso a arquivos nas Configurações.</string>
+    <string name="error_cant_unpack">Não foi possível descompactar o arquivo. Ele pode estar corrompido ou protegido por senha.</string>
     <string name="error_cant_save">O download terminou, mas não pôde ser movido para o lugar.</string>
     <string name="error_connect">Não foi possível conectar. O servidor está ligado e o endereço está certo?</string>
     <string name="error_file_not_found">Não encontrado: %1$s</string>

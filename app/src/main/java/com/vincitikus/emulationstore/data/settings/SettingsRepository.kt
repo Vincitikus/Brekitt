@@ -118,6 +118,9 @@ data class UserPrefs(
     val hiddenApps: Set<String> = emptySet(),
 )
 
+/** The top folder of the device's own storage, an SD card or a USB drive. */
+private val StorageTop = Regex("""/sdcard|/storage/(emulated/\d+|self/primary|[^/]+)|/mnt/(media_rw/)?[^/]+""")
+
 data class AppSettings(
     val prefs: UserPrefs,
     val sources: List<Source>,
@@ -126,7 +129,13 @@ data class AppSettings(
     val romRoot: File get() = File(prefs.romRoot ?: SettingsRepository.DefaultRomRoot.absolutePath)
 
     /** Folder that holds one sub-folder of BIOS files per system. */
-    val biosRoot: File get() = prefs.biosRoot?.let(::File) ?: File(romRoot.absoluteFile.parentFile ?: romRoot, "BIOS")
+    val biosRoot: File get() = prefs.biosRoot?.let(::File) ?: File(besideOf(romRoot), "BIOS")
+
+    /** The folder that holds [games], or [games] itself when it is the top of a storage, beside which nothing can be made. */
+    fun besideOf(games: File): File {
+        val dir = games.absoluteFile
+        return if (StorageTop.matches(dir.path)) dir else dir.parentFile ?: dir
+    }
 
     val enabledSources: List<Source> get() = sources.filter { it.enabled }.sortedBy { it.priority }
 

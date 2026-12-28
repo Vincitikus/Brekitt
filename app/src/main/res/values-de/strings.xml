@@ -164,6 +164,7 @@
     <string name="emulators_up_to_date">Aktuell</string>
     <string name="error_bios_checksum">Die BIOS-Datei %1$s kam beschädigt an: Ihre Prüfsumme stimmt nicht mit der Angabe der Quelle überein. Sie wurde gelöscht. Versuche den Download erneut.</string>
     <string name="error_cant_create_folder">Der Ordner %1$s konnte nicht erstellt werden. Prüfe den Dateizugriff in den Einstellungen.</string>
+    <string name="error_cant_unpack">Das Archiv konnte nicht entpackt werden. Es ist vielleicht beschädigt oder mit einem Passwort geschützt.</string>
     <string name="error_cant_save">Der Download ist fertig, konnte aber nicht an seinen Platz verschoben werden.</string>
     <string name="error_connect">Verbindung fehlgeschlagen. Läuft der Server und stimmt die Adresse?</string>
     <string name="error_file_not_found">Nicht gefunden: %1$s</string>

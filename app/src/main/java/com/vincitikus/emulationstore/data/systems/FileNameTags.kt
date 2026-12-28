@@ -53,7 +53,8 @@ data class FileNameTags(
 
         fun stripExtension(fileName: String): String {
             val dot = fileName.lastIndexOf('.')
-            // Extensions are short and have no spaces; "Vol. 2" is not an extension.
+            // Extensions are short, have no spaces and are never only digits; "Vol. 2" and "v1.0" do not end in one.
+            if (dot > 0 && dot < fileName.length - 1 && fileName.substring(dot + 1).all(Char::isDigit)) return fileName
             return if (dot > 0 && (fileName.length - dot <= 6 && ' ' !in fileName.substring(dot) || fileName.substring(dot + 1).lowercase() in LongEndings)) fileName.substring(0, dot) else fileName
         }
 

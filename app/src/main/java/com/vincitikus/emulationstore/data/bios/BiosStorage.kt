@@ -1,6 +1,7 @@
 package com.vincitikus.emulationstore.data.bios
 
 import com.vincitikus.emulationstore.data.download.RomStorage
+import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import java.io.File
 import java.security.MessageDigest
@@ -23,7 +24,11 @@ object BiosStorage {
     /** True when the file is on this device, with the size its source lists when it lists one. */
     fun isInstalled(settings: AppSettings, file: BiosFile): Boolean {
         val target = target(settings, file.system, file.fileName)
-        return target.isFile && (file.sizeBytes <= 0 || target.length() == file.sizeBytes)
+        if (!target.isFile) return false
+        // A web server's page often gives a rounded size ("68K"); how much arrived was checked by the download itself.
+        val rounded = settings.source(file.sourceId)?.type == SourceType.Web
+        val off = kotlin.math.abs(target.length() - file.sizeBytes)
+        return file.sizeBytes <= 0 || off == 0L || rounded && off <= maxOf(1024L, file.sizeBytes / 10)
     }
 
     /** The MD5 of [file] as lower-case hex. */

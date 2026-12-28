@@ -129,6 +129,13 @@ abstract class DownloadDao {
     @Query("UPDATE downloads SET status = :status, error = :error, bytesPerSecond = 0, updatedAt = :now WHERE gameKey = :gameKey")
     abstract suspend fun setStatus(gameKey: String, status: DownloadStatus, error: String? = null, now: Long = System.currentTimeMillis())
 
+    /** Changes the status of a download that is still wanted; one that was cancelled or paused meanwhile stays so. */
+    @Query("UPDATE downloads SET status = :status, error = NULL, bytesPerSecond = 0, updatedAt = :now WHERE gameKey = :gameKey AND status IN ('Downloading', 'Extracting')")
+    abstract suspend fun carryOn(gameKey: String, status: DownloadStatus, now: Long = System.currentTimeMillis())
+
+    @Query("SELECT * FROM downloads WHERE status IN ('Failed', 'Cancelled')")
+    abstract suspend fun unfinished(): List<DownloadEntity>
+
     @Query("UPDATE downloads SET bytesDone = :done, bytesTotal = :total, bytesPerSecond = :speed, updatedAt = :now WHERE gameKey = :gameKey")
     abstract suspend fun setProgress(gameKey: String, done: Long, total: Long, speed: Long, now: Long = System.currentTimeMillis())
 

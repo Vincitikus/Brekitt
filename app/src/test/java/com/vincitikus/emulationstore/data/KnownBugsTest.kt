@@ -46,7 +46,6 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -61,8 +60,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 /**
- * Each test here says how the app should behave and fails while a known bug is there. They are
- * kept apart from the other tests until the bugs are fixed.
+ * One test for each bug found by going through the whole app, so that none of them comes back.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -134,6 +132,16 @@ class KnownBugsTest {
         assertNull(RomStorage.findInstalled(container.settings.current, "gba", "Game.gba"))
     }
 
+    @Test fun gamesStillCountUnderAnyOtherGameEnding() {
+        listOf("chd", "zar", "iso", "7z", "m3u").forEach { ending ->
+            file("psx/Other $ending.$ending")
+            assertEquals("Other $ending.$ending", RomStorage.findInstalled(container.settings.current, "psx", "Other $ending.zip")?.name)
+            assertTrue(ending, installed("psx", "Other $ending.zip"))
+        }
+        listOf("sav", "srm", "state", "state1", "png", "txt").forEach { file("gba/Only Saves.$it") }
+        assertFalse(installed("gba", "Only Saves.gba"))
+    }
+
     @Test fun aGameWhoseNameAnSdCardRefusesIsStillInstalledAfterItsDownload() {
         val name = "Zelda: Minish Cap.gba"
         file("gba/" + RomStorage.safeName(name))
@@ -164,6 +172,29 @@ class KnownBugsTest {
         dao.upsert(item)
         runner.run(dao.claimNext()!!)
         assertTrue("the installed game is gone: ${File(roms, "gba").list()?.toList()}", save.exists())
+    }
+
+    @Test fun aNewCopyOfAFolderGameKeepsTheSavesInTheFolder() = runBlocking {
+        val save = file("gba/Folder Game/saves/save.dat", "my save")
+        file("gba/Folder Game/a.bin", "old")
+        answer = {
+            val path = it.url.encodedPath
+            when {
+                path.contains("/content/") -> ok("new a".toByteArray()).build()
+                path.startsWith("/api/roms/7") -> ok(
+                    """{"full_path":"roms/gba/Folder Game","files":[{"id":1,"file_name":"a.bin","file_path":"roms/gba/Folder Game","file_size_bytes":5},
+                       {"id":2,"file_name":"b.bin","file_path":"roms/gba/Folder Game","file_size_bytes":5}]}""".toByteArray(),
+                ).build()
+                else -> ok("{}".toByteArray()).build()
+            }
+        }
+        val item = item("Folder Game", source = "romm", folder = true, remote = "7")
+        dao.upsert(item)
+        runner.run(dao.claimNext()!!)
+        assertEquals(dao.get(item.gameKey)!!.error, DownloadStatus.Completed, dao.get(item.gameKey)!!.status)
+        assertEquals("my save", save.readText())
+        assertEquals("new a", File(roms, "gba/Folder Game/a.bin").readText())
+        assertEquals(listOf("Folder Game"), File(roms, "gba").list()!!.toList())
     }
 
     @Test fun aFailedDownloadNeverHidesTheGameThatWasThere() = runBlocking {
@@ -237,7 +268,10 @@ class KnownBugsTest {
     @Test fun twoUpdatesWithTheSameFileNameAreTwoFiles() {
         fun extra(id: Long) = ExtraFile(ExtraKind.Dlc, "romm", id, "dlc.nsp", 5, "switch", "Game", "Game", null)
         val settings = container.settings.current
-        assertNotEquals(ExtraStorage.target(settings, extra(1)), ExtraStorage.target(settings, extra(2)))
+        val files = ExtraStorage.withOwnNames(listOf(extra(2), extra(1)))
+        assertEquals(listOf("dlc (2).nsp", "dlc.nsp"), files.map { ExtraStorage.target(settings, it).name })
+        // Another one later leaves the first two where they are.
+        assertEquals(listOf("dlc.nsp", "dlc (2).nsp", "dlc (3).nsp"), ExtraStorage.withOwnNames(listOf(extra(1), extra(2), extra(3))).map { it.savedAs })
     }
 
     @Test fun aBiosFileFromAWebServerThatRoundsSizesIsInstalled() {
@@ -271,7 +305,26 @@ class KnownBugsTest {
         assertEquals(listOf("mine", "b", "a"), container.shelves.all().single().manual)
     }
 
+    @Test fun aCollectionShelfFollowsTheServerWhereTheUserChangedNothing() = runBlocking {
+        fun server(vararg keys: String) = runBlocking { container.shelves.mirrorCollections("romm", mapOf("c1" to ("Best" to keys.toList()))) }
+        suspend fun shelf() = container.shelves.all().single()
+        server("a", "b")
+        server("b", "c", "a")
+        assertEquals(listOf("b", "c", "a"), shelf().manual)
+        container.shelves.save(shelf().copy(manual = listOf("mine", "a", "b"), excluded = setOf("c")))
+        server("b", "c", "d")
+        assertEquals(listOf("mine", "b", "d"), shelf().manual)
+    }
+
     // ---- updates and emulators ----
+
+    @Test fun anEmulatorAddedByItsAddressCanBeFetched() = runBlocking {
+        answer = { ok(ByteArray(1000)).build() }
+        container.installer.add(ReleaseSource("owner", "project"))
+        withTimeout(10_000) { container.settings.settings.first { it.prefs.addedApps.isNotEmpty() } }
+        val file = ReleaseFile("app.apk", server.url("/app.apk").toString(), 0)
+        assertTrue(container.installer.install(container.settings.current.prefs.addedApps.single(), Release("v1", false, listOf(file)), file))
+    }
 
     @Test fun theNextTestVersionAndTheFinalOneAreNewer() {
         assertTrue(Versions.isNewer("v0.6.0-beta2", "0.6.0-beta1"))

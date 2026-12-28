@@ -37,4 +37,18 @@ object GameFiles {
         if (system == "android" && FileNameTags.extension(name) in AndroidApps) return true
         return FileNameTags.extension(name) in All
     }
+
+    /** What emulators and people keep beside a game under the game's own name: saves, states, settings, cheats, patches, pictures, text. */
+    private val Companions = setOf(
+        "sav", "srm", "sra", "fla", "eep", "mpk", "rtc", "dsv", "dst", "mcr", "mcd", "mc", "ps2", "gci", "raw", "state", "auto", "oops", "bak", "tmp", "old",
+        "cfg", "ini", "opt", "xml", "json", "cht", "ips", "bps", "ups", "ppf", "log",
+        "txt", "nfo", "diz", "url", "md5", "sha1", "sfv", "pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp", "mp4", "key", "dkey",
+    )
+    private val NumberedStates = Regex("""(state|sav|ss|st|s|gs|gq|p2s)\d+|p2s|ppst|dss""")
+
+    /** True for a file that goes with a game without being one, such as "Game.sav" beside "Game.gba". */
+    fun isCompanion(name: String): Boolean {
+        val ending = FileNameTags.extension(name)
+        return ending !in All && (ending in Companions || NumberedStates.matches(ending))
+    }
 }

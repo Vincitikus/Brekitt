@@ -20,7 +20,9 @@ import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
 import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -70,7 +72,7 @@ class DownloadRepository(
                 targetPath = RomStorage.target(current, game.system, copy.row.fileName).absolutePath,
                 isFolder = copy.row.isFolder,
                 extract = rommFolder || (!copy.row.isFolder && isArchive && unpacks(game.system, game.fileName)),
-                status = DownloadStatus.Queued,
+                status = freshStatus(game.key),
                 bytesTotal = copy.row.sizeBytes,
             ),
         )
@@ -94,7 +96,7 @@ class DownloadRepository(
                 targetPath = BiosStorage.target(settings.current, file.system, file.fileName).absolutePath,
                 isFolder = false,
                 extract = false,
-                status = DownloadStatus.Queued,
+                status = freshStatus(file.downloadKey),
                 bytesTotal = file.sizeBytes,
             ),
         )
@@ -117,7 +119,7 @@ class DownloadRepository(
                 targetPath = ExtraStorage.target(settings.current, file).absolutePath,
                 isFolder = false,
                 extract = false,
-                status = DownloadStatus.Queued,
+                status = freshStatus(file.downloadKey),
                 bytesTotal = file.sizeBytes,
             ),
         )
@@ -147,11 +149,12 @@ class DownloadRepository(
 
     suspend fun retry(gameKey: String) {
         val item = dao.get(gameKey) ?: return
-        // A download that has not noticed its pause yet simply carries on; queueing it would start it twice.
-        val status = if (item.status == DownloadStatus.Paused && DownloadRunner.holds(gameKey)) DownloadStatus.Downloading else DownloadStatus.Queued
-        dao.upsert(item.copy(status = status, error = null, bytesPerSecond = 0, updatedAt = System.currentTimeMillis()))
+        dao.upsert(item.copy(status = freshStatus(gameKey), error = null, bytesPerSecond = 0, updatedAt = System.currentTimeMillis()))
         startWorker()
     }
+
+    /** A download that has not noticed its pause or cancel yet simply carries on; queueing it would run it twice into one file. */
+    private fun freshStatus(gameKey: String) = if (DownloadRunner.holds(gameKey)) DownloadStatus.Downloading else DownloadStatus.Queued
 
     suspend fun remove(gameKey: String) {
         cancel(gameKey)
@@ -160,7 +163,12 @@ class DownloadRepository(
         dao.delete(gameKey)
     }
 
-    suspend fun clearFinished() = dao.clearFinished()
+    /** Empties the list of what has ended, and deletes what failed and cancelled downloads left on the storage. */
+    suspend fun clearFinished() {
+        val left = dao.unfinished()
+        dao.clearFinished()
+        withContext(Dispatchers.IO) { left.filterNot { DownloadRunner.holds(it.gameKey) }.forEach(::deletePartials) }
+    }
 
     /** Starts the queue worker if it isn't running. Safe to call at any time. */
     fun startWorker() {

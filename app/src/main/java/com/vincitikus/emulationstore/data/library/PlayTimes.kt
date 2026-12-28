@@ -41,6 +41,10 @@ class PlayTimes(private val store: File) {
         if (log.openKey != null) closeOpen(now)
     }
 
+    /** Forgets everything. */
+    @Synchronized
+    fun clear() = save(PlayLog())
+
     private fun closeOpen(now: Long) {
         val key = log.openKey ?: return
         val duration = (now - log.openSince).coerceIn(0, LongestSitting)

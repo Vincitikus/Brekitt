@@ -3,6 +3,7 @@ package com.vincitikus.emulationstore.data.download
 import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.systems.FileNameTags
+import com.vincitikus.emulationstore.data.systems.GameFiles
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -57,12 +58,31 @@ object RomStorage {
     /**
      * The game's file or folder on this device, if it is there: an exact name match, or
      * something with the same name and another extension (an unpacked zip, a .chd of a .cue).
+     * A save or a picture under the game's name is not the game.
      */
     fun findInstalled(settings: AppSettings, system: String, fileName: String): File? {
         val dir = systemDir(settings, system)
         File(dir, safeName(fileName)).takeIf { it.exists() }?.let { return it }
-        val base = FileNameTags.stripExtension(fileName).lowercase()
-        return dir.listFiles()?.firstOrNull { !isPartial(it.name) && !IisuShortcuts.isShortcut(it) && FileNameTags.stripExtension(it.name).lowercase() == base }
+        val base = matchName(FileNameTags.stripExtension(fileName))
+        return dir.listFiles()?.firstOrNull { !isPartial(it.name) && !IisuShortcuts.isShortcut(it) && baseOf(it) == base }
+    }
+
+    /** [name] the way it is compared: as it would be written to the storage, whatever its capitals. */
+    fun matchName(name: String): String = safeName(name).lowercase()
+
+    /**
+     * The name [file] stands for without its ending, for comparing. A folder has no ending to
+     * take off, and a save, a picture or the like stands for no game: null.
+     */
+    fun baseOf(file: File): String? {
+        val base = FileNameTags.stripExtension(file.name)
+        return when {
+            base == file.name -> matchName(file.name)
+            GameFiles.isGameFile(file.name) && !file.isDirectory -> matchName(base)
+            file.isDirectory -> matchName(file.name)
+            GameFiles.isCompanion(file.name) -> null
+            else -> matchName(base)
+        }
     }
 
     fun delete(file: File): Boolean = if (file.isDirectory) file.deleteRecursively() else file.delete()
@@ -139,14 +159,14 @@ object RomStorage {
     fun installExtracted(staging: File, systemDir: File, baseName: String): File {
         var root = staging
         while (true) {
-            val only = root.listFiles()?.singleOrNull()?.takeIf { it.isDirectory } ?: break
+            val only = root.listFiles()?.singleOrNull()?.takeIf { it.isDirectory && it.name.lowercase() !in GameParts } ?: break
             root = only
         }
         matchKeyToDisc(root)
         val children = root.listFiles().orEmpty()
         if (children.isEmpty()) throw IOException("The archive is empty.")
         // A readme packed beside a game does not make it a game of several files.
-        val single = children.singleOrNull() ?: children.filterNot(::isNote).singleOrNull()?.takeIf(File::isFile)
+        val single = children.singleOrNull()?.takeIf(File::isFile) ?: children.filterNot(::isNote).singleOrNull()?.takeIf(File::isFile)
         val from = single ?: root
         val name = if (single != null && single.extension.isNotEmpty()) "$baseName.${single.extension}" else baseName
         val target = File(systemDir, safeName(name))
@@ -171,6 +191,9 @@ object RomStorage {
     }
 
     private fun isNote(file: File): Boolean = file.isFile && file.extension.lowercase() in NoteExtensions
+
+    /** Folders that are a part of a game under exactly this name, so they are never a mere wrapping. */
+    private val GameParts = setOf("ps3_game", "psp_game", "exefs", "romfs", "code", "content", "meta")
 
     private val NoteExtensions = setOf("txt", "nfo", "diz", "url")
     private val KeyExtensions = setOf("key", "dkey")

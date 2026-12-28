@@ -29,7 +29,6 @@ import com.vincitikus.emulationstore.data.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,12 +70,51 @@ class LibrarySync(
     private val _state = MutableStateFlow(SyncState())
     val state: StateFlow<SyncState> = _state.asStateFlow()
     private val lock = Mutex()
-    private var job: Job? = null
 
-    /** Syncs everything, or only [onlySystem] / [onlySource] when given. Returns at once. */
+    /** What a sync was asked to read; null means everything. */
+    private data class Request(val system: String?, val source: String?)
+
+    private var current: Request? = null
+    private val waiting = LinkedHashSet<Request>()
+
+    /**
+     * Syncs everything, or only [onlySystem] / [onlySource] when given. Returns at once. While
+     * another sync runs, one that asks for more than that one reads waits its turn: a source
+     * added meanwhile is not part of a sync that began before it.
+     */
+    @Synchronized
     fun start(onlySystem: String? = null, onlySource: String? = null) {
-        if (job?.isActive == true) return
-        job = scope.launch { run(onlySystem, onlySource) }
+        val request = Request(onlySystem, onlySource)
+        val running = current
+        if (running != null) {
+            if (onlySource != null || running != request && running != Request(null, null)) waiting += request
+            return
+        }
+        current = request
+        scope.launch {
+            var next: Request? = request
+            try {
+                while (next != null) {
+                    run(next.system, next.source)
+                    next = following()
+                }
+            } finally {
+                if (next != null) stopped()
+            }
+        }
+    }
+
+    @Synchronized
+    private fun following(): Request? {
+        val next = waiting.firstOrNull()?.also { waiting.remove(it) }
+        current = next
+        return next
+    }
+
+    @Synchronized
+    private fun stopped() {
+        current = null
+        waiting.clear()
     }
 
     private var lastOpenAt = 0L
