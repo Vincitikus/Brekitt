@@ -30,10 +30,13 @@ class CoreInstaller(private val context: Context, private val client: OkHttpClie
 
     private fun authority(packageName: String) = "$packageName.documents"
 
-    /** Where the folder picker should open: RetroArch's private folder. */
+    /**
+     * Where the folder picker should open: RetroArch's private folder. As a root, because Android
+     * opens an app's folder by its document only when the app can tell the way to it, and RetroArch cannot.
+     */
     fun start(packageName: String): Uri {
         val dir = runCatching { context.packageManager.getApplicationInfo(packageName, 0).dataDir }.getOrNull() ?: "/data/user/0/$packageName"
-        return DocumentsContract.buildDocumentUri(authority(packageName), dir)
+        return DocumentsContract.buildRootUri(authority(packageName), dir)
     }
 
     /** The path from the picked folder to the cores folder, or null when the pick is neither RetroArch's folder nor its cores folder. */

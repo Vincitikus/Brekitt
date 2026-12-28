@@ -72,7 +72,7 @@ class CoreInstallerTest {
             val cores = CoreInstaller(context, OkHttpClient(), server.url("/latest").toString())
 
             assertEquals(CoreState.Unknown, cores.state(RetroArch, "snes9x"))
-            assertEquals(data.path, DocumentsContract.getDocumentId(cores.start(RetroArch)))
+            assertEquals(data.path, DocumentsContract.getRootId(cores.start(RetroArch)))
             assertTrue(cores.accept(RetroArch, tree(data.path)))
             assertEquals(CoreState.Missing, cores.state(RetroArch, "snes9x"))
 

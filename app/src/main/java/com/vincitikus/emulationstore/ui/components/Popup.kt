@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -77,6 +79,7 @@ class PopupChoice(
  * [content] sits between the title and the choices and may scroll and hold focus; without any,
  * the popup itself holds the focus. [fillScreen] is for long content such as a log.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun NeonPopup(
     title: String,
@@ -161,16 +164,18 @@ fun NeonPopup(
                 .padding(horizontal = 26.dp, vertical = 22.dp),
         ) {
             val bare = text == null && content == null
-            Text(
+            // The keyboard takes half of a landscape screen; what is left belongs to the field that is typed in.
+            val typing = content != null && WindowInsets.isImeVisible
+            if (!typing) Text(
                 title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = if (fillScreen) 0.dp else 10.dp, bottom = if (bare) 34.dp else 14.dp),
             )
-            if (text != null) Text(
+            if (text != null && !typing) Text(
                 text, color = Neon.TextDim, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (content != null) {
-                if (text != null) Spacer(Modifier.height(14.dp))
+                if (text != null && !typing) Spacer(Modifier.height(14.dp))
                 Column(Modifier.weight(1f, fill = fillScreen).fillMaxWidth(), content = content)
             }
             if (!bare) Spacer(Modifier.height(22.dp))

@@ -22,7 +22,7 @@ android {
         applicationId = "com.vincitikus.emulationstore"
         minSdk = 26
         targetSdk = 37
-        versionCode = 31
+        versionCode = 32
         versionName = "0.5.0"
         // The processors of phones, handhelds and Android TV boxes; the rar library is native code.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
