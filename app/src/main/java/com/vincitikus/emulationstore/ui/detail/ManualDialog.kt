@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -114,6 +115,7 @@ fun ManualDialog(title: String, load: suspend () -> ManualPages, onDismiss: () -
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(attempt) {
         failed = false
+        pages = null
         try {
             pages = load()
         } catch (e: Exception) {
@@ -123,11 +125,13 @@ fun ManualDialog(title: String, load: suspend () -> ManualPages, onDismiss: () -
         }
     }
     DisposableEffect(pages) {
+        // Held on to here: by the time this is left, [pages] is already the next one.
+        val open = pages
         // Closing waits for a page that is being drawn, which the screen should not.
-        onDispose { pages?.let { CoroutineScope(Dispatchers.IO).launch { it.close() } } }
+        onDispose { open?.let { CoroutineScope(Dispatchers.IO).launch { it.close() } } }
     }
     PadDialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(Neon.Night), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().background(Neon.Night).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             val open = pages
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {

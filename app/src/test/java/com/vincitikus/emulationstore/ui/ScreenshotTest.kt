@@ -770,13 +770,14 @@ class ScreenshotTest {
 
     private class PaintedManual : com.vincitikus.emulationstore.data.extras.ManualPages {
         override val count = 3
-        override fun shape(page: Int) = 0.7f
+        @Volatile private var closed = false
+        override fun shape(page: Int): Float { check(!closed); return 0.7f }
         override fun draw(page: Int, width: Int, height: Int): Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
             eraseColor(android.graphics.Color.WHITE)
             val pen = android.graphics.Paint().apply { textSize = height / 12f }
             repeat(10) { android.graphics.Canvas(this).drawText("Page ${page + 1} line ${it + 1}", width / 10f, height * (it + 1) / 11f, pen) }
         }
-        override fun close() = Unit
+        override fun close() { closed = true }
     }
 
     /** The manual opens inside the app; a first try that fails can be repeated, and the buttons turn pages and zoom. */
@@ -790,6 +791,8 @@ class ScreenshotTest {
             }
         }
         compose.onNodeWithText("Retry").performClick()
+        // Long enough for a manual that was closed too early to be found out.
+        compose.waitForIdle(); Thread.sleep(300)
         shootPopup("21-manual", "1 / 3")
         fun press(button: com.vincitikus.emulationstore.ui.components.PadButton) { pad.tryEmit(button); compose.waitForIdle() }
         fun key(key: androidx.compose.ui.input.key.Key) { compose.onAllNodes(androidx.compose.ui.test.isDialog()).onLast().performKeyInput { pressKey(key) }; compose.waitForIdle() }
