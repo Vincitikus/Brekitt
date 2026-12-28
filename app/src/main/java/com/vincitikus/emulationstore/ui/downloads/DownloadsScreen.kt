@@ -158,11 +158,11 @@ private fun DownloadRow(item: DownloadEntity, onOpen: () -> Unit, onCancel: () -
                 IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, str(R.string.action_cancel)) }
             }
             item.status == DownloadStatus.Paused -> {
-                IconButton(onClick = onRetry) { Icon(Icons.Filled.PlayArrow, str(R.string.action_resume), tint = Neon.Cyan) }
+                IconButton(onClick = onRetry) { Icon(Icons.Filled.PlayArrow, str(R.string.action_resume)) }
                 IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, str(R.string.action_remove)) }
             }
             item.status == DownloadStatus.Failed || item.status == DownloadStatus.Cancelled -> {
-                IconButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, str(R.string.action_retry), tint = Neon.Cyan) }
+                IconButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, str(R.string.action_retry)) }
                 IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, str(R.string.action_remove)) }
             }
             else -> IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, str(R.string.action_remove)) }

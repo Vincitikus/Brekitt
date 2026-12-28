@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.search
 
+import com.vincitikus.emulationstore.ui.components.keysInUse
 import com.vincitikus.emulationstore.ui.components.requestPageFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,16 @@ import com.vincitikus.emulationstore.ui.components.leftWithDpad
 import com.vincitikus.emulationstore.ui.library.sourceBadge
 import com.vincitikus.emulationstore.ui.str
 
+/** Names that begin with what was typed first, then names with a word that does, then the rest; each group keeps its order. */
+internal fun <T> bestFirst(found: List<T>, words: List<String>, name: (T) -> String): List<T> = found.sortedBy { item ->
+    val key = name(item)
+    when {
+        key.startsWith(words.joinToString(" ")) -> 0
+        words.all { Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(it)).containsMatchIn(key) } -> 1
+        else -> 2
+    }
+}
+
 /** Searches every system and source at once. Works offline, from the library cache. */
 @Composable
 fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
@@ -63,7 +74,8 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
     val lastGame = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
     var lastGameFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    val keys = keysInUse()
+    LaunchedEffect(keys) {
         if (returnTo == null) { focus.requestPageFocus(); return@LaunchedEffect }
         repeat(10) {
             if (!lastGameFocused) lastGame.requestPageFocus()
@@ -75,12 +87,12 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
     val words = remember(query) { FileNameTags.searchKey(query).split(' ').filter { it.isNotBlank() } }
     val results = remember(words, library) {
         if (words.isEmpty()) emptyList()
-        else library?.games.orEmpty().asSequence().filter { game -> words.all { it in game.sortKey } }.take(300).toList()
+        else bestFirst(library?.games.orEmpty().filter { game -> words.all { it in game.sortKey } }, words) { it.sortKey }.take(300)
     }
     val names = remember(settings.sources) { settings.sources.associate { it.id to it.name } }
 
     Column(Modifier.fillMaxSize()) {
-        NeonTopBar(title = str(R.string.search), onBack = onBack)
+        NeonTopBar(title = str(R.string.search), onBack = onBack, selectBelow = false)
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
             placeholder = { Text(str(R.string.search_hint)) },

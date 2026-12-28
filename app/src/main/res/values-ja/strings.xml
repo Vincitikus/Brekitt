@@ -563,4 +563,5 @@
     <string name="android_settings">Android設定</string>
     <string name="home_app">ホーム画面として使う</string>
     <string name="home_app_detail">ホームボタンでこのアプリを開きます。ほかのアプリはクイックメニューにあります。</string>
+    <string name="badge_downloaded">ダウンロード済み</string>
 </resources>

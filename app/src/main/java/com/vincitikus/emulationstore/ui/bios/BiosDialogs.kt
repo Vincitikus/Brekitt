@@ -56,7 +56,7 @@ fun BiosFilesDialog(files: List<BiosStatus>, onDownload: (List<BiosFile>) -> Uni
     val missing = files.filter { it.state == BiosState.Missing }.map { it.file }
     NeonPopup(
         str(R.string.bios_files), onDismiss,
-        confirm = PopupChoice(PadButton.A, str(R.string.action_download)),
+        confirm = if (missing.isEmpty()) null else PopupChoice(PadButton.A, str(R.string.action_download)),
         extras = listOfNotNull(
             if (missing.isEmpty()) null else PopupChoice(PadButton.X, str(R.string.download_all)) { onDownload(missing) },
             onPlace?.let { PopupChoice(PadButton.Y, str(R.string.extras_install), onClick = it) },
@@ -97,9 +97,9 @@ private class StateLook(val icon: ImageVector, val tint: Color, val detailColor:
 
 @Composable
 private fun stateLook(status: BiosStatus): StateLook = when (status.state) {
-    BiosState.Installed -> StateLook(Icons.Filled.CheckCircle, Neon.Success, Neon.Success, str(R.string.tab_installed))
+    BiosState.Installed -> StateLook(Icons.Filled.CheckCircle, Neon.Success, Neon.Success, str(R.string.badge_downloaded))
     BiosState.Downloading -> StateLook(
-        Icons.Filled.Downloading, Neon.Cyan, Neon.Cyan,
+        Icons.Filled.Downloading, Neon.Text, Neon.Text,
         if (status.download?.status == DownloadStatus.Queued) str(R.string.status_queued)
         else str(R.string.status_downloading) + " " + ((status.download?.progress ?: 0f) * 100).toInt() + "%",
     )

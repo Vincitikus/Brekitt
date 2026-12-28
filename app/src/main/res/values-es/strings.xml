@@ -570,4 +570,5 @@
     <string name="android_settings">Ajustes de Android</string>
     <string name="home_app">Usar como pantalla de inicio</string>
     <string name="home_app_detail">El botón de inicio abre esta app. Las demás están en el menú rápido.</string>
+    <string name="badge_downloaded">Descargado</string>
 </resources>

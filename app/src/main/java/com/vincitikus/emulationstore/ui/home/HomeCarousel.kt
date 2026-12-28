@@ -1,6 +1,7 @@
 package com.vincitikus.emulationstore.ui.home
 
-import com.vincitikus.emulationstore.ui.components.requestPageFocus
+import com.vincitikus.emulationstore.ui.components.keysInUse
+import com.vincitikus.emulationstore.ui.components.takePageFocus
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Size
@@ -101,7 +102,8 @@ internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem
     val focus = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
     var confirmDown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { focus.requestPageFocus() }
+    val keys = keysInUse()
+    LaunchedEffect(keys) { focus.takePageFocus() }
 
     fun systemAt(page: Int): LibrarySystem? = systems.getOrNull(page.mod(count) - 1)
     fun open(page: Int) {

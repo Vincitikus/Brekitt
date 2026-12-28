@@ -28,8 +28,10 @@ data class ReleaseSource(
     val template: String? = null,
     /** The same for devices without a 64-bit chip, when they need another file. */
     val template32: String? = null,
+    /** For a project that only marks its versions with tags: what a version's tag looks like. */
+    val tags: String? = null,
 ) {
-    val address: String get() = if (site == GitHub) "https://api.github.com/repos/$owner/$project/releases?per_page=10"
+    val address: String get() = if (site == GitHub) "https://api.github.com/repos/$owner/$project/" + if (tags != null) "tags?per_page=30" else "releases?per_page=10"
     else "${site.trimEnd('/')}/api/v1/repos/$owner/$project/releases?limit=10"
 
     /** The page a person can look at in a browser. */
@@ -62,7 +64,25 @@ data class ReleaseSource(
 /** An installer file of a release. */
 data class ReleaseFile(val name: String, val url: String, val size: Long)
 
-data class Release(val tag: String, val beta: Boolean, val files: List<ReleaseFile>) {
+data class Release(
+    val tag: String, val beta: Boolean, val files: List<ReleaseFile>,
+    /** The release's title, which can hold the version when the tag does not. */
+    val name: String = "",
+    /** When it was published, in milliseconds; 0 when the site does not say. */
+    val publishedAt: Long = 0,
+) {
+    /**
+     * True when this release is later than the [installed] version, put on the device or last
+     * updated at [installedAt]. Some projects number their releases in another way than the app
+     * inside them ("v12" for 0.2.1), and then the dates are compared.
+     */
+    fun isNewerThan(installed: String, installedAt: Long): Boolean {
+        if ('.' !in Versions.version(installed)) return Versions.isNewer(tag, installed)
+        val version = listOf(tag, name).firstOrNull { '.' in Versions.version(it) }
+        if (version != null) return Versions.isNewer(version, installed)
+        return if (publishedAt > 0 && installedAt > 0) publishedAt > installedAt else Versions.isNewer(tag, installed)
+    }
+
     /**
      * The installer for this device, or null when the release has several and none stands out;
      * then the person picks. [remembered] is the kind picked before (see [kindOf]).
@@ -112,8 +132,10 @@ data class Release(val tag: String, val beta: Boolean, val files: List<ReleaseFi
 
 /** Compares version names by their numbers: "v0.10.1" is newer than "0.9". */
 object Versions {
-    fun numbers(text: String): List<Int> =
-        Regex("\\d+(\\.\\d+)*").find(text)?.value?.split('.')?.mapNotNull { it.toIntOrNull() }.orEmpty()
+    fun numbers(text: String): List<Int> = version(text).split('.').mapNotNull { it.toIntOrNull() }
+
+    /** The version in [text], without what is around it: "0.6.0" of "App 0.6.0-beta". Empty when there is none. */
+    fun version(text: String): String = Regex("\\d+(\\.\\d+)*").find(text)?.value.orEmpty()
 
     /** True when [candidate] is a later version than [current]. Names without numbers are newer only when they differ. */
     fun isNewer(candidate: String, current: String): Boolean {
@@ -127,8 +149,13 @@ object Versions {
         }
         val x = testStage(candidate)
         val y = testStage(current)
-        return if (x.first != y.first) x.first > y.first else x.second > y.second
+        if (x.first != y.first) return x.first > y.first
+        if (x.second != y.second) return x.second > y.second
+        return fix(candidate) > fix(current)
     }
+
+    /** The letter of a small fix after the number, as in "2609b"; empty for none. */
+    private fun fix(text: String): String = Regex("""^\D*\d+(?:\.\d+)*([a-z])(?![a-z0-9])""").find(text.lowercase())?.groupValues?.get(1).orEmpty()
 
     /** How far along a test version is (alpha, beta, rc, and its number); a finished version comes after all of them. */
     private fun testStage(text: String): Pair<Int, Int> {
@@ -149,9 +176,20 @@ open class ReleaseFeed(private val client: OkHttpClient) {
         val request = Request.Builder().url(source.address).header("Accept", "application/json").build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            parse(response.body.string(), betas, source.template32?.takeIf { Release.deviceChips.none { chip -> "64" in chip } } ?: source.template)
+            val template = source.template32?.takeIf { Release.deviceChips.none { chip -> "64" in chip } } ?: source.template
+            val answer = response.body.string()
+            if (source.tags != null) newestTag(answer, source.tags, template.orEmpty()) else parse(answer, betas, template)
         }
     }
+
+    /** The latest version among a project's tags that look like [pattern], with its installer at [template]. */
+    fun newestTag(answer: String, pattern: String, template: String): Release? =
+        (json.parseToJsonElement(answer) as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("name") }.filter(Regex(pattern)::matches)
+            .reduceOrNull { best, tag -> if (Versions.isNewer(tag, best)) tag else best }
+            ?.let { tag -> Release(tag, false, listOf(elsewhere(template, tag))) }
+
+    private fun elsewhere(template: String, tag: String): ReleaseFile =
+        template.replace("{version}", tag.removePrefix("v")).let { ReleaseFile(it.substringAfterLast('/'), it, 0) }
 
     fun parse(answer: String, betas: Boolean, template: String? = null): Release? =
         (json.parseToJsonElement(answer) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
@@ -163,9 +201,9 @@ open class ReleaseFeed(private val client: OkHttpClient) {
                     ReleaseFile(name, file.text("browser_download_url") ?: return@mapNotNull null, file["size"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0)
                 }
                 val tag = release.text("tag_name") ?: return@firstNotNullOfOrNull null
-                val elsewhere = template?.replace("{version}", tag.removePrefix("v"))?.let { listOf(ReleaseFile(it.substringAfterLast('/'), it, 0)) }
-                val all = files.ifEmpty { elsewhere.orEmpty() }
-                if (all.isEmpty()) null else Release(tag, release.flag("prerelease") == true, all)
+                val all = files.ifEmpty { listOfNotNull(template?.let { elsewhere(it, tag) }) }
+                val published = runCatching { java.time.OffsetDateTime.parse(release.text("published_at")).toInstant().toEpochMilli() }.getOrDefault(0)
+                if (all.isEmpty()) null else Release(tag, release.flag("prerelease") == true, all, release.text("name").orEmpty(), published)
             }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content

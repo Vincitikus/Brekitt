@@ -1,5 +1,7 @@
 package com.vincitikus.emulationstore.ui.detail
 
+import com.vincitikus.emulationstore.ui.components.takePageFocus
+import com.vincitikus.emulationstore.ui.components.keysInUse
 import com.vincitikus.emulationstore.data.emuready.ReadyEmulator
 import com.vincitikus.emulationstore.data.emuready.SettingsTrial
 import com.vincitikus.emulationstore.ui.components.requestPageFocus
@@ -204,18 +206,18 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         start(notOffered)
     }
 
-    /** The answer to [unzipQuestion]: [unpack], or null to decide another time and go by the recommendation. */
+    /** The answer to [unzipQuestion]: [unpack], or null to leave it and not download. */
     fun answerUnzip(unpack: Boolean?, notOffered: String) {
         val game = ui.value.game ?: return
         unzipQuestion.value = null
+        // Leaving the question leaves the download too.
+        if (unpack == null) return
         viewModelScope.launch {
-            if (unpack != null) {
-                container.settings.updatePrefs {
-                    it.copy(systems = it.systems + (game.system to (it.systems[game.system] ?: SystemOptions()).copy(autoExtract = unpack)), unzipAsked = it.unzipAsked + game.system)
-                }
-                // The queue reads the choice from the settings, which hear of it a moment later.
-                container.settings.settings.first { it.options(game.system).autoExtract == unpack }
+            container.settings.updatePrefs {
+                it.copy(systems = it.systems + (game.system to (it.systems[game.system] ?: SystemOptions()).copy(autoExtract = unpack)), unzipAsked = it.unzipAsked + game.system)
             }
+            // The queue reads the choice from the settings, which hear of it a moment later.
+            container.settings.settings.first { it.options(game.system).autoExtract == unpack }
             start(notOffered)
         }
     }
@@ -363,7 +365,8 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
                 vitaStartedAt = if (with.emulator.id == "vita3k") android.os.SystemClock.elapsedRealtime() else null
                 trustedStart = with.takeIf { it.emulator.id == "retroarch" }?.let { EmulatorCatalog.retroArchCore(game.system, file) }
                     ?.takeIf { it in container.settings.current.prefs.trustedCores }?.let { it to android.os.SystemClock.elapsedRealtime() }
-                container.settings.updatePrefs { it.copy(emulators = it.emulators + (game.system to with.emulator.id)) }
+                // Only a choice is remembered: with one emulator there was none, and another one installed later is asked about.
+                if (emulators(context).size > 1) container.settings.updatePrefs { it.copy(emulators = it.emulators + (game.system to with.emulator.id)) }
             } else {
                 message.value = failed
                 container.feedback.play(Effect.Error)
@@ -562,7 +565,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
             ?.let { container.playerSettings.emulator(it, with) }?.let { PlayerSettingsAsk(it, with, beforePlay = false) }
     }
     Column(Modifier.fillMaxSize()) {
-        NeonTopBar(title = game?.title ?: "", subtitle = game?.systemName, onBack = onBack)
+        NeonTopBar(title = game?.title ?: "", subtitle = game?.systemName, onBack = onBack, selectBelow = false)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 ui.loading -> LoadingState()
@@ -583,7 +586,8 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     }
                     val extraFiles = page.extras
                     val extraStates by remember(extraFiles) { extras.observe(extraFiles) }.collectAsState(emptyList())
-                    LaunchedEffect(Unit) { primary.requestPageFocus() }
+                    val keys = keysInUse()
+                    LaunchedEffect(keys) { primary.takePageFocus() }
                     val active = download?.status?.isActive == true
                     val paused = download?.status == DownloadStatus.Paused
                     // Cancel and Delete go away with what they end, and the selector then belongs on the main button.
@@ -604,7 +608,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val look = systemLook(game.system, game.systemName)
                                 Pill(look.short, look.color)
-                                if (installed) Pill(str(R.string.tab_installed), Neon.Success)
+                                if (installed) Pill(str(if (game.system == AndroidGames.System && androidGame?.installed != true) R.string.badge_downloaded else R.string.tab_installed), Neon.Success)
                                 game.regions.forEach { Pill(it, Neon.Cyan) }
                                 game.languages.forEach { Pill(it, Neon.Violet) }
                                 detail?.tags?.forEach { Pill(it, Neon.TextDim) }
@@ -1003,6 +1007,7 @@ fun UnzipQuestionDialog(systemName: String, advice: UnzipAdvice.Advice, onAnswer
 /** "3 h 20 min", or "45 min" under an hour. */
 @Composable
 internal fun playedFor(ms: Long): String {
-    val minutes = (ms / 60_000).toInt()
+    // Less than a minute is still played.
+    val minutes = maxOf(ms / 60_000, if (ms > 0) 1 else 0).toInt()
     return if (minutes >= 60) str(R.string.duration_hours, minutes / 60, minutes % 60) else str(R.string.duration_minutes, minutes)
 }

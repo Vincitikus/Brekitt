@@ -570,4 +570,5 @@
     <string name="android_settings">Réglages Android</string>
     <string name="home_app">Utiliser comme écran d\'accueil</string>
     <string name="home_app_detail">Le bouton d\'accueil ouvre cette appli. Les autres sont dans le menu rapide.</string>
+    <string name="badge_downloaded">Téléchargé</string>
 </resources>

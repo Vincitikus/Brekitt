@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui
 
+import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.ui.components.LocalControllerStyle
 import com.vincitikus.emulationstore.ui.components.FaceButton
@@ -291,9 +292,9 @@ private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit) {
     PadDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Pad buttons go to the popup on top, so Start closes the menu from in here.
         PadHandler { if (it == PadButton.Start) onDismiss() }
-        // Tapping outside the panel closes the menu.
+        // Tapping outside the panel closes the menu. Not with clickable: that would take the focus, and show no selector.
         Box(
-            Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onDismiss() } },
             contentAlignment = Alignment.Center,
         ) { QuickMenuPanel(onDismiss, go) }
     }
@@ -331,7 +332,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
         },
     )
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    PopupFocus(first)
     val shape = RoundedCornerShape(26.dp)
     Column(
         Modifier.fillMaxWidth(0.78f)
@@ -344,7 +345,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
             .background(Neon.Panel)
             .border(1.dp, Neon.Violet.copy(alpha = 0.45f), shape)
             // Taps between the tiles must not fall through and close the menu.
-            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .pointerInput(Unit) { detectTapGestures { } }
             .padding(horizontal = 22.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -372,7 +373,7 @@ private fun QuickTile(action: QuickAction, modifier: Modifier) {
         modifier.height(116.dp).neonClickable(shape, onClick = action.onClick).clip(shape).background(Neon.PanelHigh).padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(action.icon, null, tint = Neon.Cyan, modifier = Modifier.size(38.dp))
+        Icon(action.icon, null, tint = Neon.Text, modifier = Modifier.size(38.dp))
         Text(
             action.label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp),

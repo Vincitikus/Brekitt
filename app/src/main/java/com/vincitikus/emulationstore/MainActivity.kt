@@ -42,6 +42,7 @@ import com.vincitikus.emulationstore.ui.components.LocalPad
 import com.vincitikus.emulationstore.ui.components.LocalPadKeys
 import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.PadKeys
+import com.vincitikus.emulationstore.ui.components.leaveTouchMode
 import com.vincitikus.emulationstore.ui.theme.EmulationStoreTheme
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.channels.BufferOverflow
@@ -135,7 +136,6 @@ class MainActivity : ComponentActivity() {
         container.feedback.setForeground(true)
         container.installed.refresh()
         container.sync.startOnOpen()
-        container.installer.cameBack()
         lifecycleScope.launch { container.steam.refresh(force = false) }
     }
 
@@ -143,6 +143,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Not in onStart: an emulator that closes at once never hides this app, only pauses it.
         container.playTimes.returned()
+        // Android's installer is only a window over this app, too.
+        container.installer.cameBack()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -164,7 +166,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Gamepad buttons are translated by [PadKeys], so every screen works with a controller. */
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = padKeys.onKey(event) { super.dispatchKeyEvent(it) }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = padKeys.onKey(event, { super.dispatchKeyEvent(it) }) { window.decorView.leaveTouchMode() }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         padKeys.onMotion(event)

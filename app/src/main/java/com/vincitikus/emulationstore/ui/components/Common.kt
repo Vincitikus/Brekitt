@@ -1,5 +1,9 @@
 package com.vincitikus.emulationstore.ui.components
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -66,12 +70,26 @@ fun NeonTopBar(
     onBack: (() -> Unit)? = null,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    /** False for a page that gives one of its own items the focus when it opens. */
+    selectBelow: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    // Android gives a new page's focus to its first item, the back arrow, and so one press of A
+    // would leave the page again. The selector belongs on the first item below the bar.
+    val focusManager = LocalFocusManager.current
+    var backFocused by remember { mutableStateOf(false) }
+    val keys = keysInUse()
+    LaunchedEffect(keys) {
+        if (onBack == null || !selectBelow || !keys) return@LaunchedEffect
+        repeat(8) {
+            if (backFocused && !OpenPopups.any) focusManager.moveFocus(FocusDirection.Down)
+            delay(60)
+        }
+    }
     Row(Modifier.fillMaxWidth().height(TopBarHeight).padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) Box(Modifier.padding(start = 4.dp)) {
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp, content = leading)
-        } else if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.width(44.dp)) {
+        } else if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.width(44.dp).onFocusChanged { backFocused = it.isFocused }) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.action_back), modifier = Modifier.size(20.dp))
         } else Image(
             painterResource(R.drawable.app_logo), contentDescription = null,
@@ -158,7 +176,7 @@ fun SettingRow(
     icon: ImageVector,
     title: String,
     detail: String? = null,
-    tint: Color = Neon.Cyan,
+    tint: Color = Neon.Text,
     modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null,
     onClick: () -> Unit = {},

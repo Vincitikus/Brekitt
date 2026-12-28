@@ -65,7 +65,7 @@ fun ShelvesDialog(
                     val on = shelf.id in checked
                     ShelfEntry(
                         if (on) Icons.Filled.Check else Icons.Filled.Bookmarks, shelf.name,
-                        tint = if (on) Neon.Cyan else Neon.Text,
+                        tint = Neon.Text,
                         fill = if (on) Neon.Cyan.copy(alpha = 0.14f) else Neon.Text.copy(alpha = 0.07f),
                         modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
                     ) { onPick(shelf) }

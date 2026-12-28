@@ -1,5 +1,7 @@
 package com.vincitikus.emulationstore.data.library
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import android.content.Context
 import com.vincitikus.emulationstore.data.bios.BiosFile
 import com.vincitikus.emulationstore.data.bios.BiosRepository
@@ -133,7 +135,27 @@ class LibrarySync(
         val due = opens >= OpensPerSync || prefs.lastSyncAt == 0L
         scope.launch {
             settings.updatePrefs { it.copy(opensSinceSync = if (due) 0 else opens) }
-            if (due) start()
+            if (!due) return@launch
+            // Wi-Fi often needs a moment after the device wakes up; asked too early, every server fails.
+            awaitNetwork()
+            start()
+            val failed = state.first { !it.running && it.finishedAt >= now }.errors.keys
+            if (failed.isEmpty()) return@launch
+            delay(RetryAfterMs)
+            awaitNetwork()
+            AppLog.info("Sync", "Trying ${failed.size} source(s) again that could not be read when the app opened")
+            // Anything the user started meanwhile has read them already.
+            if (!state.value.running && state.value.errors.keys.any { it in failed }) start()
+        }
+    }
+
+    /** Waits, for a while at most, until the device has a network, when a source needs one. */
+    private suspend fun awaitNetwork() {
+        if (settings.current.enabledSources.none { it.type.isRemote }) return
+        val networks = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return
+        repeat(30) {
+            if (networks.activeNetwork != null) return
+            delay(1_000)
         }
     }
 
@@ -299,6 +321,7 @@ class LibrarySync(
         /** Coming back to the app sooner than this after a sync does not sync again. */
         const val ReopenGapMs = 5 * 60_000L
         const val OpensPerSync = 3
+        private const val RetryAfterMs = 30_000L
 
         fun systemOf(platform: Platform): String =
             SystemCatalog.find(platform.slug, platform.fsSlug)?.slug ?: platform.slug.lowercase().ifBlank { platform.fsSlug.lowercase() }

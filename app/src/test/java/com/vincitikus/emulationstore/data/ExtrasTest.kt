@@ -139,4 +139,10 @@ class ExtrasTest {
         )
         assertEquals(listOf("Game v1.01.pkg", "Game v1.02.pkg", "Pack.pkg", "Pack.rap"), Armsx3.ordered(files).map { it.name })
     }
+
+    @Test fun aShortSittingStillCountsAsPlayed() {
+        val now = 1_798_479_000_000
+        val days = com.vincitikus.emulationstore.ui.detail.playDays(listOf(com.vincitikus.emulationstore.data.library.PlaySession(now - 60_000, 25_000)), now, 2)
+        org.junit.Assert.assertEquals(1, days.sumOf { it.minutes })
+    }
 }

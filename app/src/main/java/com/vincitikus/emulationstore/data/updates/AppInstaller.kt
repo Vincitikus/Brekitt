@@ -41,8 +41,10 @@ data class InstallState(
     /** Between 0 and 1 while its installer is being fetched. */
     val progress: Float? = null,
     val error: String? = null,
+    /** When the installed version was put on the device. */
+    val installedAt: Long = 0,
 ) {
-    val canUpdate: Boolean get() = latest != null && (installed == null || Versions.isNewer(latest.tag, installed))
+    val canUpdate: Boolean get() = latest != null && (installed == null || latest.isNewerThan(installed, installedAt))
 }
 
 /**
@@ -62,16 +64,20 @@ class AppInstaller(
     /** This app first, then the emulators the app knows a project for, then the ones the person added. */
     fun apps(): List<Installable> = listOf(Self) + Known + settings.current.prefs.addedApps
 
-    private fun installedVersion(app: Installable): String? =
+    /** The [state] with what is installed right now. */
+    private fun fresh(state: InstallState, app: Installable = state.app): InstallState =
+        installedPackage(app).let { state.copy(app = app, installed = it?.versionName, installedAt = it?.lastUpdateTime ?: 0) }
+
+    private fun installedPackage(app: Installable): android.content.pm.PackageInfo? =
         (if (app.id == Self.id) listOf(context.packageName) else app.packages + settings.current.prefs.addedPackages[app.id].orEmpty()).firstNotNullOfOrNull { name ->
-            runCatching { context.packageManager.getPackageInfo(name, 0).versionName }.getOrNull()
+            runCatching { context.packageManager.getPackageInfo(name, 0) }.getOrNull()
         }
 
     /** What is installed, without asking any site. */
-    fun local(): List<InstallState> = apps().map { app -> (_states.value[app.id] ?: InstallState(app)).copy(app = app, installed = installedVersion(app)) }
+    fun local(): List<InstallState> = apps().map { app -> fresh(_states.value[app.id] ?: InstallState(app), app) }
 
     /** The app is in front again, perhaps from Android's installer: read the installed versions afresh. */
-    fun cameBack() = _states.update { all -> all.mapValues { (_, state) -> state.copy(installed = installedVersion(state.app)) } }
+    fun cameBack() = _states.update { all -> all.mapValues { (_, state) -> fresh(state) } }
 
     /**
      * Asks every project for its newest release. One that cannot be reached keeps what was known
@@ -85,7 +91,7 @@ class AppInstaller(
             val result = runCatching { feed.latest(source, betas) ?: if (orBeta && !betas) feed.latest(source, true) else null }
             _states.update { all ->
                 val before = all[app.id] ?: InstallState(app)
-                all + (app.id to before.copy(app = app, installed = installedVersion(app), latest = result.getOrNull() ?: before.latest, error = result.exceptionOrNull()?.message))
+                all + (app.id to fresh(before, app).copy(latest = result.getOrNull() ?: before.latest, error = result.exceptionOrNull()?.message))
             }
         }
         // Looking up one emulator says nothing about this app's own updates.
@@ -193,14 +199,19 @@ class AppInstaller(
 
         /** The emulators the app starts games in, each with the place its installer comes from. */
         val Known: List<Installable> = listOf(
-            // RetroArch and Dolphin announce versions on GitHub and keep the installer on their own sites.
+            // RetroArch and Dolphin announce versions on GitHub (Dolphin only with tags) and keep the installer on their own sites.
             // The first file is for 64-bit chips, ARM and x86 alike, the second for 32-bit ones.
             known(
                 "retroarch", "libretro", "RetroArch", template = "https://buildbot.libretro.com/stable/{version}/android/RetroArch_aarch64.apk",
                 template32 = "https://buildbot.libretro.com/stable/{version}/android/RetroArch_ra32.apk",
             ),
-            known("m64plus", "mupen64plus-ae", "mupen64plus-ae"),
-            known("dolphin", "dolphin-emu", "dolphin", template = "https://dl.dolphin-emu.org/releases/{version}/dolphin-{version}.apk"),
+            // Its project only publishes a zip of every night's build.
+            store("m64plus", "org.mupen64plusae.v3.fzurita"),
+            Installable(
+                "dolphin", emulator("dolphin").name,
+                ReleaseSource("dolphin-emu", "dolphin", template = "https://dl.dolphin-emu.org/releases/{version}/dolphin-{version}.apk", tags = "\\d{4}[a-z]?"),
+                emulator("dolphin").packages,
+            ),
             known("cemu", "SSimco", "Cemu"),
             known("eden", "eden-emu", "eden", "https://git.eden-emu.dev"),
             known("dufolium", "Vincitikus", "Dufolium"),

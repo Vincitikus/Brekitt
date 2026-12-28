@@ -221,4 +221,41 @@ class DownloadRulesTest {
             assertTrue("$reads reads, $bytes bytes of ${file.length()}", reads <= 6 && bytes < file.length() * 3 / 4)
         }
     }
+
+    @Test fun aDamagedZipIsGivenUpAfterAFewRequests() {
+        for (size in listOf(3_000, 3_000_000)) {
+            val bytes = ByteArray(size) { (it * 31).toByte() }
+            var requests = 0
+            val result = runCatching {
+                com.vincitikus.emulationstore.data.download.ArchivePeek.names(com.vincitikus.emulationstore.data.download.Archives.Kind.Zip, bytes.size.toLong()) { offset ->
+                    requests++
+                    java.io.ByteArrayInputStream(bytes, offset.toInt(), bytes.size - offset.toInt())
+                }
+            }
+            org.junit.Assert.assertTrue(result.isFailure)
+            org.junit.Assert.assertTrue("$requests requests", requests <= 10)
+        }
+    }
+
+    @Test fun aZipOfManyFilesIsListedWithAFewRequests() {
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            zip.setLevel(0)
+            repeat(200) { zip.putNextEntry(java.util.zip.ZipEntry("folder/file$it.bin")); zip.write(ByteArray(20_000)); zip.closeEntry() }
+        }
+        val bytes = out.toByteArray()
+        var requests = 0
+        val names = com.vincitikus.emulationstore.data.download.ArchivePeek.names(com.vincitikus.emulationstore.data.download.Archives.Kind.Zip, bytes.size.toLong()) { offset ->
+            requests++
+            java.io.ByteArrayInputStream(bytes, offset.toInt(), bytes.size - offset.toInt())
+        }
+        org.junit.Assert.assertEquals(200, names.size)
+        org.junit.Assert.assertTrue("$requests requests", requests <= 5)
+    }
+
+    @Test fun aScummVmGameIsAlwaysUnpacked() {
+        org.junit.Assert.assertTrue(com.vincitikus.emulationstore.data.download.UnzipAdvice.advise("scummvm", "Game.zip") { it == "com.retroarch.aarch64" }.unpack)
+        org.junit.Assert.assertTrue(com.vincitikus.emulationstore.data.systems.GameFiles.isGameFile("Homebrew.dol", "wii"))
+        org.junit.Assert.assertFalse(com.vincitikus.emulationstore.data.systems.GameFiles.isGameFile("Homebrew.dol", "snes"))
+    }
 }

@@ -8,7 +8,6 @@ import com.vincitikus.emulationstore.data.source.SourceGateway
 import com.vincitikus.emulationstore.data.util.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
@@ -31,26 +30,29 @@ class ArchivePeek(
 ) {
     /** The names of the files packed in [game], or null when they cannot be read in [withinMs]. */
     suspend fun names(game: LibraryGame, withinMs: Long = 8_000): List<String>? = withContext(Dispatchers.IO) {
+        // The reads block, so a timeout around them would not be heard: each new request checks the clock instead.
+        val until = System.nanoTime() + withinMs * 1_000_000
+        fun inTime() { if (System.nanoTime() > until) throw IOException("It took too long") }
         val kind = Archives.kind(game.fileName)?.takeIf { it != Archives.Kind.Rar } ?: return@withContext null
         val copy = library.copies(game.key).firstOrNull { it.source.type.isRemote && !it.row.isFolder } ?: return@withContext null
         val size = copy.row.sizeBytes.takeIf { it > 0 } ?: return@withContext null
         runCatching {
-            withTimeoutOrNull(withinMs) {
-                if (copy.source.type == SourceType.RomM) {
-                    val url = api.contentUrl(gateway.rommConfig(copy.source), copy.row.remoteKey, copy.row.fileName, asZip = false)
+            if (copy.source.type == SourceType.RomM) {
+                val url = api.contentUrl(gateway.rommConfig(copy.source), copy.row.remoteKey, copy.row.fileName, asZip = false)
+                names(kind, size) { offset ->
+                    inTime()
+                    val response = client.newCall(Request.Builder().url(url).header("Range", "bytes=$offset-").build()).execute()
+                    // A server that ignores the range would send the whole game for every read.
+                    if (response.code != 206) { response.close(); throw IOException("No partial reads: HTTP ${response.code}") }
+                    response.body.byteStream()
+                }
+            } else {
+                gateway.openFiles(copy.source).use { files ->
                     names(kind, size) { offset ->
-                        val response = client.newCall(Request.Builder().url(url).header("Range", "bytes=$offset-").build()).execute()
-                        // A server that ignores the range would send the whole game for every read.
-                        if (response.code != 206) { response.close(); throw IOException("No partial reads: HTTP ${response.code}") }
-                        response.body.byteStream()
-                    }
-                } else {
-                    gateway.openFiles(copy.source).use { files ->
-                        names(kind, size) { offset ->
-                            val stream = files.open(copy.row.remoteKey, offset)
-                            if (offset > 0 && !stream.resumed) { stream.close(); throw IOException("No partial reads") }
-                            stream.input
-                        }
+                        inTime()
+                        val stream = files.open(copy.row.remoteKey, offset)
+                        if (offset > 0 && !stream.resumed) { stream.close(); throw IOException("No partial reads") }
+                        stream.input
                     }
                 }
             }
@@ -62,7 +64,8 @@ class ArchivePeek(
         fun names(kind: Archives.Kind, size: Long, open: (Long) -> InputStream): List<String> {
             val channel = RangedChannel(size, open)
             return when (kind) {
-                Archives.Kind.Zip -> ZipFile.builder().setSeekableByteChannel(channel).get().use { zip ->
+                Archives.Kind.Zip -> // The list at the end has every name; without this each file's own header is read as well.
+                ZipFile.builder().setSeekableByteChannel(channel).setIgnoreLocalFileHeader(true).get().use { zip ->
                     zip.entries.asSequence().filter { !it.isDirectory }.map { it.name }.toList()
                 }
                 Archives.Kind.SevenZ -> SevenZFile.builder().setSeekableByteChannel(channel).get().use { archive ->
@@ -83,6 +86,7 @@ class RangedChannel(private val size: Long, private val open: (Long) -> InputStr
     private var pieceStart = 0L
     private var piece = ByteArray(0)
     private var closed = false
+    private var requests = 0
 
     override fun read(dst: ByteBuffer): Int {
         if (position >= size) return -1
@@ -96,18 +100,23 @@ class RangedChannel(private val size: Long, private val open: (Long) -> InputStr
     }
 
     private fun fetch(wanted: Int) {
-        val length = minOf(wanted.toLong(), size - position).toInt()
+        // A damaged archive is searched from end to end; the list of a good one takes a few reads.
+        if (++requests > MostRequests) throw IOException("Its list of files is not where it should be")
+        // Archives are read from the end: stepping back a little fetches what lies before as well.
+        val back = position < pieceStart && pieceStart - position <= PieceSize
+        val start = if (back) maxOf(0, minOf(position, pieceStart - wanted)) else position
+        val length = minOf(wanted.toLong(), size - start).toInt()
         val buffer = ByteArray(length)
         var have = 0
-        open(position).use { input ->
+        open(start).use { input ->
             while (have < length) {
                 val read = input.read(buffer, have, length - have)
                 if (read < 0) break
                 have += read
             }
         }
-        if (have == 0) throw IOException("Nothing could be read at $position")
-        pieceStart = position
+        if (have == 0) throw IOException("Nothing could be read at $start")
+        pieceStart = start
         piece = if (have == length) buffer else buffer.copyOf(have)
     }
 
@@ -121,5 +130,6 @@ class RangedChannel(private val size: Long, private val open: (Long) -> InputStr
 
     private companion object {
         const val PieceSize = 128 * 1024
+        const val MostRequests = 40
     }
 }

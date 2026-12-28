@@ -100,4 +100,29 @@ class UpdatesTest {
         val kind = Release.kindOf("Eden-Android-v0.2.0-optimized.apk")
         assertEquals("Eden-Android-v0.2.1-optimized.apk", eden.installer(kind)!!.name)
     }
+
+    @Test fun aProjectThatOnlyTagsItsVersionsIsReadFromItsTags() {
+        val source = com.vincitikus.emulationstore.data.updates.AppInstaller.Known.first { it.id == "dolphin" }.source!!
+        assertTrue(source.address.endsWith("/tags?per_page=30"))
+        val release = ReleaseFeed(OkHttpClient()).newestTag("""[{"name":"nJoy"},{"name":"2612"},{"name":"2609"},{"name":"2609b"},{"name":"2609a"},{"name":"5.0"}]""", source.tags!!, source.template!!)!!
+        assertEquals("2612", release.tag)
+        assertEquals("https://dl.dolphin-emu.org/releases/2612/dolphin-2612.apk", release.installer()!!.url)
+        assertTrue(release.isNewerThan("2609b", 0))
+        assertFalse(release.isNewerThan("2612", 0))
+        assertTrue(Versions.isNewer("2609b", "2609"))
+        assertFalse(Versions.isNewer("2609", "2609a"))
+    }
+
+    @Test fun aReleaseNumberedInAnotherWayThanTheAppIsNotTakenForAnUpdate() {
+        val day = 24 * 60 * 60 * 1000L
+        // The tag counts builds and the title has the version.
+        val titled = Release("App-v296-678b2dad", false, emptyList(), "App+ 0.6.0", 100 * day)
+        assertFalse(titled.isNewerThan("0.6.0", 50 * day))
+        assertTrue(titled.isNewerThan("0.5.6", 200 * day))
+        // Neither has it: the dates decide.
+        val counted = Release("v12", false, emptyList(), "App Release 12", 100 * day)
+        assertFalse(counted.isNewerThan("0.2.1", 200 * day))
+        assertTrue(counted.isNewerThan("0.2.1", 50 * day))
+        assertTrue(Release("v0.10.0", false, emptyList()).isNewerThan("0.9.4", 0))
+    }
 }

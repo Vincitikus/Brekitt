@@ -227,4 +227,12 @@ class LibraryLogicTest {
         assertEquals("LB", PadButton.L1.glyph(ControllerStyle.Xbox))
         assertEquals("ZR", PadButton.R2.glyph(ControllerStyle.Nintendo))
     }
+
+    @Test fun aSearchShowsNamesThatBeginWithTheWordFirst() {
+        val found = listOf("spongebob pong party", "the great pongal", "super spongebob", "pong master", "table pong")
+        org.junit.Assert.assertEquals(
+            listOf("pong master", "spongebob pong party", "the great pongal", "table pong", "super spongebob"),
+            com.vincitikus.emulationstore.ui.search.bestFirst(found, listOf("pong")) { it },
+        )
+    }
 }

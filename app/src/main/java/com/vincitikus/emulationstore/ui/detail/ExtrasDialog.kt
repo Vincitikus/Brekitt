@@ -117,13 +117,13 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
                 val shape = RoundedCornerShape(10.dp)
                 val failure = status.download?.takeIf { it.status == DownloadStatus.Failed }?.error
                 val (icon, tint, label) = when (status.state) {
-                    ExtraState.Installed -> Triple(Icons.Filled.CheckCircle, Neon.Success, str(R.string.tab_installed))
+                    ExtraState.Installed -> Triple(Icons.Filled.CheckCircle, Neon.Success, str(R.string.badge_downloaded))
                     ExtraState.Downloading -> Triple(
-                        Icons.Filled.Downloading, Neon.Cyan,
+                        Icons.Filled.Downloading, Neon.Text,
                         if (status.download?.status == DownloadStatus.Queued) str(R.string.status_queued)
                         else str(R.string.status_downloading) + " " + ((status.download?.progress ?: 0f) * 100).toInt() + "%",
                     )
-                    ExtraState.Missing -> Triple(if (isTicked) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank, if (isTicked) Neon.Cyan else Neon.Text, failure)
+                    ExtraState.Missing -> Triple(if (isTicked) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank, Neon.Text, failure)
                 }
                 Row(
                     (if (index == 0) Modifier.focusRequester(first) else Modifier).fillMaxWidth()

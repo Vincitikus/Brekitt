@@ -359,4 +359,26 @@ class PadKeysDialogTest {
         assertEquals(emptyList<PadButton>(), presses)
         assertEquals(0, dismissed)
     }
+
+    /** After a touch no row can hold the focus; the A button alone must bring the selector back, and the next press use it. */
+    @Test fun afterATouchTheSelectButtonShowsTheSelectorOnTheFirstRow() {
+        style = ControllerStyle.Xbox
+        val picked = ArrayList<String>()
+        val focus = FocusRequester()
+        open(touchMode = true) {
+            NeonPopup("Pick", { dismissed++ }, confirm = PopupChoice(PadButton.A, "Select")) {
+                PopupFocus(focus)
+                PopupOption("One", false, Modifier.focusRequester(focus)) { picked += "One" }
+                PopupOption("Two", false) { picked += "Two" }
+            }
+        }
+        assertTrue(tap(KeyEvent.KEYCODE_BUTTON_A))
+        assertEquals(emptyList<String>(), picked)
+        assertTrue(tap(KeyEvent.KEYCODE_BUTTON_A))
+        assertEquals(listOf("One"), picked)
+        tap(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue(tap(KeyEvent.KEYCODE_BUTTON_A))
+        assertEquals(listOf("One", "Two"), picked)
+        assertEquals(0, dismissed)
+    }
 }

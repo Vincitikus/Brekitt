@@ -59,6 +59,9 @@ data class PlayDay(val start: Long, val minutes: Int, val achievements: List<Ach
     val active: Boolean get() = minutes > 0 || achievements.isNotEmpty()
 }
 
+/** The minutes of [sittings] together; less than one still counts as played. */
+private fun minutesOf(sittings: List<PlaySession>): Int = sittings.sumOf { it.durationMs }.let { maxOf(it / 60_000, if (it > 0) 1 else 0).toInt() }
+
 /** Each of the last days, oldest first, in whole weeks that end with the week of [now]. */
 fun playDays(
     sittings: List<PlaySession>, now: Long, weeks: Int, zone: TimeZone = TimeZone.getDefault(), earned: List<Achievement> = emptyList(),
@@ -77,7 +80,7 @@ fun playDays(
         PlayDay(
             start,
             // A sitting counts for the day it was started on.
-            (sittings.filter { it.startedAt in start until end }.sumOf { it.durationMs } / 60_000).toInt(),
+            minutesOf(sittings.filter { it.startedAt in start until end }),
             earned.filter { (it.earnedAt ?: 0) in start until end },
         )
     }
@@ -116,7 +119,7 @@ fun PlayCalendar(
             days.chunked(7).forEachIndexed { index, week ->
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     // The month's name stands over the week it begins in.
-                    val first = week.firstOrNull { calendar.timeInMillis = it.start; calendar.get(Calendar.DAY_OF_MONTH) == 1 } ?: week.first().takeIf { index == 0 }
+                    val first = week.firstOrNull { calendar.timeInMillis = it.start; calendar.get(Calendar.DAY_OF_MONTH) == 1 && it.start <= now } ?: week.first().takeIf { index == 0 }
                     Box(Modifier.size(Cell)) {
                         if (first != null) {
                             calendar.timeInMillis = first.start
@@ -174,7 +177,7 @@ fun monthDays(
         val start = day.timeInMillis
         day.add(Calendar.DAY_OF_YEAR, 1)
         val end = day.timeInMillis
-        PlayDay(start, (sittings.filter { it.startedAt in start until end }.sumOf { it.durationMs } / 60_000).toInt(), earned.filter { (it.earnedAt ?: 0) in start until end })
+        PlayDay(start, minutesOf(sittings.filter { it.startedAt in start until end }), earned.filter { (it.earnedAt ?: 0) in start until end })
     }
 }
 

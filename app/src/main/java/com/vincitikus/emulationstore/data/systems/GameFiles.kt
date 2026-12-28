@@ -35,6 +35,8 @@ object GameFiles {
     fun isGameFile(name: String, system: String? = null): Boolean {
         if (name.startsWith(".")) return false
         if (system == "android" && FileNameTags.extension(name) in AndroidApps) return true
+        // A program made at home for the Wii or GameCube; elsewhere these endings are not games.
+        if ((system == "wii" || system == "ngc") && FileNameTags.extension(name) in setOf("dol", "elf")) return true
         return FileNameTags.extension(name) in All
     }
 

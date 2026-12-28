@@ -110,7 +110,7 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
             actions = {
                 if (sources.count { it.enabled } > 1) IconButton(onClick = { duplicates = true }) { Icon(Icons.Filled.ContentCopy, str(R.string.find_duplicates)) }
                 IconButton(onClick = { container.sync.start() }) { Icon(Icons.Filled.Refresh, str(R.string.sync_now)) }
-                IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, str(R.string.source_add), tint = Neon.Cyan) }
+                IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, str(R.string.source_add)) }
             },
         )
         if (sources.isEmpty()) {
@@ -133,7 +133,7 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
                         (index + 1).toString(), color = if (source.enabled) Neon.Magenta else Neon.TextDim,
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 14.dp),
                     )
-                    Icon(sourceIcon(source.type), null, tint = if (source.enabled) Neon.Cyan else Neon.TextDim)
+                    Icon(sourceIcon(source.type), null, tint = if (source.enabled) Neon.Text else Neon.TextDim)
                     Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(source.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

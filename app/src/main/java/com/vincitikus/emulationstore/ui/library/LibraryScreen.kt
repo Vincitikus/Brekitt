@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.library
 
+import com.vincitikus.emulationstore.ui.components.keysInUse
 import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.ui.components.NeonPopup
 import com.vincitikus.emulationstore.ui.components.PopupChoice
@@ -155,7 +156,8 @@ fun LibraryScreen(
     val returnTo = remember { focusedKey }
     var allTabFocused by remember { mutableStateOf(false) }
     var lastGameFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    val keys = keysInUse()
+    LaunchedEffect(keys) {
         // When the page before this one leaves, the focus it held falls to the first item here, the back arrow.
         // That can happen a moment after this page appears, so the focus is taken back for a short while.
         repeat(10) {
@@ -204,9 +206,9 @@ fun LibraryScreen(
             ui.shelves.forEach { shelf -> TabChip(shelf.name, ui.tab == shelf.id) { vm.selectTab(shelf.id) } }
             if (system == null) {
                 ui.shelf?.let { shelf ->
-                    IconButton(onClick = { onEditShelf(shelf.id) }) { Icon(Icons.Filled.Edit, str(R.string.shelf_edit), tint = Neon.Cyan) }
+                    IconButton(onClick = { onEditShelf(shelf.id) }) { Icon(Icons.Filled.Edit, str(R.string.shelf_edit)) }
                 }
-                IconButton(onClick = { newShelf = true }) { Icon(Icons.Filled.Add, str(R.string.shelf_new), tint = Neon.Cyan) }
+                IconButton(onClick = { newShelf = true }) { Icon(Icons.Filled.Add, str(R.string.shelf_new)) }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -405,7 +407,7 @@ private fun SyncButton(onClick: () -> Unit) {
     IconButton(onClick = { presses++; onClick() }) {
         Icon(
             Icons.Filled.Refresh, str(R.string.sync_now),
-            tint = if (turn.value != 0f) Neon.Cyan else Neon.Text,
+            tint = Neon.Text,
             modifier = Modifier.graphicsLayer { rotationZ = turn.value },
         )
     }

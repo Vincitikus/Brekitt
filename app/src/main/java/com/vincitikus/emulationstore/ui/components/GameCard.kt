@@ -89,7 +89,7 @@ fun GameCard(
             Box(Modifier.align(Alignment.TopStart).padding(8.dp).background(Neon.Night.copy(alpha = 0.75f), CircleShape).padding(3.dp)) {
                 Icon(
                     if (picked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null,
-                    tint = if (picked) Neon.Cyan else Neon.TextDim, modifier = Modifier.size(22.dp),
+                    tint = if (picked) Neon.Text else Neon.TextDim, modifier = Modifier.size(22.dp),
                 )
             }
         }

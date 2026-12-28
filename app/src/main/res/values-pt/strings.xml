@@ -570,4 +570,5 @@
     <string name="android_settings">Ajustes do Android</string>
     <string name="home_app">Usar como tela inicial</string>
     <string name="home_app_detail">O botão Início abre este app. Os outros apps ficam no menu rápido.</string>
+    <string name="badge_downloaded">Baixado</string>
 </resources>

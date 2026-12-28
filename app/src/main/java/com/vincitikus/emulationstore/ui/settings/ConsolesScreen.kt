@@ -190,10 +190,10 @@ private fun FolderRow(icon: ImageVector, title: String, picked: String?, default
         modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f, onClick = onPick).background(Neon.Panel, shape).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = Neon.Cyan, modifier = Modifier.size(18.dp))
+        Icon(icon, null, tint = Neon.Text, modifier = Modifier.size(18.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp, end = 12.dp))
         Text(
-            picked ?: default, color = if (picked != null) Neon.Cyan else Neon.TextDim, style = MaterialTheme.typography.bodySmall,
+            picked ?: default, color = if (picked != null) Neon.Text else Neon.TextDim, style = MaterialTheme.typography.bodySmall,
             maxLines = 1, overflow = TextOverflow.StartEllipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f),
         )
     }

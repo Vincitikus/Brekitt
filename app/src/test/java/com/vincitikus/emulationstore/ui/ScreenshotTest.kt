@@ -520,7 +520,7 @@ class ScreenshotTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Download All").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         compose.onNodeWithText("2 missing files").assertExists()
-        compose.onNodeWithText("512 KB · Installed").assertExists()
+        compose.onNodeWithText("512 KB · Downloaded").assertExists()
         compose.onNodeWithText("512 KB · Downloading 38%").assertExists()
         compose.onNodeWithText("512 KB · Missing").assertExists()
         compose.onNodeWithText("3.9 MB · The server took too long to answer.").assertExists()
@@ -596,18 +596,18 @@ class ScreenshotTest {
 
     /** Play with nothing installed offers the console's emulator, and starts the game once it is there. */
     @Test fun playOffersTheMissingEmulatorAndThenStartsTheGame() {
-        val game = downloaded("Mario Kart 64")
+        val game = downloaded("Jet Set Radio")
         releasesAre("v3.0")
         shoot("07-game-play-missing", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
         compose.onNodeWithText("Play").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("v3.0", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        shootPopup("07-install-offer", "Install M64Plus FZ?")
+        shootPopup("07-install-offer", "Install Flycast?")
         compose.onNode(inPopup("Install")).assertExists()
-        installedApp("org.mupen64plusae.v3.fzurita")
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Install M64Plus FZ?").fetchSemanticsNodes().isEmpty() }
+        installedApp("com.flycast.emulator")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Install Flycast?").fetchSemanticsNodes().isEmpty() }
         var started: android.content.Intent? = null
         compose.waitUntil(10_000) { started = started ?: startedApp(); started != null }
-        check((started!!.component?.packageName ?: started!!.`package`) == "org.mupen64plusae.v3.fzurita") { started.toString() }
+        check((started!!.component?.packageName ?: started!!.`package`) == "com.flycast.emulator") { started.toString() }
     }
 
     /** RetroArch starts nothing without a core, so the core to get is named instead of starting the game. */

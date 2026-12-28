@@ -57,7 +57,7 @@
     <string name="bios_place">BIOS Install</string>
     <string name="bios_place_confirm_folder">Install In %s · Press Use This Folder On The Next Page</string>
     <string name="bios_place_copy">Install In %s</string>
-    <string name="bios_place_done">%1$d files copied to %2$s</string>
+    <string name="bios_place_done">Files copied to %2$s: %1$d</string>
     <string name="bios_place_explained">Copies this console\'s BIOS files from this device into an emulator. Nothing else in the emulator\'s folder is touched.</string>
     <string name="bios_place_failed">Could not write there.</string>
     <string name="bios_place_import">%1$s: import the files inside the emulator, from %2$s</string>
@@ -400,7 +400,7 @@
     <string name="shelf_move_left">Move shelf left</string>
     <string name="shelf_move_right">Move shelf right</string>
     <string name="shelf_name">Shelf name</string>
-    <string name="shelf_new">New shelf</string>
+    <string name="shelf_new">New Shelf</string>
     <string name="shelf_rule_consoles">Only on these consoles (none selected means all):</string>
     <string name="shelf_rule_systems">Every game on %1$s</string>
     <string name="shelf_rule_text">Title contains \"%1$s\"</string>
@@ -571,4 +571,5 @@
     <string name="android_settings">Android Settings</string>
     <string name="home_app">Use As Home Screen</string>
     <string name="home_app_detail">The Home button opens this app. Other apps are in the quick menu.</string>
+    <string name="badge_downloaded">Downloaded</string>
 </resources>

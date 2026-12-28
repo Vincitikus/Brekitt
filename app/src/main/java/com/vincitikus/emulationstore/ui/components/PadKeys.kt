@@ -7,11 +7,18 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SearchEvent
+import android.view.View
 import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -65,9 +72,10 @@ class PadKeys(
 
     /**
      * Handles one key event of a window. [deliver] hands an event to that window's own handling
-     * and must not come back here. Returns true when the event is used up.
+     * and must not come back here. [unused] is called for a select button that nothing took,
+     * which is how it is after a touch: nothing has the focus then. Returns true when the event is used up.
      */
-    fun onKey(event: KeyEvent, deliver: (KeyEvent) -> Boolean): Boolean {
+    fun onKey(event: KeyEvent, deliver: (KeyEvent) -> Boolean, unused: () -> Unit): Boolean {
         val firstDown = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
         val id = event.deviceId.toLong() shl 32 or event.keyCode.toLong()
         // A layout change between press and release must not turn the release into another key.
@@ -103,10 +111,11 @@ class PadKeys(
                     }
                 }
                 if (action.keyCode == event.keyCode) return deliver(event)
-                deliver(
+                val used = deliver(
                     KeyEvent(event.downTime, event.eventTime, event.action, action.keyCode, event.repeatCount, event.metaState,
                         event.deviceId, event.scanCode, event.flags, event.source),
                 )
+                if (firstDown && !used && action.keyCode == KeyEvent.KEYCODE_DPAD_CENTER) unused()
                 // Always used up: left unhandled, Android would send its own idea of this button
                 // (A is select, B is back, by position) as a second key.
                 true
@@ -196,7 +205,7 @@ val LocalPadKeys = staticCompositionLocalOf<PadKeys?> { null }
  * Only touched on the main thread.
  */
 object OpenPopups {
-    private val stack = ArrayList<Any>()
+    private val stack = mutableStateListOf<Any>()
 
     internal fun opened(popup: Any) { stack += popup }
 
@@ -215,6 +224,26 @@ object OpenPopups {
  */
 fun FocusRequester.requestPageFocus(): Boolean = !OpenPopups.any && runCatching { requestFocus() }.getOrDefault(false)
 
+/** Like [requestPageFocus], but waits until no popup is open, and tries again until an item that is only just there can take it. */
+suspend fun FocusRequester.takePageFocus() {
+    repeat(20) {
+        snapshotFlow { OpenPopups.any }.first { !it }
+        if (requestPageFocus()) return
+        delay(50)
+    }
+}
+
+/**
+ * True while the pad or keys are used, false after a touch. A touch takes the selector away and
+ * nothing can be given it until a key is pressed, so a page gives its first item the focus again
+ * whenever this turns true: Android itself would pick the back arrow.
+ */
+@Composable
+fun keysInUse(): Boolean = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+
+/** Ends the touch mode of this window, which gives some item the focus. The D-pad does this by itself, the A button does not. */
+fun View.leaveTouchMode() { if (isInTouchMode) requestFocusFromTouch() }
+
 /** The popup this part of the screen is inside of, null on a normal screen. See [OpenPopups]. */
 val LocalPopup = staticCompositionLocalOf<Any?> { null }
 
@@ -226,11 +255,12 @@ val LocalPopup = staticCompositionLocalOf<Any?> { null }
 private class PadWindowCallback(
     val original: Window.Callback,
     private val keys: PadKeys?,
+    private val unused: () -> Unit,
     private val onBack: () -> (() -> Unit)?,
 ) : Window.Callback by original {
     private var backDown = false
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = keys?.onKey(event, ::deliver) ?: deliver(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = keys?.onKey(event, ::deliver, unused) ?: deliver(event)
 
     private fun deliver(event: KeyEvent): Boolean {
         val back = onBack()
@@ -277,7 +307,7 @@ fun DialogPadKeys(onBack: (() -> Unit)? = null) {
         if (window == null || original == null || original is PadWindowCallback) {
             onDispose { }
         } else {
-            val wrapped = PadWindowCallback(original, keys) { back }
+            val wrapped = PadWindowCallback(original, keys, { window.decorView.leaveTouchMode() }) { back }
             window.callback = wrapped
             onDispose { if (window.callback === wrapped) window.callback = original }
         }

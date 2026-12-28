@@ -1,6 +1,7 @@
 package com.vincitikus.emulationstore.ui.home
 
-import com.vincitikus.emulationstore.ui.components.requestPageFocus
+import com.vincitikus.emulationstore.ui.components.keysInUse
+import com.vincitikus.emulationstore.ui.components.takePageFocus
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -175,7 +176,8 @@ fun HomeContinue(
     val played by container.playTimes.played.collectAsState()
     val recent = remember(library, played) { continueGames(library, played) }
     val first = remember { FocusRequester() }
-    LaunchedEffect(recent.isEmpty()) { first.requestPageFocus() }
+    val keys = keysInUse()
+    LaunchedEffect(recent.isEmpty(), keys) { first.takePageFocus() }
     var offer by remember { mutableStateOf<Pair<LibraryGame, com.vincitikus.emulationstore.data.updates.Installable>?>(null) }
     var core by remember { mutableStateOf<Pair<LibraryGame, MissingCore>?>(null) }
     fun play(game: LibraryGame) {
@@ -254,7 +256,8 @@ fun HomeSideList(
     val current = systems.firstOrNull { it.slug == selected }
     val games = remember(library, selected) { if (selected.isEmpty()) library.games else library.games.filter { it.system == selected } }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.requestPageFocus() }
+    val keys = keysInUse()
+    LaunchedEffect(keys) { first.takePageFocus() }
 
     Row(Modifier.fillMaxSize().padding(start = 14.dp, top = 4.dp)) {
         LazyColumn(

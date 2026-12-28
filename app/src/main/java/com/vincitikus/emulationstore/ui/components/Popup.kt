@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.components
 
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -199,11 +200,18 @@ private const val FocusTries = 300
  * its content is first composed, so the request is repeated for a few frames until it is taken.
  * On a group, the first item inside it that can take the focus gets it.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PopupFocus(requester: FocusRequester, key: Any? = Unit) {
     // A preview has no keys to send, and a focused text field would blink its cursor in it for ever.
     if (LocalInspectionMode.current) return
-    LaunchedEffect(key) {
+    // After a touch nothing can be focused until a key is pressed; then the item gets it again, unless something is being typed.
+    val keys = keysInUse()
+    val typing by rememberUpdatedState(WindowInsets.isImeVisible)
+    var given by remember { mutableStateOf(false) }
+    LaunchedEffect(key, keys) {
+        if (given && typing) return@LaunchedEffect
+        given = true
         repeat(FocusTries) {
             if (runCatching { requester.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             withFrameNanos { }
@@ -230,8 +238,7 @@ private fun PopupChoiceLabel(choice: PopupChoice, style: com.vincitikus.emulatio
 fun PopupOption(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Text(
-        label,
-        color = if (selected) Neon.Cyan else Neon.Text,
+        label, color = Neon.Text,
         modifier = modifier.fillMaxWidth()
             .neonClickable(shape, zoom = 1.01f, onClick = onClick)
             .background(if (selected) Neon.Cyan.copy(alpha = 0.14f) else Neon.PanelHigh, shape)
