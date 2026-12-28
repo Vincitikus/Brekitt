@@ -49,6 +49,7 @@ class AppContainer(
     retroSite: String = RetroAchievements.Site,
     steamSite: String = com.vincitikus.emulationstore.data.steam.SteamLibrary.Site,
     retroMedia: String = RetroAchievements.Media,
+    emuReadySite: String = com.vincitikus.emulationstore.data.emuready.EmuReady.Site,
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -110,6 +111,10 @@ class AppContainer(
         appScope.launch { settings.settings.collect { com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.learned = it.prefs.addedPackages } }
     }
     val installer = com.vincitikus.emulationstore.data.updates.AppInstaller(context, httpClient, settings)
+    val emuReady = com.vincitikus.emulationstore.data.emuready.EmuReady(
+        httpClient, runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0", emuReadySite,
+    )
+    val playerSettings = com.vincitikus.emulationstore.data.emuready.PlayerSettings(emuReady, android.os.Environment.getExternalStorageDirectory())
     val cores = com.vincitikus.emulationstore.data.emulators.CoreInstaller(context, httpClient)
     val archivePeek = com.vincitikus.emulationstore.data.download.ArchivePeek(library, gateway, api, httpClient)
     val biosInstaller = BiosInstaller(bios, downloads, settings)

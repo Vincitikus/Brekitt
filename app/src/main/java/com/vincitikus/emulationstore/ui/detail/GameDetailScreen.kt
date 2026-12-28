@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,7 @@ import com.vincitikus.emulationstore.data.model.SystemOptions
 import kotlinx.coroutines.flow.first
 import com.vincitikus.emulationstore.data.extras.GamePage
 import com.vincitikus.emulationstore.data.steam.Steam
+import com.vincitikus.emulationstore.data.emuready.PlayerReport
 import com.vincitikus.emulationstore.data.extras.ExtraKind
 import com.vincitikus.emulationstore.data.util.AppLog
 import androidx.compose.material.icons.filled.Extension
@@ -355,6 +357,29 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         }
     }
 
+    /** Settings were looked up for this game, so Play starts it at once from now on. */
+    suspend fun settingsSeen() {
+        val key = ui.value.game?.key ?: return
+        container.settings.updatePrefs { it.copy(playerSettingsSeen = it.playerSettingsSeen + key) }
+        container.settings.settings.first { key in it.prefs.playerSettingsSeen }
+    }
+
+    /** Starts the game with [report]'s settings. [refused] is shown when the emulator could not be given them. */
+    suspend fun playWithSettings(context: android.content.Context, ask: PlayerSettingsAsk, report: PlayerReport, refused: String, failed: String) {
+        val game = ui.value.game ?: return
+        val packageName = ask.with?.packageName ?: Steam.launcher(context) ?: return
+        val file = withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile) }
+        val start = runCatching { container.playerSettings.use(ask.emulator, report, game, file, packageName) }
+            .onFailure { AppLog.warn("EmuReady", "Settings could not be used for ${game.title}", it) }
+            .getOrElse { say(refused); return }
+        settingsSeen()
+        when {
+            start == null -> ask.with?.let { play(context, it, failed) }
+            runCatching { context.startActivity(start) }.isSuccess -> container.playTimes.started(game.key)
+            else -> say(failed)
+        }
+    }
+
     private var vitaStartedAt: Long? = null
 
     /** The core a game was started with on the user's word, and when. */
@@ -429,11 +454,14 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         visits++
         onPauseOrDispose { }
     }
+    var playerSettings by remember { mutableStateOf<PlayerSettingsAsk?>(null) }
     var installOffer by remember { mutableStateOf<Installable?>(null) }
     val manualFailed = str(R.string.manual_failed)
     val playTimes = LocalContainer.current.playTimes
     val playFailed = context.getString(R.string.play_failed)
     val vitaNotInstalled = str(R.string.play_vita_install)
+    val settingsFailed = str(R.string.player_settings_not_used)
+    val container = LocalContainer.current
     val coreClosed = str(R.string.core_closed)
     LifecycleResumeEffect(vm) {
         vm.cameBack(vitaNotInstalled, coreClosed)
@@ -449,12 +477,21 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
             else -> Unit
         }
+    }
+
+    /** The first Play of a game looks for settings of other players, unless the user turned that off. */
+    fun askFirst(game: LibraryGame, with: InstalledEmulator?): Boolean {
+        val prefs = container.settings.current.prefs
+        if (prefs.playerSettings == false || game.key in prefs.playerSettingsSeen) return false
+        val emulator = container.playerSettings.emulator(game, with) ?: return false
+        playerSettings = PlayerSettingsAsk(emulator, with, beforePlay = true)
+        return true
     }
 
     /** Play: starts the game, or asks which emulator, or offers to install one. */
@@ -468,6 +505,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
             if (installOffer == null) vm.say(noEmulator)
             return
         }
+        if (askFirst(game, if (game.system == Steam.System) null else vm.defaultEmulator(vm.emulators(context)))) return
         if (game.system == Steam.System) {
             if (!Steam.start(context, playTimes, game.key)) vm.say(playFailed.format("GameNative"))
             return
@@ -478,6 +516,11 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     }
 
     val game = ui.game
+    val settingsFor = remember(game, visits, settings.prefs.emulators) {
+        val with = if (game == null || game.system == Steam.System) null else vm.defaultEmulator(vm.emulators(context))
+        game?.takeIf { it.system != Steam.System || Steam.launcher(context) != null }
+            ?.let { container.playerSettings.emulator(it, with) }?.let { PlayerSettingsAsk(it, with, beforePlay = false) }
+    }
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(title = game?.title ?: "", subtitle = game?.systemName, onBack = onBack)
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -578,6 +621,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                     str(if (favorite) R.string.action_unfavorite else R.string.action_favorite),
                                     if (!installed && !game.downloadable && game.system != Steam.System && download?.status?.isActive != true && download?.status != DownloadStatus.Paused) Modifier.focusRequester(primary) else Modifier,
                                 ) { vm.toggleFavorite() }
+                                if (installed || game.system == Steam.System) settingsFor?.let { ask ->
+                                    ActionButton(Icons.Filled.Tune, str(R.string.player_settings)) { playerSettings = ask }
+                                }
                                 ActionButton(Icons.Filled.Bookmarks, str(R.string.action_shelves)) { shelfPicker = true }
                                 ExtraKind.entries.forEach { kind ->
                                     val count = extraFiles.count { it.kind == kind }
@@ -738,6 +784,23 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         if (game != null) InstallOffer(
             app, game.system, game.systemName, File(game.fileName),
             onReady = { installOffer = null; startGame(game) }, onDismiss = { installOffer = null },
+        )
+    }
+    playerSettings?.let { ask ->
+        if (game != null) PlayerSettingsDialog(
+            ask.emulator, game.title, ask.beforePlay,
+            onUse = { report ->
+                vm.playWithSettings(context, ask, report, settingsFailed, playFailed.format(ask.emulator.label))
+                playerSettings = null
+            },
+            onPlay = {
+                scope.launch {
+                    vm.settingsSeen()
+                    playerSettings = null
+                    startGame(game)
+                }
+            },
+            onDismiss = { playerSettings = null },
         )
     }
     missingCore?.let { missing ->

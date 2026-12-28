@@ -116,6 +116,7 @@ class ScreenshotTest {
                 val path = request.url.encodedPath
                 val body = when {
                     path.startsWith("/Badge/") -> okio.Buffer().write(badges[path.substringAfterLast('/').take(2).toInt() to ("_lock" in path)] ?: ByteArray(0))
+                    path.startsWith("/emuready/") -> okio.Buffer().writeUtf8("""{"result":{"data":{"json":${emuReady(path.substringAfterLast('/'))}}}}""")
                     path.endsWith("API_GetUserProfile.php") -> okio.Buffer().writeUtf8("""{"User":"Player"}""")
                     else -> okio.Buffer().writeUtf8(
                         (1..14).joinToString(",", """{"Achievements":{""", "}}") { n ->
@@ -131,6 +132,7 @@ class ScreenshotTest {
         container = AppContainer(
             ApplicationProvider.getApplicationContext(), PlainText,
             retroSite = retroSite.url("/").toString(), retroMedia = retroSite.url("/Badge/").toString(),
+            emuReadySite = retroSite.url("/emuready").toString(),
         )
         container.settings.updateSources {
             listOf(
@@ -138,7 +140,7 @@ class ScreenshotTest {
                 Source("nas", "NAS", SourceType.Smb, endpoints = listOf("nas.local"), share = "roms", priority = 1),
             )
         }
-        container.settings.updatePrefs { it.copy(onboarded = true, controllerStyle = ControllerStyle.Xbox, homeLayout = HomeLayout.Carousel, raUser = "", raKeySealed = "") }
+        container.settings.updatePrefs { it.copy(onboarded = true, controllerStyle = ControllerStyle.Xbox, homeLayout = HomeLayout.Carousel, raUser = "", raKeySealed = "", playerSettings = null, playerSettingsSeen = emptySet(), trustedCores = emptySet()) }
         val files = mapOf(
             "snes" to listOf("Super Mario World (USA).sfc", "Super Mario World (Europe).sfc", "Chrono Trigger (USA).sfc", "Super Metroid (Japan, USA) (En,Ja).sfc", "Donkey Kong Country (USA) (Rev 2).sfc"),
             "n64" to listOf("Super Mario 64 (USA).z64", "Mario Kart 64 (Europe).z64"),
@@ -603,6 +605,63 @@ class ScreenshotTest {
         var started: android.content.Intent? = null
         compose.waitUntil(10_000) { compose.waitForIdle(); started = started ?: startedApp(); started != null }
         check(started!!.getStringExtra("LIBRETRO")!!.endsWith("/cores/snes9x_libretro_android.so")) { started.toString() }
+    }
+
+    private fun emuReady(what: String) = when (what) {
+        "devices.recognize" -> """{"devices":[{"id":"max"}]}"""
+        "devices.byId" -> """{"id":"max","soc":{"id":"chip"}}"""
+        "emulators.get" -> """{"emulators":[{"id":"e1","name":"Eden"}]}"""
+        "listings.get" -> listOf("Perfect" to 12, "Great" to 3, "Playable" to 0).mapIndexed { index, (label, votes) ->
+            """{"id":"r$index","game":{"title":"Mario Kart 8 Deluxe","system":{"key":"nintendo_switch"}},"device":{"modelName":"Odin 3 Max","brand":{"name":"AYN"}},
+                "performance":{"rank":${index + 1},"label":"$label"},"upVotes":$votes,"downVotes":0,"createdAt":"2026"}"""
+        }.joinToString(",", """{"listings":[""", "]}")
+        "listings.getEmulatorConfig" -> """{"content":"[Core]"}"""
+        else -> "{}"
+    }
+
+    private fun switchGame(): com.vincitikus.emulationstore.data.library.LibraryGame = runBlocking {
+        val file = "Mario Kart 8 Deluxe [0100152000022000][v0].nsp"
+        container.database.games().replaceSystem("romm", "switch", listOf(
+            GameEntity(
+                sourceId = "romm", remoteKey = "switch-0", system = "switch", systemName = "Nintendo Switch", fileName = file, title = "Mario Kart 8 Deluxe",
+                gameKey = GameEntity.keyOf("switch", file), sizeBytes = 7_000_000_000, isFolder = false, cover = null, regions = "", languages = "", releaseDate = null, detailJson = null,
+            ),
+        ))
+        container.library.library.first { library -> library?.games?.any { it.system == "switch" } == true }
+        downloaded("Mario Kart 8 Deluxe")
+    }
+
+    /** With a yes, the first Play shows what players use on this device, and the pick goes to Eden with the start of the game. */
+    @Test fun playOffersPlayerSettings() {
+        val game = switchGame()
+        installedApp("dev.eden.eden_emulator")
+        runBlocking {
+            container.settings.updatePrefs { it.copy(playerSettings = true) }
+            container.settings.settings.first { it.prefs.playerSettings == true }
+        }
+        shoot("07-game-player-settings", "Player Settings") { GameDetailScreen(game.key, {}, {}, {}) }
+        compose.onNodeWithText("Play").performClick()
+        shootPopup("07-player-settings", "Odin 3 Max")
+        compose.onAllNodesWithText("Perfect", substring = true).onFirst().performClick()
+        var started: android.content.Intent? = null
+        compose.waitUntil(10_000) { compose.waitForIdle(); started = started ?: startedApp(); started != null }
+        check(started!!.getStringExtra("custom_settings") == "[Core]" && started!!.getStringExtra("title_id") == "0100152000022000") { started.toString() }
+        check(game.key in container.settings.current.prefs.playerSettingsSeen)
+    }
+
+    /** The first Play asks before anything is sent to EmuReady; a no starts the game and is not asked again. */
+    @Test fun playAsksBeforeLookingForPlayerSettings() {
+        val game = switchGame()
+        installedApp("dev.eden.eden_emulator")
+        shoot("07-game-player-settings-new", "Player Settings") { GameDetailScreen(game.key, {}, {}, {}) }
+        compose.onNodeWithText("Play").performClick()
+        shootPopup("07-player-settings-ask", "Use Settings From Other Players?")
+        check(startedApp() == null)
+        compose.onNode(inPopup("No Thanks")).performClick()
+        var started: android.content.Intent? = null
+        compose.waitUntil(10_000) { compose.waitForIdle(); started = started ?: startedApp(); started != null }
+        check(!started!!.hasExtra("custom_settings"))
+        check(container.settings.current.prefs.playerSettings == false)
     }
 
     @Test fun aCoreThatCannotBeInstalledCanBeTriedAgain() {

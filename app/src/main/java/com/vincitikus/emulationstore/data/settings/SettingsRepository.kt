@@ -108,6 +108,10 @@ data class UserPrefs(
     val installerKinds: Map<String, String> = emptyMap(),
     /** The emulator each console's games are started in, by console id and emulator id. */
     val emulators: Map<String, String> = emptyMap(),
+    /** Whether settings other players use may be looked up on EmuReady. Null until the user was asked. */
+    val playerSettings: Boolean? = null,
+    /** Games for which they were looked up when Play was pressed, by library key. That happens once. */
+    val playerSettingsSeen: Set<String> = emptySet(),
     /** RetroArch cores the user starts games with although the app cannot see whether they are there. */
     val trustedCores: Set<String> = emptySet(),
     /** Apps left out of the Android Apps page, by "package/activity". */
