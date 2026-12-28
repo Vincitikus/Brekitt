@@ -909,6 +909,41 @@ class ScreenshotTest {
         compose.waitUntil(5_000) { isSelected("Super Nintendo") }
     }
 
+    /** A sync that adds or takes away consoles leaves the carousel on the card it was on. */
+    @Test fun carouselStaysOnItsCardWhenConsolesChange() {
+        val all = runBlocking { container.library.library.first { it?.systems?.isNotEmpty() == true } }!!.systems
+        val shown = androidx.compose.runtime.mutableStateOf(all)
+        var opened: String? = null
+        fun openMiddle(): String? {
+            opened = null
+            compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionCenter) }
+            compose.waitForIdle()
+            return opened
+        }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        shoot("02-home-carousel-fewer", "All Games") {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) {
+                com.vincitikus.emulationstore.ui.home.HomeCarousel(shown.value, 1, { opened = it }, { opened = "all" })
+            }
+        }
+        // The first press only gives the row the focus.
+        compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("all", openMiddle())
+        shown.value = all.drop(1)
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("all", openMiddle())
+        repeat(2) { compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }; compose.waitForIdle() }
+        org.junit.Assert.assertEquals(all[2].slug, openMiddle())
+        shown.value = all
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(all[2].slug, openMiddle())
+        // Its console is gone: back to all games.
+        shown.value = all.filter { it.slug != all[2].slug }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("all", openMiddle())
+    }
+
     @Test fun gridSelectorComesBack() = selectorComesBack(HomeLayout.Grid, "All Games")
 
     @Test fun onlyAnItemOnTheScreenIsSelected() {

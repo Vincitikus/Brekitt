@@ -36,6 +36,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -109,6 +111,14 @@ internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem
     fun open(page: Int) {
         val system = systemAt(page)
         if (system == null) onOpenLibrary() else onOpenSystem(system.slug)
+    }
+    // Consoles come and go with the sources and each sync. The row knows only page numbers, which
+    // then stand for other cards, so it is turned back to the card that was in the middle.
+    var middle by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(systems.map { it.slug }) {
+        val card = systems.indexOfFirst { it.slug == middle } + 1
+        if (pager.currentPage.mod(count) != card) pager.scrollToPage(if (endless) count * (Laps / 2) + card else 0)
+        snapshotFlow { pager.settledPage }.collect { middle = systemAt(it)?.slug.orEmpty() }
     }
     fun turn(by: Int) {
         val target = (pager.targetPage + by).coerceIn(0, pager.pageCount - 1)
