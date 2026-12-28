@@ -54,10 +54,14 @@ import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.detail.canPlay
+import com.vincitikus.emulationstore.ui.detail.CoreOffer
 import com.vincitikus.emulationstore.ui.detail.InstallOffer
+import com.vincitikus.emulationstore.ui.detail.MissingCore
+import com.vincitikus.emulationstore.ui.detail.missingCore
 import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.emulators.AndroidGames
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
+import com.vincitikus.emulationstore.data.emulators.InstalledEmulator
 import com.vincitikus.emulationstore.data.library.Library
 import com.vincitikus.emulationstore.data.library.LibraryGame
 import com.vincitikus.emulationstore.data.library.LibrarySystem
@@ -111,18 +115,24 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
         container.playTimes.started(game.key)
         return true
     }
-    val found = EmulatorCatalog.installed(context, game.system)
-    val chosen = container.settings.current.prefs.emulators[game.system]
-    val with = found.firstOrNull { it.emulator.id == chosen } ?: found.singleOrNull() ?: return false
+    val with = emulatorOf(container, context, game) ?: return false
     val file = withContext(Dispatchers.IO) {
         RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile)
     } ?: return false
+    if (container.missingCore(with, game.system, file) != null) return false
     return runCatching { context.startActivity(with.emulator.intent(context, with.packageName, file, game.system)) }
         .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }
         .onSuccess {
             AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName}) from the home screen")
             container.playTimes.started(game.key)
         }.isSuccess
+}
+
+/** The console's chosen emulator when it is still installed, else the only one there is. */
+private fun emulatorOf(container: AppContainer, context: Context, game: LibraryGame): InstalledEmulator? {
+    val found = EmulatorCatalog.installed(context, game.system)
+    val chosen = container.settings.current.prefs.emulators[game.system]
+    return found.firstOrNull { it.emulator.id == chosen } ?: found.singleOrNull()
 }
 
 /** Whether [game] can be started without downloading it first. */
@@ -167,13 +177,19 @@ fun HomeContinue(
     val first = remember { FocusRequester() }
     LaunchedEffect(recent.isEmpty()) { first.requestPageFocus() }
     var offer by remember { mutableStateOf<Pair<LibraryGame, com.vincitikus.emulationstore.data.updates.Installable>?>(null) }
+    var core by remember { mutableStateOf<Pair<LibraryGame, MissingCore>?>(null) }
     fun play(game: LibraryGame) {
         scope.launch {
             if (startNow(container, context, game)) return@launch
+            val here = isHere(container, game)
+            if (here) emulatorOf(container, context, game)?.let { container.missingCore(it, game.system, java.io.File(game.fileName)) }?.let { core = game to it; return@launch }
             val app = com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem(game.system)
             // Only an emulator is missing: it can be got right here. Anything else is settled on the game's page.
-            if (app != null && !canPlay(context, game.system) && isHere(container, game)) offer = game to app else onOpenGame(game.key)
+            if (app != null && !canPlay(context, game.system) && here) offer = game to app else onOpenGame(game.key)
         }
+    }
+    core?.let { (game, missing) ->
+        CoreOffer(missing, onReady = { core = null; play(game) }, onDismiss = { core = null })
     }
     offer?.let { (game, app) ->
         InstallOffer(app, game.system, game.systemName, java.io.File(game.fileName), onReady = { offer = null; play(game) }, onDismiss = { offer = null })

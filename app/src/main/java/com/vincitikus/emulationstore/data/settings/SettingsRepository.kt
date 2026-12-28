@@ -108,6 +108,8 @@ data class UserPrefs(
     val installerKinds: Map<String, String> = emptyMap(),
     /** The emulator each console's games are started in, by console id and emulator id. */
     val emulators: Map<String, String> = emptyMap(),
+    /** RetroArch cores the user starts games with although the app cannot see whether they are there. */
+    val trustedCores: Set<String> = emptySet(),
     /** Apps left out of the Android Apps page, by "package/activity". */
     val hiddenApps: Set<String> = emptySet(),
 )

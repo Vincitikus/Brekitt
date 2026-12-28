@@ -335,12 +335,18 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
             val file = withContext(Dispatchers.IO) {
                 RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile)
             }
+            container.missingCore(with, game.system, file)?.let { missing ->
+                missingCore.value = missing
+                return@launch
+            }
             val started = file != null && runCatching { context.startActivity(with.emulator.intent(context, with.packageName, file, game.system)) }
                 .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }.isSuccess
             if (started) {
                 AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName})")
                 container.playTimes.started(game.key)
                 vitaStartedAt = if (with.emulator.id == "vita3k") android.os.SystemClock.elapsedRealtime() else null
+                trustedStart = with.takeIf { it.emulator.id == "retroarch" }?.let { EmulatorCatalog.retroArchCore(game.system, file) }
+                    ?.takeIf { it in container.settings.current.prefs.trustedCores }?.let { it to android.os.SystemClock.elapsedRealtime() }
                 container.settings.updatePrefs { it.copy(emulators = it.emulators + (game.system to with.emulator.id)) }
             } else {
                 message.value = failed
@@ -351,8 +357,25 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
 
     private var vitaStartedAt: Long? = null
 
-    /** Vita3K closes again without a word when the game is not installed inside it, so the app says [why]. */
-    fun cameBack(why: String) {
+    /** The core a game was started with on the user's word, and when. */
+    private var trustedStart: Pair<String, Long>? = null
+
+    /** The RetroArch core to get before the game can start. */
+    val missingCore = MutableStateFlow<MissingCore?>(null)
+
+    /**
+     * Vita3K closes again without a word when the game is not installed inside it, so the app
+     * says [why]. RetroArch does the same without its core, so then the user's word that the core
+     * is there no longer counts and [noCore] is shown.
+     */
+    fun cameBack(why: String, noCore: String) {
+        trustedStart?.let { (core, at) ->
+            trustedStart = null
+            if (android.os.SystemClock.elapsedRealtime() - at < 6_000) {
+                viewModelScope.launch { container.settings.updatePrefs { it.copy(trustedCores = it.trustedCores - core) } }
+                say(noCore)
+            }
+        }
         val since = vitaStartedAt ?: return
         vitaStartedAt = null
         if (android.os.SystemClock.elapsedRealtime() - since < 10_000) say(why)
@@ -411,11 +434,13 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val playTimes = LocalContainer.current.playTimes
     val playFailed = context.getString(R.string.play_failed)
     val vitaNotInstalled = str(R.string.play_vita_install)
+    val coreClosed = str(R.string.core_closed)
     LifecycleResumeEffect(vm) {
-        vm.cameBack(vitaNotInstalled)
+        vm.cameBack(vitaNotInstalled, coreClosed)
         onPauseOrDispose { }
     }
     val extras = LocalContainer.current.extras
+    val missingCore by vm.missingCore.collectAsState()
     val settings by LocalContainer.current.settings.settings.collectAsState()
     val retro = LocalContainer.current.retro
     val biosOffer by vm.biosOffer.offer.collectAsState()
@@ -713,6 +738,15 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         if (game != null) InstallOffer(
             app, game.system, game.systemName, File(game.fileName),
             onReady = { installOffer = null; startGame(game) }, onDismiss = { installOffer = null },
+        )
+    }
+    missingCore?.let { missing ->
+        CoreOffer(
+            missing, onReady = {
+                vm.missingCore.value = null
+                vm.play(context, missing.emulator, playFailed.format(missing.emulator.emulator.name))
+            },
+            onDismiss = { vm.missingCore.value = null },
         )
     }
     playWith?.let { found ->

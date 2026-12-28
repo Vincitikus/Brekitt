@@ -110,6 +110,7 @@ class AppContainer(
         appScope.launch { settings.settings.collect { com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.learned = it.prefs.addedPackages } }
     }
     val installer = com.vincitikus.emulationstore.data.updates.AppInstaller(context, httpClient, settings)
+    val cores = com.vincitikus.emulationstore.data.emulators.CoreInstaller(context, httpClient)
     val archivePeek = com.vincitikus.emulationstore.data.download.ArchivePeek(library, gateway, api, httpClient)
     val biosInstaller = BiosInstaller(bios, downloads, settings)
     val extras = com.vincitikus.emulationstore.data.extras.GameExtras(settings, library, gateway, httpClient, downloads)

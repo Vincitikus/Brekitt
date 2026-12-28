@@ -12,7 +12,7 @@ import java.io.InputStream
  * picker. Emulators keep their files where other apps cannot go; most of them offer their folder
  * this way.
  *
- * Files are only added or replaced. Nothing is deleted.
+ * Files are only added or replaced. Nothing is deleted but an own copy that was cut short.
  */
 class DocumentTree(private val resolver: ContentResolver, private val tree: Uri) {
     private class Child(val id: String, val size: Long, val isFolder: Boolean)
@@ -44,6 +44,25 @@ class DocumentTree(private val resolver: ContentResolver, private val tree: Uri)
         output.use { out -> open().use { it.copyTo(out, BufferSize) } }
         list(folder)[name] = Child(id, size, false)
         return true
+    }
+
+    /** Whether a file called [name] is in the folder with id [folder]. */
+    fun has(folder: String, name: String): Boolean = list(folder)[name]?.isFolder == false
+
+    /** Writes [name] under another name first, so that a copy that was cut short is never taken for the file. */
+    fun writeWhole(folder: String, name: String, open: () -> InputStream) {
+        val part = "$name.part"
+        val uri = DocumentsContract.buildDocumentUriUsingTree(tree, list(folder)[part]?.id ?: create(folder, part, "application/octet-stream"))
+        try {
+            val output = resolver.openOutputStream(uri, "wt") ?: throw IOException("$name could not be opened for writing")
+            output.use { out -> open().use { it.copyTo(out, BufferSize) } }
+            DocumentsContract.renameDocument(resolver, uri, name) ?: throw IOException("$name could not be renamed")
+        } catch (e: Exception) {
+            runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+            throw e
+        } finally {
+            children.remove(folder)
+        }
     }
 
     private fun create(parent: String, name: String, type: String): String {

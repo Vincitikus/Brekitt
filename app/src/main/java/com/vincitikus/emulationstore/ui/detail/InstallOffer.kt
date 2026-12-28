@@ -42,7 +42,7 @@ fun canPlay(context: Context, system: String): Boolean =
 /**
  * Shown for Play when nothing on this device can start the game: offers to install [app], the
  * console's emulator. [onReady] runs once it is installed, to start the game. RetroArch cannot
- * start anything without a core, which only it can fetch, so after it the core to get is named.
+ * read the games before it was opened once and asked for access, so it is opened first.
  */
 @Composable
 fun InstallOffer(app: Installable, system: String, systemName: String, file: File?, onReady: () -> Unit, onDismiss: () -> Unit) {
@@ -53,6 +53,7 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
     var attempt by remember { mutableIntStateOf(0) }
     var checking by remember { mutableStateOf(app.source != null) }
     var note by remember { mutableStateOf<String?>(null) }
+    var opened by remember { mutableStateOf(false) }
     val (install, installPopups) = rememberInstall()
     val noStore = str(R.string.emulators_no_store)
     val core = if (app.id == "retroarch") EmulatorCatalog.retroArchCore(system, file)?.let { RetroArchCoreNames[it] ?: it } else null
@@ -68,6 +69,8 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
         visits++
         onPauseOrDispose { }
     }
+    // Back from RetroArch's first start.
+    LaunchedEffect(visits) { if (opened) onReady() }
     val ready = remember(visits, states) { canPlay(context, system) }
     LaunchedEffect(ready) { if (ready && core == null) onReady() }
 
@@ -75,13 +78,12 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
         if (core != null) NeonPopup(
             str(R.string.play_core_title), onDismiss,
             confirm = PopupChoice(PadButton.A, str(R.string.play_core_open)) {
-                onDismiss()
                 EmulatorCatalog.installed(context, system).firstOrNull()?.let { one ->
-                    runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(one.packageName)) }
+                    runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(one.packageName)) }.onSuccess { opened = true }
                 }
             },
             text = listOfNotNull(
-                str(R.string.play_core_text, core),
+                str(R.string.play_core_text),
                 EmulatorBios.retroArchNeeds(system).takeIf { it.isNotEmpty() }?.let { str(R.string.bios_retroarch_needs, it.joinToString(", ")) },
             ).joinToString("\n"),
             maxWidth = 560.dp,

@@ -587,8 +587,32 @@ class ScreenshotTest {
         shootPopup("07-install-offer-retroarch", "Nintendo - SNES / SFC (Snes9x)")
         installedApp("com.retroarch.aarch64")
         shootPopup("07-install-offer-core", "RetroArch Is Installed")
-        compose.onNode(androidx.compose.ui.test.hasText("Nintendo - SNES / SFC (Snes9x)", substring = true)).assertExists()
         check(opened == null && startedApp() == null)
+    }
+
+    /** RetroArch is there, but the app cannot see its cores yet: it asks to be let in, and starts the game on the user's word. */
+    @Test fun playAsksToInstallRetroArchCoresOnce() {
+        val game = downloaded("Chrono Trigger")
+        installedApp("com.retroarch.aarch64")
+        shoot("07-game-play-core", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
+        compose.onNodeWithText("Play").performClick()
+        shootPopup("07-core-allow", "Install RetroArch Cores?")
+        compose.onNode(androidx.compose.ui.test.hasText("Nintendo - SNES / SFC (Snes9x)", substring = true)).assertExists()
+        check(startedApp() == null)
+        compose.onNode(inPopup("Play Anyway")).performClick()
+        var started: android.content.Intent? = null
+        compose.waitUntil(10_000) { compose.waitForIdle(); started = started ?: startedApp(); started != null }
+        check(started!!.getStringExtra("LIBRETRO")!!.endsWith("/cores/snes9x_libretro_android.so")) { started.toString() }
+    }
+
+    @Test fun aCoreThatCannotBeInstalledCanBeTriedAgain() {
+        val retroArch = com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.all.first { it.id == "retroarch" }
+        val with = com.vincitikus.emulationstore.data.emulators.InstalledEmulator(retroArch, "com.retroarch.aarch64")
+        shootPopup("07-core-failed", "Load Core > Download a Core") {
+            com.vincitikus.emulationstore.ui.detail.CoreOffer(com.vincitikus.emulationstore.ui.detail.MissingCore(with, "amiga-cd32", "puae", canInstall = true), {}, {})
+        }
+        compose.onNodeWithText("Retry").assertExists()
+        compose.onNode(inPopup("Play Anyway")).assertDoesNotExist()
     }
 
     @Test fun anEmulatorWhoseProjectCannotBeReachedHasItsPageToGoTo() {
