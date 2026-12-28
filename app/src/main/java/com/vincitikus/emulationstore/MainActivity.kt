@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Not in onStart: an emulator that closes at once never hides this app, only pauses it.
         container.playTimes.returned()
+        container.earlyClose.returned()
         // Android's installer is only a window over this app, too.
         container.installer.cameBack()
     }

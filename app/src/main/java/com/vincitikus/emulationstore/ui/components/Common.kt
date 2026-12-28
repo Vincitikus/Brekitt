@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -149,7 +150,8 @@ fun CoverImage(url: String?, title: String, modifier: Modifier = Modifier, conte
 private fun CoverPlaceholder(title: String) {
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Neon.PanelHigh, Neon.Panel))),
-        contentAlignment = Alignment.Center,
+        // A tile without a title here writes its own in the lower half, so the picture goes above it.
+        contentAlignment = if (title.isEmpty()) BiasAlignment(0f, -0.45f) else Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(8.dp)) {
             Icon(Icons.Filled.SportsEsports, contentDescription = null, tint = Neon.Magenta.copy(alpha = 0.7f), modifier = Modifier.size(28.dp))

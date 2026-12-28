@@ -283,6 +283,9 @@
     <string name="core_installing">コアをインストール中</string>
     <string name="core_failed">コアをインストールできませんでした。RetroArch の「コアをロード」>「コアをダウンロード」でも入手できます。</string>
     <string name="core_wrong_folder">RetroArch 専用のフォルダではありません。もう一度試し、すぐに「このフォルダを使用」を押してください。</string>
+    <string name="closed_early_other">別のエミュレーターを試せます：設定 &gt; 本体 &gt; %s</string>
+    <string name="closed_early_text">%1$s は %2$s で開いた直後に終了しました。ゲームのファイルが壊れているか、このエミュレーターでは動かない可能性があります。</string>
+    <string name="closed_early_title">%s がすぐに終了しました</string>
     <string name="core_closed">RetroArch がすぐに終了しました。コアがない可能性があります。プレイを押してインストールしてください。</string>
     <string name="player_settings">コミュニティ設定</string>
     <string name="player_settings_detail">emuready.com で、同じような端末の他のプレイヤーの設定を探します</string>

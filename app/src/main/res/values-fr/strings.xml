@@ -283,6 +283,9 @@
     <string name="core_installing">Installation du Cœur</string>
     <string name="core_failed">Le cœur n\'a pas pu être installé. Vous pouvez aussi l\'obtenir dans RetroArch : Charger un cœur > Télécharger un cœur.</string>
     <string name="core_wrong_folder">Ce n\'est pas le dossier de RetroArch. Réessayez et appuyez tout de suite sur Utiliser ce dossier.</string>
+    <string name="closed_early_other">Vous pouvez essayer un autre émulateur : Paramètres &gt; Consoles &gt; %s.</string>
+    <string name="closed_early_text">%1$s s\'est fermé juste après son ouverture dans %2$s. Le fichier du jeu est peut-être endommagé, ou cet émulateur ne peut pas le lancer.</string>
+    <string name="closed_early_title">%s s\'est fermé aussitôt</string>
     <string name="core_closed">RetroArch s\'est fermé aussitôt. Son cœur manque peut-être : appuyez sur Jouer pour l\'installer.</string>
     <string name="player_settings">Réglages de la Communauté</string>
     <string name="player_settings_detail">Cherche sur emuready.com les réglages d\'autres joueurs pour un appareil comme le vôtre</string>

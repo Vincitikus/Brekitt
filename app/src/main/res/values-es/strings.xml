@@ -283,6 +283,9 @@
     <string name="core_installing">Instalando Núcleo</string>
     <string name="core_failed">No se pudo instalar el núcleo. También puedes obtenerlo en RetroArch: Cargar núcleo > Descargar un núcleo.</string>
     <string name="core_wrong_folder">Esa no es la carpeta propia de RetroArch. Inténtalo de nuevo y pulsa Usar esta carpeta directamente.</string>
+    <string name="closed_early_other">Puedes probar otro emulador: Ajustes &gt; Consolas &gt; %s.</string>
+    <string name="closed_early_text">%1$s se cerró justo después de abrirse en %2$s. El archivo del juego puede estar dañado, o este emulador no puede ejecutarlo.</string>
+    <string name="closed_early_title">%s se cerró enseguida</string>
     <string name="core_closed">RetroArch se cerró enseguida. Puede que falte su núcleo: pulsa Jugar para instalarlo.</string>
     <string name="player_settings">Ajustes de la Comunidad</string>
     <string name="player_settings_detail">Busca en emuready.com los ajustes de otros jugadores para un dispositivo como el tuyo</string>

@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui
 
+import com.vincitikus.emulationstore.data.emulators.ClosedEarly
 import com.vincitikus.emulationstore.ui.components.PopupFocus
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.ui.components.LocalControllerStyle
@@ -255,6 +256,9 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
         }
     }
 
+    val closed by container.earlyClose.closed.collectAsState()
+    closed?.let { ClosedEarlyPopup(it) { container.earlyClose.seen() } }
+
     if (quickMenu) QuickMenu(
         onDismiss = { quickMenu = false; AppLog.info("Menu", "Quick menu closed") },
         go = { route ->
@@ -284,6 +288,19 @@ internal fun ExitOnBack() {
 @Composable
 internal fun ExitDialog(onExit: () -> Unit, onDismiss: () -> Unit) {
     NeonPopup(str(R.string.exit_title), onDismiss, confirm = PopupChoice(PadButton.A, str(R.string.action_exit), onClick = onExit))
+}
+
+/** An emulator closed right after a game was started in it, which looks like nothing happened at all. */
+@Composable
+internal fun ClosedEarlyPopup(closed: ClosedEarly, onDismiss: () -> Unit) {
+    NeonPopup(
+        str(R.string.closed_early_title, closed.emulator), onDismiss,
+        text = listOfNotNull(
+            str(R.string.closed_early_text, closed.game, closed.emulator),
+            if (closed.others) str(R.string.closed_early_other, closed.systemName) else null,
+        ).joinToString("\n"),
+        maxWidth = 560.dp,
+    )
 }
 
 /** The Start-button menu: shortcuts that work from every screen. */
@@ -375,7 +392,8 @@ private fun QuickTile(action: QuickAction, modifier: Modifier) {
     ) {
         Icon(action.icon, null, tint = Neon.Text, modifier = Modifier.size(38.dp))
         Text(
-            action.label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            // A long name at the largest text gets a second line.
+            action.label, maxLines = if (action.detail == null) 2 else 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp),
         )
         if (action.detail != null) Text(

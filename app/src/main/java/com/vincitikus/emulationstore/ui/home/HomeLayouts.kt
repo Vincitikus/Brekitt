@@ -126,6 +126,7 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
         .onSuccess {
             AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName}) from the home screen")
             container.playTimes.started(game.key)
+            container.earlyClose.started(with, game.title, game.systemName, EmulatorCatalog.installed(context, game.system).size > 1)
         }.isSuccess
 }
 

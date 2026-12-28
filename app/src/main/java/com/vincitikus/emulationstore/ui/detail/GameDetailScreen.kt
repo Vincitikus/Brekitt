@@ -345,9 +345,10 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
 
     /**
      * Starts the game in [with] and remembers it as the console's emulator. Nothing here waits
-     * for a server. [failed] is shown when the emulator does not take the request.
+     * for a server. [failed] is shown when the emulator does not take the request. With
+     * [newSettings] an emulator that closes at once is answered by the question about those.
      */
-    fun play(context: android.content.Context, with: InstalledEmulator, failed: String) {
+    fun play(context: android.content.Context, with: InstalledEmulator, failed: String, newSettings: Boolean = false) {
         val game = ui.value.game ?: return
         viewModelScope.launch {
             val file = withContext(Dispatchers.IO) {
@@ -365,6 +366,8 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
                 vitaStartedAt = if (with.emulator.id == "vita3k") android.os.SystemClock.elapsedRealtime() else null
                 trustedStart = with.takeIf { it.emulator.id == "retroarch" }?.let { EmulatorCatalog.retroArchCore(game.system, file) }
                     ?.takeIf { it in container.settings.current.prefs.trustedCores }?.let { it to android.os.SystemClock.elapsedRealtime() }
+                // These three have an answer of their own when the emulator closes at once.
+                if (vitaStartedAt == null && trustedStart == null && !newSettings) container.earlyClose.started(with, game.title, game.systemName, emulators(context).size > 1)
                 // Only a choice is remembered: with one emulator there was none, and another one installed later is asked about.
                 if (emulators(context).size > 1) container.settings.updatePrefs { it.copy(emulators = it.emulators + (game.system to with.emulator.id)) }
             } else {
@@ -400,7 +403,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
             runCatching { container.playerSettings.memory.started(SettingsTrial(game.key, ask.emulator.type, ask.tried + report.id, System.currentTimeMillis())) }
         }
         when {
-            start == null -> ask.with?.let { play(context, it, failed) }
+            start == null -> ask.with?.let { play(context, it, failed, newSettings = ask.emulator != ReadyEmulator.GameNative) }
             runCatching { context.startActivity(start) }.isSuccess -> container.playTimes.started(game.key)
             else -> say(failed)
         }
@@ -585,6 +588,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                         value = runCatching { extras.page(game) }.onFailure { AppLog.warn("Extras", "The game's page on the server could not be read", it) }.getOrDefault(GamePage())
                     }
                     val extraFiles = page.extras
+                    // RomM counts updates and DLC into a game's size, but Download leaves them out.
+                    val extraBytes = remember(extraFiles) { extraFiles.groupBy { it.sourceId }.mapValues { (_, files) -> files.sumOf { it.sizeBytes } } }
+                    val ownSizes = ui.copies.associateWith { ownSize(it.row.sizeBytes, extraBytes[it.source.id] ?: 0) }
                     val extraStates by remember(extraFiles) { extras.observe(extraFiles) }.collectAsState(emptyList())
                     val keys = keysInUse()
                     LaunchedEffect(keys) { primary.takePageFocus() }
@@ -617,7 +623,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                             if (game.fileName.isNotBlank()) Text(
                                 listOfNotNull(
                                     game.fileName,
-                                    game.sizeBytes.takeIf { it > 0 }?.let(::formatBytes),
+                                    (ownSizes.values.maxOrNull() ?: game.sizeBytes).takeIf { it > 0 }?.let(::formatBytes),
                                 ).joinToString(" · "),
                                 color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp),
                             )
@@ -755,7 +761,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Pill(copy.source.type.name, Neon.Violet)
                                     Text(
-                                        copy.source.name + (copy.row.sizeBytes.takeIf { it > 0 }?.let { " · " + formatBytes(it) } ?: ""),
+                                        copy.source.name + (ownSizes[copy]?.takeIf { it > 0 }?.let { " · " + formatBytes(it) } ?: ""),
                                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp),
                                     )
                                 }
@@ -1003,6 +1009,9 @@ fun UnzipQuestionDialog(systemName: String, advice: UnzipAdvice.Advice, onAnswer
         maxWidth = 600.dp,
     )
 }
+
+/** What a game takes without its [extras]. Sizes that do not add up are left as the server said. */
+internal fun ownSize(total: Long, extras: Long): Long = if (extras in 0 until total) total - extras else total
 
 /** "3 h 20 min", or "45 min" under an hour. */
 @Composable

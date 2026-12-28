@@ -105,6 +105,7 @@ class AppContainer(
 
     val thermal = ThermalGuard.of(context) { settings.current.prefs.slowWhenHot }
 
+    val earlyClose = com.vincitikus.emulationstore.data.emulators.EarlyClose()
     val playTimes = com.vincitikus.emulationstore.data.library.PlayTimes(java.io.File(context.filesDir, "play-times.json"))
     init {
         // Emulators whose package is only known once they are installed are found by what the installer noted.

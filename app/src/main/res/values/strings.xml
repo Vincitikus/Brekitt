@@ -284,6 +284,9 @@
     <string name="core_installing">Installing Core</string>
     <string name="core_failed">The core could not be installed. You can also get it inside RetroArch: Load Core > Download a Core.</string>
     <string name="core_wrong_folder">That is not RetroArch\'s own folder. Try again and press Use This Folder right away.</string>
+    <string name="closed_early_other">You can try another emulator: Settings &gt; Consoles &gt; %s.</string>
+    <string name="closed_early_text">%2$s closed just after it opened %1$s. The game\'s file may be damaged, or this emulator can\'t run it.</string>
+    <string name="closed_early_title">%s Closed Right Away</string>
     <string name="core_closed">RetroArch closed at once. Its core may be missing: press Play to install it.</string>
     <string name="player_settings">Community Settings</string>
     <string name="player_settings_detail">Looks for settings other players use on a device like yours, on emuready.com</string>
