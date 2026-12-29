@@ -113,6 +113,10 @@ class GameNameTest {
         val here = file("$root/updates/327680/exefs/main", 5)
         assertEquals(here, ExtraStorage.target(settings, piece))
         assertTrue(ExtraStorage.isInstalled(settings, piece))
+        // The server calls the folder "update", this device "updates".
+        val other = piece.copy(inside = "update/327680/exefs/main")
+        assertEquals(here, ExtraStorage.target(settings, other))
+        assertTrue(ExtraStorage.isInstalled(settings, other))
     }
 
     @Test fun aLooseSwitchUpdateIsToldByItsId() {

@@ -147,8 +147,22 @@ object ExtraStorage {
 
     /** Where [file] ends up. The file sits three folders below [systemDir] at most, which is as deep as Eden looks. */
     fun target(settings: AppSettings, file: ExtraFile): File =
-        if (file.inside != null) File(gameFolder(settings, file) ?: RomStorage.target(settings, file.system, file.game), file.inside)
+        if (file.inside != null) inGame(gameFolder(settings, file) ?: RomStorage.target(settings, file.system, file.game), file.inside)
         else File(File(File(systemDir(settings, file.system), RomStorage.safeName(file.game)), file.kind.folder), RomStorage.safeName(file.savedAs ?: file.name))
+
+    /**
+     * The place of [inside] in the game's folder [game]. What the server keeps in "update" can
+     * lie in "updates" here, and the other way around: then the folder that is here is used.
+     */
+    fun inGame(game: File, inside: String): File {
+        val top = inside.substringBefore('/')
+        val same = SameFolder.firstOrNull { top.lowercase() in it }
+        if (same == null || File(game, top).isDirectory) return File(game, inside)
+        val here = game.listFiles()?.firstOrNull { it.isDirectory && it.name.lowercase() in same } ?: return File(game, inside)
+        return File(here, inside.substringAfter('/'))
+    }
+
+    private val SameFolder = listOf(setOf("update", "updates"), setOf("dlc", "dlcs"))
 
     /** The folder of [file]'s game on this device. */
     fun gameFolder(settings: AppSettings, file: ExtraFile): File? =
@@ -416,7 +430,7 @@ class GameExtras(
                 val (folder, candidates) = looked!!.second.getValue(file.system to file.game)
                 val here = when {
                     download?.status?.isActive == true -> null
-                    file.inside != null -> folder?.let { File(it, file.inside) }?.takeIf { it.isFile && it.length() == file.sizeBytes }
+                    file.inside != null -> folder?.let { ExtraStorage.inGame(it, file.inside) }?.takeIf { it.isFile && it.length() == file.sizeBytes }
                     else -> ExtraStorage.find(current, file, candidates)
                 }
                 val state = if (download?.status?.isActive == true) ExtraState.Downloading else if (here != null) ExtraState.Installed else ExtraState.Missing
@@ -450,7 +464,7 @@ class GameExtras(
         if (whole.isEmpty()) return@withContext
         val folder = ExtraStorage.gameFolder(settings.current, whole.first())
         if (folder == null) { game?.let { downloads.enqueue(it) }; return@withContext }
-        whole.flatMap { it.pieces }.filterNot { File(folder, it.inside!!).run { isFile && length() == it.sizeBytes } }.forEach { downloads.enqueueExtra(it) }
+        whole.flatMap { it.pieces }.filterNot { ExtraStorage.inGame(folder, it.inside!!).run { isFile && length() == it.sizeBytes } }.forEach { downloads.enqueueExtra(it) }
     }
 
     private val known = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, GamePage>>()
