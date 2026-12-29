@@ -9,6 +9,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class SystemCatalogTest {
     @Test fun findsBySlugAliasOrFolder() {
@@ -65,6 +66,16 @@ class SystemCatalogTest {
         }
         assertTrue(SystemCatalog.unzipByDefault("quake"))
         assertFalse(SystemCatalog.unzipByDefault("model3"))
+    }
+
+    /** A console added without a logo would show a plain badge. The release build is checked for them by checkReleasePictures. */
+    @Test fun everyConsoleHasALogo() {
+        val folder = listOf("src/main/res/drawable-nodpi", "app/src/main/res/drawable-nodpi").map(::File).first { it.isDirectory }
+        val without = SystemCatalog.systems.map { it.slug }.filter { slug ->
+            val logo = File(folder, "sys_${slug.replace('-', '_')}.png")
+            !logo.isFile || logo.length() < 150
+        }
+        assertEquals(emptyList<String>(), without)
     }
 
     @Test fun fallbackLabel() {

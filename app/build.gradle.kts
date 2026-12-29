@@ -1,4 +1,6 @@
+import java.io.ByteArrayOutputStream
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -76,6 +78,45 @@ android {
 
     buildFeatures {
         compose = true
+    }
+}
+
+/**
+ * Fails a release build that lost a picture. Console logos are looked up by name, so the resource shrinker can take
+ * them for unused and empty them without a word. This reads the finished installer, where that shows.
+ */
+abstract class CheckPictures : DefaultTask() {
+    @get:InputDirectory abstract val apks: DirectoryProperty
+    @get:InputDirectory abstract val pictures: DirectoryProperty
+    @get:Internal abstract val aapt2: RegularFileProperty
+    @get:Inject abstract val exec: ExecOperations
+
+    @TaskAction fun check() {
+        val expected = pictures.get().asFile.listFiles()!!.map { it.nameWithoutExtension }.toSet()
+        val installers = apks.get().asFile.listFiles()!!.filter { it.extension == "apk" }
+        check(installers.isNotEmpty()) { "There is no installer to check" }
+        installers.forEach { apk ->
+            val out = ByteArrayOutputStream()
+            exec.exec { commandLine(aapt2.get().asFile.path, "dump", "resources", apk.path); standardOutput = out }
+            val listed = Regex("""resource 0x\w+ drawable/(\w+).*\n\s+\([^)]*\) \(file\) (\S+)""").findAll(out.toString("UTF-8")).associate { it.groupValues[1] to it.groupValues[2] }
+            ZipFile(apk).use { zip ->
+                // What the shrinker leaves of a picture is one empty dot of under 100 bytes.
+                val lost = expected.filter { name -> (listed[name]?.let { zip.getEntry(it)?.size } ?: 0) < 150 }
+                check(lost.isEmpty()) { "${apk.name} lost ${lost.size} pictures: $lost. See res/raw/keep.xml." }
+            }
+            logger.lifecycle("${apk.name} holds all ${expected.size} pictures")
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val check = tasks.register<CheckPictures>("checkReleasePictures") {
+            apks.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK))
+            pictures.set(layout.projectDirectory.dir("src/main/res/drawable-nodpi"))
+            aapt2.set(sdkComponents.aapt2.flatMap { it.executable })
+        }
+        afterEvaluate { tasks.named("assembleRelease") { finalizedBy(check) } }
     }
 }
 
