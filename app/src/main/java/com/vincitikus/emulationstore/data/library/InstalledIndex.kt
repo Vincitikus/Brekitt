@@ -6,6 +6,7 @@ import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
 import com.vincitikus.emulationstore.data.systems.FileNameTags
 import com.vincitikus.emulationstore.data.systems.GameName
+import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,21 +81,21 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
         dir.list()?.filterNot { RomStorage.isPartial(it) || IisuShortcuts.isShortcut(File(dir, it)) }
 
     private fun scan(current: AppSettings): Snapshot {
-        fun names(dir: File): Snapshot.Names? {
+        fun names(dir: File, system: String?): Snapshot.Names? {
             val children = games(dir) ?: return null
             return Snapshot.Names(
                 exact = children.mapTo(HashSet()) { RomStorage.matchName(it) },
-                bases = children.mapNotNullTo(HashSet()) { RomStorage.baseOf(File(dir, it)) },
-                games = children.map { File(dir, it) }.filter(RomStorage::isGame).map { it.name to GameName.of(it.name) },
+                bases = children.mapNotNullTo(HashSet()) { RomStorage.baseOf(File(dir, it), system) },
+                games = children.map { File(dir, it) }.filter { RomStorage.isGame(it, system) }.map { it.name to GameName.of(it.name) },
             )
         }
         val folders = buildMap {
-            current.romRoot.listFiles()?.filter(File::isDirectory)?.forEach { dir -> names(dir)?.let { put(dir.name.lowercase(), it) } }
+            current.romRoot.listFiles()?.filter(File::isDirectory)?.forEach { dir -> names(dir, SystemCatalog.find(dir.name)?.slug)?.let { put(dir.name.lowercase(), it) } }
         }
         // A console whose games are in a folder of their own is listed under its own name, which no folder can have.
         val own = current.prefs.systems.keys.mapNotNull { system -> RomStorage.ownDir(current, system)?.let { system to it } }.toMap()
         val all = folders + own.mapNotNull { (system, dir) ->
-            names(dir)?.let { "/$system" to it }
+            names(dir, system)?.let { "/$system" to it }
         }
         return Snapshot(all) { system -> if (system in own) "/$system" else RomStorage.safeName(RomStorage.folderName(current, system)).lowercase() }
     }

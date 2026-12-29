@@ -72,7 +72,7 @@ class UpdatesTest {
         // NetherSX2 is the one exception: it is not published anywhere the app could fetch it from.
         assertEquals(setOf("nethersx2"), com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.all.map { it.id }.toSet() - ids)
         assertTrue(offered.all { it.source != null || it.store != null })
-        val onPlay = setOf("ppsspp", "duckstation", "dolphin", "flycast", "gamenative", "scummvm", "m64plus", "yabasanshiro")
+        val onPlay = setOf("ppsspp", "duckstation", "dolphin", "flycast", "gamenative", "scummvm", "m64plus", "yabasanshiro", "j2meloader", "play")
         assertEquals(onPlay, offered.filter { it.store != null }.map { it.id }.toSet())
     }
 

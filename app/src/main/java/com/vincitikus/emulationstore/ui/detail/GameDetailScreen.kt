@@ -365,7 +365,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         val game = ui.value.game ?: return
         viewModelScope.launch {
             val file = withContext(Dispatchers.IO) {
-                game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile)
+                game.fileHere(container.settings.current)?.let { EmulatorCatalog.playFile(it, game.system) }
             }
             // The better Saturn core needs the console's BIOS, so one the app has already is put in its place first.
             if (with.emulator.id == "retroarch" && game.system == "saturn") withContext(Dispatchers.IO) {
@@ -411,7 +411,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     suspend fun playWithSettings(context: android.content.Context, ask: PlayerSettingsAsk, report: PlayerReport, refused: String, failed: String) {
         val game = ui.value.game ?: return
         val packageName = ask.with?.packageName ?: Steam.launcher(context) ?: return
-        val file = withContext(Dispatchers.IO) { game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile) }
+        val file = withContext(Dispatchers.IO) { game.fileHere(container.settings.current)?.let { EmulatorCatalog.playFile(it, game.system) } }
         val start = runCatching { container.playerSettings.use(ask.emulator, report, game, file, packageName) }
             .onFailure { AppLog.warn("EmuReady", "Settings could not be used for ${game.title}", it) }
             .getOrElse {
@@ -439,7 +439,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     suspend fun undoSettings(ask: PlayerSettingsAsk): Boolean {
         val game = ui.value.game ?: return false
         val packageName = ask.with?.packageName ?: return false
-        val file = withContext(Dispatchers.IO) { game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile) }
+        val file = withContext(Dispatchers.IO) { game.fileHere(container.settings.current)?.let { EmulatorCatalog.playFile(it, game.system) } }
         return runCatching { container.playerSettings.undo(ask.emulator, game, file, packageName) }
             .onFailure { AppLog.warn("EmuReady", "The old settings of ${game.title} could not be put back", it) }.isSuccess
     }

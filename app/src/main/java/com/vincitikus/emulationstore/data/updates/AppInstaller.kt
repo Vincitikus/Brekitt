@@ -289,6 +289,9 @@ class AppInstaller(
             Installable("gamenative", "GameNative", ReleaseSource("utkarshdalal", "GameNative"), com.vincitikus.emulationstore.data.steam.Steam.Launchers, store = "app.gamenative"),
             store("scummvm", "org.scummvm.scummvm", website = "https://www.scummvm.org/downloads/"),
             store("yabasanshiro", "org.devmiyax.yabasanshioro2"),
+            store("j2meloader", "ru.playsoftware.j2meloader", website = "https://f-droid.org/packages/ru.playsoftware.j2meloader/"),
+            store("play", "com.virtualapplications.play", website = "https://purei.org/downloads.php"),
+            known("openbor", "DCurrent", "openbor"),
             known("flycast", "flyinghead", "flycast", store = "com.flycast.emulator"),
         )
     }

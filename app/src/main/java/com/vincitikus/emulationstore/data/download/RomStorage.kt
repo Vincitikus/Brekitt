@@ -68,12 +68,12 @@ object RomStorage {
         File(dir, safeName(fileName)).takeIf { it.exists() }?.let { return it }
         val base = matchName(FileNameTags.stripExtension(fileName))
         val games = dir.listFiles()?.filter { !isPartial(it.name) && !IisuShortcuts.isShortcut(it) }.orEmpty()
-        games.firstOrNull { baseOf(it) == base }?.let { return it }
-        return sameGame(fileName, siblings, games.filter(::isGame), { it.name }) { GameName.of(it.name) }
+        games.firstOrNull { baseOf(it, system) == base }?.let { return it }
+        return sameGame(fileName, siblings, games.filter { isGame(it, system) }, { it.name }) { GameName.of(it.name) }
     }
 
     /** Whether [file] can be a game under some other name than the one asked for. */
-    fun isGame(file: File): Boolean = baseOf(file) != null && (file.isDirectory || GameFiles.isGameFile(file.name))
+    fun isGame(file: File, system: String? = null): Boolean = baseOf(file, system) != null && (file.isDirectory || GameFiles.isGameFile(file.name, system))
 
     /** The one of [found] that is the game [fileName]: written another way, else the newest other version of it. */
     fun <T> sameGame(fileName: String, siblings: List<String>, found: List<T>, nameOf: (T) -> String, parsed: (T) -> GameName): T? {
@@ -91,11 +91,11 @@ object RomStorage {
      * The name [file] stands for without its ending, for comparing. A folder has no ending to
      * take off, and a save, a picture or the like stands for no game: null.
      */
-    fun baseOf(file: File): String? {
+    fun baseOf(file: File, system: String? = null): String? {
         val base = FileNameTags.stripExtension(file.name)
         return when {
             base == file.name -> matchName(file.name)
-            GameFiles.isGameFile(file.name) && !file.isDirectory -> matchName(base)
+            GameFiles.isGameFile(file.name, system) && !file.isDirectory -> matchName(base)
             file.isDirectory -> matchName(file.name)
             GameFiles.isCompanion(file.name) -> null
             else -> matchName(base)

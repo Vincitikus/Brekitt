@@ -119,7 +119,7 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
     }
     val with = emulatorOf(container, context, game) ?: return false
     val file = withContext(Dispatchers.IO) {
-        game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile)
+        game.fileHere(container.settings.current)?.let { EmulatorCatalog.playFile(it, game.system) }
     } ?: return false
     if (container.missingCore(with, game.system, file) != null) return false
     return runCatching { with.start(context, file, game.system) }
