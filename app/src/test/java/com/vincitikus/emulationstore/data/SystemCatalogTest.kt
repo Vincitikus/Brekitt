@@ -76,6 +76,8 @@ class SystemCatalogTest {
             !logo.isFile || logo.length() < 150
         }
         assertEquals(emptyList<String>(), without)
+        // A drawing of a console does not say its name, so the card writes it out: these must be real consoles.
+        assertEquals(emptyList<String>(), com.vincitikus.emulationstore.ui.components.LogosWithoutName.filter { SystemCatalog.get(it) == null })
     }
 
     @Test fun fallbackLabel() {
