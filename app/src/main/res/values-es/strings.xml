@@ -104,6 +104,11 @@
     <string name="controller_goes_back">Vuelve</string>
     <string name="controller_pick">Elige tu diseño de mando preferido</string>
     <string name="delete_text">«%1$s» se eliminará de tu carpeta de ROM. Puedes volver a descargarlo después.</string>
+    <string name="update_game_title">¿Actualizar %1$s?</string>
+    <string name="update_game_here">En este dispositivo: %1$s</string>
+    <string name="update_game_new">Nueva: %1$s</string>
+    <string name="update_game_text">La versión anterior se elimina cuando la nueva esté aquí. Las partidas guardadas junto a ella se copian.</string>
+    <string name="update_keep_both">Conservar Ambas</string>
     <string name="delete_title">¿Eliminar de este dispositivo?</string>
     <string name="detail_about">Descripción</string>
     <string name="detail_age">Clasificación por edad</string>

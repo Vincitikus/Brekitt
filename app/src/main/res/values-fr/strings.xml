@@ -104,6 +104,11 @@
     <string name="controller_goes_back">Revient</string>
     <string name="controller_pick">Choisissez votre disposition de manette préférée</string>
     <string name="delete_text">« %1$s » sera supprimé de votre dossier de ROM. Vous pourrez le retélécharger plus tard.</string>
+    <string name="update_game_title">Mettre à jour %1$s ?</string>
+    <string name="update_game_here">Sur cet appareil : %1$s</string>
+    <string name="update_game_new">Nouvelle : %1$s</string>
+    <string name="update_game_text">L\'ancienne version est supprimée une fois la nouvelle arrivée. Les sauvegardes rangées avec elle sont copiées.</string>
+    <string name="update_keep_both">Garder Les Deux</string>
     <string name="delete_title">Supprimer de cet appareil ?</string>
     <string name="detail_about">À propos</string>
     <string name="detail_age">Classification</string>

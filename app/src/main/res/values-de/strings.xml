@@ -104,6 +104,11 @@
     <string name="controller_goes_back">Geht zurück</string>
     <string name="controller_pick">Wähle dein bevorzugtes Controller-Layout</string>
     <string name="delete_text">„%1$s“ wird aus deinem ROM-Ordner gelöscht. Du kannst es später erneut herunterladen.</string>
+    <string name="update_game_title">%1$s aktualisieren?</string>
+    <string name="update_game_here">Auf diesem Gerät: %1$s</string>
+    <string name="update_game_new">Neu: %1$s</string>
+    <string name="update_game_text">Die ältere Version wird gelöscht, sobald die neue da ist. Dabei liegende Spielstände werden übernommen.</string>
+    <string name="update_keep_both">Beide Behalten</string>
     <string name="delete_title">Von diesem Gerät löschen?</string>
     <string name="detail_about">Beschreibung</string>
     <string name="detail_age">Altersfreigabe</string>

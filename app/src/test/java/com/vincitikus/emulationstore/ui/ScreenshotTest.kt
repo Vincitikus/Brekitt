@@ -552,6 +552,15 @@ class ScreenshotTest {
         File(dir, "07-game-bios-offer.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun theUpdateQuestionNamesBothVersions() = runBlocking {
+        val game = container.library.library.first { it?.games?.isNotEmpty() == true }!!.games.first { it.title == "Chrono Trigger" }
+        shootPopup("07-game-update", "Keep Both") {
+            com.vincitikus.emulationstore.ui.detail.UpdateGamePopup(
+                game.copy(title = "Star Fox", fileName = "Star Fox™ [0400E88025B1A000][v131072].nup", sizeBytes = 14_200_000_000), "Star Fox [0400E88025B1A000][v65536].nup", {}, {},
+            )
+        }
+    }
+
     @Test fun detail() = shoot("07-game", "OTHER VERSIONS") { GameDetailScreen(marioKey, {}, {}, {}) }
 
     @Test fun detailPlay() {

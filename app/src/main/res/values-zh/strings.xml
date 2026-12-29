@@ -104,6 +104,11 @@
     <string name="controller_goes_back">返回</string>
     <string name="controller_pick">选择你喜欢的手柄布局</string>
     <string name="delete_text">将从 ROM 文件夹中删除“%1$s”。之后可以重新下载。</string>
+    <string name="update_game_title">更新 %1$s？</string>
+    <string name="update_game_here">此设备上：%1$s</string>
+    <string name="update_game_new">新版本：%1$s</string>
+    <string name="update_game_text">新版本下载完成后会删除旧版本。与其放在一起的存档会被复制过来。</string>
+    <string name="update_keep_both">两者都保留</string>
     <string name="delete_title">从此设备删除？</string>
     <string name="detail_about">简介</string>
     <string name="detail_age">年龄分级</string>

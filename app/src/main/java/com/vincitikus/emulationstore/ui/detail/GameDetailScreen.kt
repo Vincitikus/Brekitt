@@ -191,6 +191,15 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     /** True while the app looks inside the archive before it asks. */
     val lookingInside = MutableStateFlow(false)
 
+    /** Downloads the library's newer version of the game; [replace] deletes the older one here once that is done. */
+    fun updateGame(notOffered: String, replace: Boolean) {
+        val game = ui.value.game ?: return
+        viewModelScope.launch {
+            val old = if (replace) withContext(Dispatchers.IO) { RomStorage.findInstalled(container.settings.current, game.system, game.fileName, game.siblings) } else null
+            if (container.downloads.enqueue(game, replacing = old)) container.feedback.play(Effect.Success) else say(notOffered)
+        }
+    }
+
     fun download(notOffered: String) {
         if (lookingInside.value) return
         val game = ui.value.game ?: return
@@ -279,7 +288,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         val game = ui.value.game ?: return
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
-                RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let {
+                RomStorage.findInstalled(container.settings.current, game.system, game.fileName, game.siblings)?.let {
                     IisuShortcuts.removeFor(game.system, it)
                     RomStorage.delete(it)
                 }
@@ -496,6 +505,8 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val ui by vm.ui.collectAsState()
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
+    /** The name of the older copy here while the update question is open. */
+    var updateFrom by remember { mutableStateOf<String?>(null) }
     var shelfPicker by remember { mutableStateOf(false) }
     var newShelf by remember { mutableStateOf(false) }
     var fullScreenshot by remember { mutableStateOf<String?>(null) }
@@ -537,7 +548,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null && settingsTrial == null && manualOpen == null) {
+    PadHandler(enabled = !confirmDelete && updateFrom == null && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null && settingsTrial == null && manualOpen == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -596,6 +607,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     val download = ui.badges.download(game)
                     // The best source that knows anything about the game describes it.
                     val detail = (ui.copies.firstOrNull { it.detail != GameDetail() } ?: ui.copies.firstOrNull())?.detail
+                    val older = remember(ui.badges, game) { ui.badges.olderCopy(game) }
                     val primary = remember { FocusRequester() }
                     // Asked once per visit; a source without updates or DLC simply has none to show.
                     val page by produceState(GamePage(), game.key) {
@@ -603,7 +615,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     }
                     val extraFiles = page.extras
                     // RomM counts updates and DLC into a game's size, but Download leaves them out.
-                    val extraBytes = remember(extraFiles) { extraFiles.groupBy { it.sourceId }.mapValues { (_, files) -> files.sumOf { it.sizeBytes } } }
+                    val extraBytes = remember(extraFiles) { extraFiles.groupBy { it.sourceId }.mapValues { (_, files) -> files.filter { it.pieces.isEmpty() }.sumOf { it.sizeBytes } } }
                     val ownSizes = ui.copies.associateWith { ownSize(it.row.sizeBytes, extraBytes[it.source.id] ?: 0) }
                     val extraStates by remember(extraFiles) { extras.observe(extraFiles) }.collectAsState(emptyList())
                     val keys = keysInUse()
@@ -677,6 +689,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                     if (androidGame?.newer == true) {
                                         ActionButton(Icons.Filled.SystemUpdateAlt, str(R.string.action_update)) { vm.playAndroid(context, update = true) }
                                     }
+                                    if (older != null && game.downloadable) ActionButton(Icons.Filled.SystemUpdateAlt, str(R.string.action_update)) { updateFrom = older }
                                     if (ui.badges.isInRomFolder(game)) ActionButton(Icons.Filled.Delete, str(R.string.action_delete)) { backToMain = true; confirmDelete = true }
                                 }
                                 ActionButton(
@@ -706,7 +719,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                             if (lookingInside) Text(str(R.string.emulators_checking), color = Neon.Text, modifier = Modifier.padding(top = 8.dp))
                             ui.message?.let { Text(it, color = Neon.Error, modifier = Modifier.padding(top = 8.dp)) }
                             extrasOpen?.let { kind ->
-                                ExtrasDialog(kind, extraStates, settings, onDownload = { files -> scope.launch { extras.download(files) } }) { extrasOpen = null }
+                                ExtrasDialog(kind, extraStates, settings, onDownload = { files -> scope.launch { extras.download(files, game) } }) { extrasOpen = null }
                             }
 
                             val raId = ui.copies.firstNotNullOfOrNull { it.detail.raId }
@@ -812,9 +825,12 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     }
 
     if (confirmDelete && game != null) ConfirmDialog(
-        str(R.string.delete_title), str(R.string.delete_text, game.title), str(R.string.action_delete),
+        str(R.string.delete_title), str(R.string.delete_text, ui.badges.nameHere(game) ?: game.title), str(R.string.action_delete),
         onConfirm = { confirmDelete = false; vm.delete() }, onDismiss = { confirmDelete = false }, destructive = true,
     )
+    updateFrom?.let { old ->
+        if (game != null) UpdateGamePopup(game, old, { replace -> updateFrom = null; vm.updateGame(notOffered, replace) }) { updateFrom = null }
+    }
     // One press puts the game on the shelf (or takes it off) and closes the popup.
     if (shelfPicker) ShelvesDialog(
         ui.shelves,
@@ -1033,4 +1049,19 @@ internal fun playedFor(ms: Long): String {
     // Less than a minute is still played.
     val minutes = maxOf(ms / 60_000, if (ms > 0) 1 else 0).toInt()
     return if (minutes >= 60) str(R.string.duration_hours, minutes / 60, minutes % 60) else str(R.string.duration_minutes, minutes)
+}
+
+/** Asks whether the newer version takes the place of the older one on this device, or comes beside it. */
+@Composable
+internal fun UpdateGamePopup(game: LibraryGame, old: String, onUpdate: (replace: Boolean) -> Unit, onDismiss: () -> Unit) {
+    NeonPopup(
+        str(R.string.update_game_title, game.title), onDismiss,
+        confirm = PopupChoice(PadButton.A, str(R.string.action_update)) { onUpdate(true) },
+        extras = listOf(PopupChoice(PadButton.X, str(R.string.update_keep_both)) { onUpdate(false) }),
+        text = listOf(
+            str(R.string.update_game_here, old), str(R.string.update_game_new, game.fileName + if (game.sizeBytes > 0) " · " + formatBytes(game.sizeBytes) else ""),
+            "", str(R.string.update_game_text),
+        ).joinToString("\n"),
+        maxWidth = 640.dp,
+    )
 }

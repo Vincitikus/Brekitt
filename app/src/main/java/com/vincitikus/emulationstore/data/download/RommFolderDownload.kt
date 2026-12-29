@@ -70,7 +70,7 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
                             "files" -> {
                                 json.beginArray()
                                 // Updates and DLC are not part of the game's own download: they have lists of their own on the game's page.
-                                while (json.hasNext()) readFile(json)?.takeIf { ExtraKind.of(it.category, emptyList()) == null }?.let { out.write("${it.id}\t${it.size}\t${it.path}\n") }
+                                while (json.hasNext()) readFile(json)?.takeIf { ExtraKind.of(it.category, emptyList()) == null || ExtraKind.isUnpacked(it.path.split('/').dropLast(1)) }?.let { out.write("${it.id}\t${it.size}\t${it.path}\n") }
                                 json.endArray()
                             }
                             else -> json.skipValue()
@@ -92,7 +92,9 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
                     else -> entry.path.substringAfterLast('/')
                 }
                 // A server that names no kinds still keeps them in folders called "update" or "dlc".
-                if (ExtraKind.of(null, path.split('/').dropLast(1)) != null) return@forEachLine
+                // An unpacked update is no use outside the game's folder, so that one comes along.
+                val folders = path.split('/').dropLast(1)
+                if (ExtraKind.of(null, folders, path.substringAfterLast('/')) != null && !ExtraKind.isUnpacked(folders)) return@forEachLine
                 out.write("${entry.id}\t${entry.size}\t$path\n")
                 files++
                 bytes += entry.size

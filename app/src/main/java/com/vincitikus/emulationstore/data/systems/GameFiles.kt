@@ -11,7 +11,7 @@ object GameFiles {
         // Nintendo
         "nes", "unf", "unif", "fds", "sfc", "smc", "swc", "fig", "bs", "st", "z64", "n64", "v64", "ndd",
         "gb", "gbc", "sgb", "gba", "nds", "dsi", "3ds", "cia", "cci", "cxi", "3dsx", "vb", "vboy", "min",
-        "iso", "gcm", "gcz", "rvz", "ciso", "wbfs", "wia", "wad", "wua", "wud", "wux", "rpx", "nsp", "xci", "nsz", "xcz",
+        "iso", "gcm", "gcz", "rvz", "ciso", "wbfs", "wia", "wad", "wua", "wud", "wux", "rpx", "nsp", "xci", "nsz", "xcz", "nup",
         // Sega
         "sms", "gg", "sg", "sc", "md", "gen", "smd", "32x", "68k", "cdi", "gdi", "chd", "pco",
         // Sony

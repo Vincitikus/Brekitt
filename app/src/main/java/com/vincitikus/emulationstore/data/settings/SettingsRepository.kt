@@ -114,6 +114,8 @@ data class UserPrefs(
     val playerSettings: Boolean? = null,
     /** Games for which they were looked up when Play was pressed, by library key. That happens once. */
     val playerSettingsSeen: Set<String> = emptySet(),
+    /** The older copy that goes once its game's new version is here, by library key. */
+    val replacing: Map<String, String> = emptyMap(),
     /** RetroArch cores the user starts games with although the app cannot see whether they are there. */
     val trustedCores: Set<String> = emptySet(),
     /** Apps left out of the Android Apps page, by "package/activity". */

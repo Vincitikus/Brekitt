@@ -104,6 +104,11 @@
     <string name="controller_goes_back">戻る</string>
     <string name="controller_pick">お好みのコントローラー配置を選んでください</string>
     <string name="delete_text">「%1$s」をROMフォルダーから削除します。あとで再ダウンロードできます。</string>
+    <string name="update_game_title">%1$sを更新しますか？</string>
+    <string name="update_game_here">この端末: %1$s</string>
+    <string name="update_game_new">新しい版: %1$s</string>
+    <string name="update_game_text">新しい版が届いたら古い版を削除します。一緒にあるセーブデータは引き継がれます。</string>
+    <string name="update_keep_both">両方残す</string>
     <string name="delete_title">この端末から削除しますか？</string>
     <string name="detail_about">概要</string>
     <string name="detail_age">年齢区分</string>

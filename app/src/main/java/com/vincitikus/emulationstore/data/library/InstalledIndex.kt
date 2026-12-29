@@ -5,6 +5,7 @@ import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
 import com.vincitikus.emulationstore.data.systems.FileNameTags
+import com.vincitikus.emulationstore.data.systems.GameName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,11 +28,23 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
 
     /** The file names found in each system's folder at one moment. */
     class Snapshot internal constructor(private val folders: Map<String, Names>, private val resolve: (String) -> String) {
-        internal class Names(val exact: Set<String>, val bases: Set<String>)
+        internal class Names(val exact: Set<String>, val bases: Set<String>, games: List<Pair<String, GameName>> = emptyList()) {
+            /** The games by what two names of one game share: the title, and the ID. */
+            private val byTitle = games.groupBy { it.second.title }
+            private val byId = games.filter { it.second.id != null }.groupBy { it.second.id }
 
-        fun has(system: String, fileName: String): Boolean {
-            val names = folders[resolve(system)] ?: return false
-            return RomStorage.matchName(fileName) in names.exact || RomStorage.matchName(FileNameTags.stripExtension(fileName)) in names.bases
+            fun like(name: GameName): List<Pair<String, GameName>> =
+                (byTitle[name.title].orEmpty() + name.id?.let { byId[it] }.orEmpty()).distinctBy { it.first }
+        }
+
+        fun has(system: String, fileName: String): Boolean = find(system, fileName) != null
+
+        /** The name under which the game [fileName] is here, by the rules of [RomStorage.findInstalled]; null when it is not. */
+        fun find(system: String, fileName: String, siblings: List<String> = emptyList()): String? {
+            val names = folders[resolve(system)] ?: return null
+            if (RomStorage.matchName(fileName) in names.exact || RomStorage.matchName(FileNameTags.stripExtension(fileName)) in names.bases) return fileName
+            val like = names.like(GameName.of(fileName)).ifEmpty { return null }
+            return RomStorage.sameGame(fileName, siblings, like, { it.first }) { it.second }?.first
         }
 
         companion object {
@@ -67,26 +80,21 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
         dir.list()?.filterNot { RomStorage.isPartial(it) || IisuShortcuts.isShortcut(File(dir, it)) }
 
     private fun scan(current: AppSettings): Snapshot {
+        fun names(dir: File): Snapshot.Names? {
+            val children = games(dir) ?: return null
+            return Snapshot.Names(
+                exact = children.mapTo(HashSet()) { RomStorage.matchName(it) },
+                bases = children.mapNotNullTo(HashSet()) { RomStorage.baseOf(File(dir, it)) },
+                games = children.map { File(dir, it) }.filter(RomStorage::isGame).map { it.name to GameName.of(it.name) },
+            )
+        }
         val folders = buildMap {
-            current.romRoot.listFiles()?.filter(File::isDirectory)?.forEach { dir ->
-                val children = games(dir) ?: return@forEach
-                put(
-                    dir.name.lowercase(),
-                    Snapshot.Names(
-                        exact = children.mapTo(HashSet()) { RomStorage.matchName(it) },
-                        bases = children.mapNotNullTo(HashSet()) { RomStorage.baseOf(File(dir, it)) },
-                    ),
-                )
-            }
+            current.romRoot.listFiles()?.filter(File::isDirectory)?.forEach { dir -> names(dir)?.let { put(dir.name.lowercase(), it) } }
         }
         // A console whose games are in a folder of their own is listed under its own name, which no folder can have.
         val own = current.prefs.systems.keys.mapNotNull { system -> RomStorage.ownDir(current, system)?.let { system to it } }.toMap()
         val all = folders + own.mapNotNull { (system, dir) ->
-            val children = games(dir) ?: return@mapNotNull null
-            "/$system" to Snapshot.Names(
-                exact = children.mapTo(HashSet()) { RomStorage.matchName(it) },
-                bases = children.mapNotNullTo(HashSet()) { RomStorage.baseOf(File(dir, it)) },
-            )
+            names(dir)?.let { "/$system" to it }
         }
         return Snapshot(all) { system -> if (system in own) "/$system" else RomStorage.safeName(RomStorage.folderName(current, system)).lowercase() }
     }

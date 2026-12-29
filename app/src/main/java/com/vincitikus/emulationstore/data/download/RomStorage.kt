@@ -4,6 +4,7 @@ import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.systems.FileNameTags
 import com.vincitikus.emulationstore.data.systems.GameFiles
+import com.vincitikus.emulationstore.data.systems.GameName
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -58,13 +59,29 @@ object RomStorage {
     /**
      * The game's file or folder on this device, if it is there: an exact name match, or
      * something with the same name and another extension (an unpacked zip, a .chd of a .cue).
-     * A save or a picture under the game's name is not the game.
+     * A save or a picture under the game's name is not the game. Without either, a file whose
+     * name differs only in the way it is written, or that is another version of the game, unless
+     * it could as well be one of [siblings], the other games of the library with that title.
      */
-    fun findInstalled(settings: AppSettings, system: String, fileName: String): File? {
+    fun findInstalled(settings: AppSettings, system: String, fileName: String, siblings: List<String> = emptyList()): File? {
         val dir = systemDir(settings, system)
         File(dir, safeName(fileName)).takeIf { it.exists() }?.let { return it }
         val base = matchName(FileNameTags.stripExtension(fileName))
-        return dir.listFiles()?.firstOrNull { !isPartial(it.name) && !IisuShortcuts.isShortcut(it) && baseOf(it) == base }
+        val games = dir.listFiles()?.filter { !isPartial(it.name) && !IisuShortcuts.isShortcut(it) }.orEmpty()
+        games.firstOrNull { baseOf(it) == base }?.let { return it }
+        return sameGame(fileName, siblings, games.filter(::isGame), { it.name }) { GameName.of(it.name) }
+    }
+
+    /** Whether [file] can be a game under some other name than the one asked for. */
+    fun isGame(file: File): Boolean = baseOf(file) != null && (file.isDirectory || GameFiles.isGameFile(file.name))
+
+    /** The one of [found] that is the game [fileName]: written another way, else the newest other version of it. */
+    fun <T> sameGame(fileName: String, siblings: List<String>, found: List<T>, nameOf: (T) -> String, parsed: (T) -> GameName): T? {
+        val wanted = GameName.of(fileName)
+        found.filter { wanted.sameAs(parsed(it)) }.minByOrNull(nameOf)?.let { return it }
+        val others = siblings.map { GameName.of(it) }
+        return found.filter { one -> parsed(one).let { name -> wanted.sameGame(name) && others.none { it.sameGame(name) } } }
+            .reduceOrNull { best, one -> if (parsed(one).newerThan(parsed(best))) one else best }
     }
 
     /** [name] the way it is compared: as it would be written to the storage, whatever its capitals. */

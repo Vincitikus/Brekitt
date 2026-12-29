@@ -12,6 +12,7 @@ import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
 import com.vincitikus.emulationstore.data.source.EndpointSelector
 import com.vincitikus.emulationstore.data.systems.FileNameTags
+import com.vincitikus.emulationstore.data.systems.GameName
 import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import com.vincitikus.emulationstore.data.systems.SystemInfo
 import kotlinx.coroutines.CoroutineScope
@@ -50,10 +51,12 @@ data class LibraryGame(
     val downloadable: Boolean,
     /** Where it is on this device when a source of the kind "Folder on this device" has it. */
     val localPath: String? = null,
+    /** The file names of the console's other games with this title or ID, such as other regions and versions. */
+    val siblings: List<String> = emptyList(),
 ) {
     /** The game's file or folder on this device, if it is there. */
     fun fileHere(settings: AppSettings): File? =
-        RomStorage.findInstalled(settings, system, fileName) ?: localPath?.let(::File)?.takeIf { it.exists() }
+        RomStorage.findInstalled(settings, system, fileName, siblings) ?: localPath?.let(::File)?.takeIf { it.exists() }
 }
 
 data class LibrarySystem(val slug: String, val name: String, val count: Int, val info: SystemInfo?)
@@ -176,6 +179,7 @@ class LibraryRepository(
                         ?.let { File(byId.getValue(it.sourceId).path, it.remoteKey).path },
                 )
             }
+            .withSiblings()
             .plus(others)
             .sortedBy { it.sortKey }
         val systems = games.groupBy { it.system }.map { (slug, list) ->
@@ -214,6 +218,17 @@ class LibraryRepository(
             }
             if (winning.isEmpty()) return rows
             return rows.filter { row -> winning[duplicateId(row.system, row.fileName)]?.contains(row.gameKey) != false }
+        }
+
+        /** Tells each game which others a file here could be meant for as well. */
+        private fun List<LibraryGame>.withSiblings(): List<LibraryGame> {
+            val names = map { GameName.of(it.fileName) }
+            val byTitle = indices.groupBy { this[it].system to names[it].title }
+            val byId = indices.filter { names[it].id != null }.groupBy { this[it].system to names[it].id }
+            return mapIndexed { i, game ->
+                val like = byTitle.getValue(game.system to names[i].title) + names[i].id?.let { byId[game.system to it] }.orEmpty()
+                if (like.all { it == i }) game else game.copy(siblings = like.distinct().filter { it != i }.map { this[it].fileName })
+            }
         }
 
         private fun split(text: String?): List<String> = text?.split(',')?.filter { it.isNotBlank() } ?: emptyList()

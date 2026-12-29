@@ -105,6 +105,11 @@
     <string name="controller_goes_back">Goes Back</string>
     <string name="controller_pick">Pick Your Preferred Controller Layout</string>
     <string name="delete_text">\"%1$s\" will be deleted from your ROM folder. You can download it again later.</string>
+    <string name="update_game_title">Update %1$s?</string>
+    <string name="update_game_here">On this device: %1$s</string>
+    <string name="update_game_new">New: %1$s</string>
+    <string name="update_game_text">The older version is deleted once the new one is here. Saves kept with it are copied over.</string>
+    <string name="update_keep_both">Keep Both</string>
     <string name="delete_title">Delete from this device?</string>
     <string name="detail_about">About</string>
     <string name="detail_age">Age rating</string>

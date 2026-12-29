@@ -50,12 +50,17 @@ class DownloadRepository(
 
     /**
      * Adds a game to the queue from the best source that has it, or re-queues it after a
-     * failure or cancel. Returns false when no remote source offers the game.
+     * failure or cancel. Returns false when no remote source offers the game. [replacing] is an
+     * older copy of it on this device, which is deleted when the new one is whole.
      */
-    suspend fun enqueue(game: LibraryGame): Boolean {
+    suspend fun enqueue(game: LibraryGame, replacing: File? = null): Boolean {
         val current = settings.current
         if (dao.get(game.key)?.status?.isActive == true) return true
         val copy = library.copies(game.key).firstOrNull { it.source.type.isRemote } ?: return false
+        // Written down before the download starts, and forgotten when this one replaces nothing.
+        if (current.prefs.replacing[game.key] != replacing?.path) settings.updatePrefs {
+            it.copy(replacing = if (replacing == null) it.replacing - game.key else it.replacing + (game.key to replacing.path))
+        }
         val isArchive = Archives.isArchive(game.fileName)
         // RomM serves a multi-file game as one zip that becomes a folder again here.
         val rommFolder = copy.source.type == SourceType.RomM && copy.row.isFolder
@@ -109,7 +114,7 @@ class DownloadRepository(
         dao.upsert(
             DownloadEntity(
                 gameKey = file.downloadKey,
-                title = file.name,
+                title = if (file.inside == null) file.name else "${file.title} · ${file.name}",
                 system = file.system,
                 systemName = SystemCatalog.get(file.system)?.name ?: file.system,
                 cover = file.cover,

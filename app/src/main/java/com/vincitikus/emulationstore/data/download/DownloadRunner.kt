@@ -17,7 +17,9 @@ import com.vincitikus.emulationstore.data.source.RemoteEntry
 import com.vincitikus.emulationstore.data.source.RemoteStream
 import com.vincitikus.emulationstore.data.romm.RommApi
 import com.vincitikus.emulationstore.data.source.WebSource
+import com.vincitikus.emulationstore.data.emulators.IisuShortcuts
 import com.vincitikus.emulationstore.data.systems.FileNameTags
+import com.vincitikus.emulationstore.data.systems.GameFiles
 import com.vincitikus.emulationstore.data.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +90,7 @@ class DownloadRunner(
             try {
                 notes.remove(item.gameKey)
                 transfer(item)
+                removeReplaced(item)
                 dao.setStatus(item.gameKey, DownloadStatus.Completed, notes.remove(item.gameKey))
                 container.installed.refresh()
                 AppLog.info(Tag, "Download completed: $what in ${(System.currentTimeMillis() - startedAt) / 1000} s" + if (retries > 0) " after $retries retries" else "")
@@ -516,6 +519,36 @@ class DownloadRunner(
             throw UserMessageException(applicationContext.getString(R.string.error_cant_save))
         }
         if (moved) old.deleteRecursively()
+    }
+
+    /** Deletes the older version [item] was downloaded to replace, once the new one is really there under its own name. */
+    private suspend fun removeReplaced(item: DownloadEntity) {
+        val old = container.settings.current.prefs.replacing[item.gameKey]?.let(::File) ?: return
+        container.settings.updatePrefs { it.copy(replacing = it.replacing - item.gameKey) }
+        val current = container.settings.current
+        val new = RomStorage.findInstalled(current, item.system, item.fileName) ?: return
+        val sameName = RomStorage.matchName(FileNameTags.stripExtension(new.name)) == RomStorage.matchName(FileNameTags.stripExtension(item.fileName))
+        if (!sameName || !old.exists() || new.canonicalFile == old.canonicalFile || old.canonicalFile.parentFile != RomStorage.systemDir(current, item.system).canonicalFile) return
+        try {
+            keepSaves(old, new)
+        } catch (e: IOException) {
+            AppLog.warn(Tag, "The older version ${old.name} stays, because its saves could not be copied", e)
+            return
+        }
+        IisuShortcuts.removeFor(item.system, old)
+        if (RomStorage.delete(old)) AppLog.info(Tag, "Deleted the older version ${old.name}, which ${new.name} replaces")
+    }
+
+    /** Copies the saves and the like that go with [old] to where [new] is looked for them: inside its folder, or beside it under its name. */
+    private fun keepSaves(old: File, new: File) {
+        val inside = if (old.isDirectory) old.walkTopDown().filter { it.isFile && GameFiles.isCompanion(it.name) }.toList() else emptyList()
+        if (inside.isNotEmpty() && !new.isDirectory) throw IOException("${old.name} holds ${inside.size} files besides the game")
+        inside.forEach { file -> File(new, file.relativeTo(old).path).let { if (!it.exists()) file.copyTo(it) } }
+        val base = if (old.isDirectory) old.name else FileNameTags.stripExtension(old.name)
+        val newBase = if (new.isDirectory) new.name else FileNameTags.stripExtension(new.name)
+        old.parentFile?.listFiles()?.filter { it.isFile && GameFiles.isCompanion(it.name) && it.name.startsWith("$base.") }?.forEach { file ->
+            File(new.parentFile, newBase + file.name.removePrefix(base)).let { if (!it.exists()) file.copyTo(it) }
+        }
     }
 
     /** Copies what [installed] holds besides the game's own files, such as saves, into [fresh], which takes its place. */

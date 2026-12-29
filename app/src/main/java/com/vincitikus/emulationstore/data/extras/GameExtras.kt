@@ -3,6 +3,7 @@ package com.vincitikus.emulationstore.data.extras
 import android.util.JsonReader
 import android.util.JsonToken
 import com.vincitikus.emulationstore.data.db.DownloadEntity
+import com.vincitikus.emulationstore.data.db.DownloadStatus
 import com.vincitikus.emulationstore.data.download.DownloadRepository
 import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.library.FolderScanner
@@ -15,6 +16,7 @@ import com.vincitikus.emulationstore.data.romm.ServerConfig
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
 import com.vincitikus.emulationstore.data.systems.FileNameTags
+import com.vincitikus.emulationstore.data.systems.GameName
 import com.vincitikus.emulationstore.data.source.SourceGateway
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -37,18 +39,41 @@ enum class ExtraKind(val folder: String) {
         /**
          * The kind of a file of a game: what the server calls it, else what its folder inside the
          * game says, by the rule RomM itself uses (the first folder is "update", "updates",
-         * "dlc" or "dlcs"). Null for the game's own files and everything else.
+         * "dlc" or "dlcs", also with more behind it, such as "Update 1.1"). A Switch file lying
+         * among the game's own is told by the ID in its [name]. Null for the game's own files
+         * and everything else.
          */
-        fun of(category: String?, folders: List<String>): ExtraKind? = when (category?.lowercase()) {
+        fun of(category: String?, folders: List<String>, name: String = ""): ExtraKind? = when (category?.lowercase()) {
             "update" -> Update
             "dlc" -> Dlc
-            null, "", "game" -> when (folders.firstOrNull()?.lowercase()) {
-                "update", "updates" -> Update
-                "dlc", "dlcs" -> Dlc
-                else -> null
+            null, "", "game" -> folders.firstOrNull()?.lowercase().orEmpty().let { first ->
+                when {
+                    UpdateFolder.containsMatchIn(first) -> Update
+                    DlcFolder.containsMatchIn(first) -> Dlc
+                    else -> byId(name)
+                }
             }
             else -> null
         }
+
+        private val UpdateFolder = Regex("^updates?\\b")
+        private val DlcFolder = Regex("^dlcs?\\b")
+        private val SwitchFiles = setOf("nsp", "nsz", "nup")
+
+        /** Switch IDs end in 000 for a game, in 800 for its update and in anything else for DLC. */
+        private fun byId(name: String): ExtraKind? {
+            if (FileNameTags.extension(name) !in SwitchFiles) return null
+            val id = GameName.of(name).id?.takeIf { it.length == 16 && (it.startsWith("01") || it.startsWith("04")) } ?: return null
+            return if (id.endsWith("000")) null else if (id.endsWith("800")) Update else Dlc
+        }
+
+        /** Whether a file in [folders] is a piece of unpacked software, which works only as it lies in the game's folder. */
+        fun isUnpacked(folders: List<String>): Boolean = folders.any { it.lowercase() in Pieces }
+
+        private val Pieces = setOf("exefs", "romfs", "code", "content", "meta", "usrdir", "sce_sys")
+
+        /** The folder that an unpacked update or DLC is as a whole: [folders] up to its first piece. */
+        fun wholeOf(folders: List<String>): List<String> = folders.takeWhile { it.lowercase() !in Pieces }
     }
 }
 
@@ -67,9 +92,13 @@ data class ExtraFile(
     val cover: String?,
     /** What it is called here: its [name], or with a number when another file of the game has the same one. */
     val savedAs: String? = null,
+    /** Where it lies inside the game's folder, for a piece of unpacked software. Everything else is kept beside the games. */
+    val inside: String? = null,
+    /** The pieces of an unpacked update or DLC, which is listed and fetched as one. */
+    val pieces: List<ExtraFile> = emptyList(),
 ) {
     /** Its key in the download queue, where games are keyed by their game key. */
-    val downloadKey: String get() = "$KeyPrefix$sourceId:$fileId"
+    val downloadKey: String get() = if (pieces.isEmpty()) "$KeyPrefix$sourceId:$fileId" else "$KeyPrefix$sourceId:all:$fileId"
 
     companion object {
         const val KeyPrefix = "extra:"
@@ -78,7 +107,7 @@ data class ExtraFile(
 
 enum class ExtraState { Installed, Downloading, Missing }
 
-data class ExtraStatus(val file: ExtraFile, val state: ExtraState, val download: DownloadEntity? = null)
+data class ExtraStatus(val file: ExtraFile, val state: ExtraState, val download: DownloadEntity? = null, val here: File? = null)
 
 /**
  * Where updates and DLC are kept: beside the games, never among them, so that no launcher lists
@@ -117,17 +146,67 @@ object ExtraStorage {
 
     /** Where [file] ends up. The file sits three folders below [systemDir] at most, which is as deep as Eden looks. */
     fun target(settings: AppSettings, file: ExtraFile): File =
-        File(File(File(systemDir(settings, file.system), RomStorage.safeName(file.game)), file.kind.folder), RomStorage.safeName(file.savedAs ?: file.name))
+        if (file.inside != null) File(gameFolder(settings, file) ?: RomStorage.target(settings, file.system, file.game), file.inside)
+        else File(File(File(systemDir(settings, file.system), RomStorage.safeName(file.game)), file.kind.folder), RomStorage.safeName(file.savedAs ?: file.name))
+
+    /** The folder of [file]'s game on this device. */
+    fun gameFolder(settings: AppSettings, file: ExtraFile): File? =
+        RomStorage.findInstalled(settings, file.system, file.game)?.takeIf { it.isDirectory }
 
     fun isInstalled(settings: AppSettings, file: ExtraFile): Boolean {
         val target = target(settings, file)
         return target.isFile && (file.sizeBytes <= 0 || target.length() == file.sizeBytes)
     }
+
+    /**
+     * The files in which an update or DLC of [system] that the user put there can be: the
+     * app's own folder, folders called "updates" and "dlc" beside the games with one folder for
+     * each console, and the console's games folder with what lies in [game]'s own.
+     */
+    fun candidates(settings: AppSettings, system: String, game: String): List<File> {
+        val games = RomStorage.systemDir(settings, system)
+        val beside = settings.besideOf(RomStorage.ownDir(settings, system) ?: File(settings.romRoot.path))
+        val console = games.name
+        val shared = beside.listFiles()?.filter { it.isDirectory && it.name.lowercase() in SharedFolders }.orEmpty()
+        val own = shared.flatMap { it.listFiles()?.filter { one -> one.isDirectory && one.name.equals(console, ignoreCase = true) }.orEmpty() }
+        val inGame = RomStorage.findInstalled(settings, system, game)?.takeIf { it.isDirectory }
+            ?.listFiles()?.filter { it.isDirectory && ExtraKind.of(null, listOf(it.name)) != null }.orEmpty()
+        val deep = (own + inGame + systemDir(settings, system)).distinctBy { it.path }.flatMap { root ->
+            root.walkTopDown().maxDepth(4).onEnter { !ExtraKind.isUnpacked(listOf(it.name)) }.filter { it.isFile }.toList()
+        }
+        return (deep + (shared + games).flatMap { it.listFiles()?.filter(File::isFile).orEmpty() })
+            .filter { !RomStorage.isPartial(it.name) && it.length() > 0 }.distinctBy { it.path }
+    }
+
+    private val SharedFolders = setOf("update", "updates", "dlc", "dlcs")
+
+    /**
+     * Where [file] is on this device: in its place, else among [candidates] under the same ID
+     * and version or the same name, whatever its ending. A name like "update.nsp" says nothing
+     * by itself, so it counts only in a folder of the game's name.
+     */
+    fun find(settings: AppSettings, file: ExtraFile, candidates: List<File>): File? {
+        if (isInstalled(settings, file)) return target(settings, file)
+        if (file.inside != null) return null
+        val wanted = GameName.of(file.name)
+        val place = target(settings, file).path
+        val title = GameName.of(file.game).title
+        return candidates.firstOrNull { one ->
+            // In its own place only the whole file counts, and [isInstalled] has looked at that.
+            if (one.path == place) return@firstOrNull false
+            val name = GameName.of(one.name)
+            when {
+                wanted.id != null && name.id != null -> wanted.id == name.id && wanted.sameVersion(name)
+                !wanted.sameAs(name) -> false
+                else -> title.isNotEmpty() && (title in name.title || generateSequence(one.parentFile) { it.parentFile }.take(3).any { GameName.of(it.name).title == title })
+            }
+        }
+    }
 }
 
 /** Reads which update and DLC files a RomM game has. */
 object RommExtras {
-    class Listed(val kind: ExtraKind, val id: Long, val name: String, val size: Long)
+    class Listed(val kind: ExtraKind, val id: Long, val name: String, val size: Long, val folders: List<String> = emptyList())
 
     private class Raw(val id: Long, val size: Long, val name: String, val folder: String, val category: String?)
 
@@ -182,8 +261,9 @@ object RommExtras {
         val root = (base ?: listOfNotNull(folder, name).joinToString("/")).trim('/')
         val manuals = raw.filter { it.category?.lowercase() == Manual }
         val extras = (raw - manuals.toSet()).mapNotNull { file ->
-            val kind = ExtraKind.of(file.category, below(root, file.folder)) ?: return@mapNotNull null
-            Listed(kind, file.id, file.name, file.size)
+            val folders = below(root, file.folder)
+            val kind = ExtraKind.of(file.category, folders, file.name) ?: return@mapNotNull null
+            Listed(kind, file.id, file.name, file.size, folders)
         }.sortedWith(compareBy({ it.kind }, { it.name.lowercase() }))
         return Details(extras, manualPath, manuals.minByOrNull { it.name.lowercase() }?.let { Listed(ExtraKind.Update, it.id, it.name, it.size) }, notes)
     }
@@ -239,7 +319,7 @@ object RommExtras {
         val file = name?.takeIf { it.isNotBlank() } ?: return null
         if (missing || id <= 0 || FolderScanner.isJunk(file)) return null
         // Kept only when it can still turn out to be an extra: the rest of a large game is dropped here.
-        val named = folder.orEmpty().lowercase().split('/').any { it in FolderNames }
+        val named = folder.orEmpty().lowercase().split('/').any { ExtraKind.of(null, listOf(it)) != null } || ExtraKind.of(null, emptyList(), file) != null
         val manual = category?.lowercase() == Manual && file.endsWith(".pdf", ignoreCase = true)
         if (category?.lowercase() !in Categories && !named && !manual) return null
         return Raw(id, size, file, folder.orEmpty(), category)
@@ -250,7 +330,6 @@ object RommExtras {
 
     private val Categories = setOf("update", "dlc")
     private const val Manual = "manual"
-    private val FolderNames = setOf("update", "updates", "dlc", "dlcs")
 }
 
 /** A note about a game, written by somebody on the server. */
@@ -282,12 +361,25 @@ class GameExtras(
         val copy = library.copies(game.key).firstOrNull { it.source.type == SourceType.RomM } ?: return GamePage()
         val config = gateway.rommConfig(copy.source)
         val details = RommExtras.fetch(client, config, copy.row.remoteKey)
-        val extras = if (!copy.row.isFolder) emptyList() else details.extras.map {
-            ExtraFile(it.kind, copy.source.id, it.id, it.name, it.size, game.system, copy.row.fileName, game.title, game.coverUrl)
-        }.let(ExtraStorage::withOwnNames)
+        val extras = if (!copy.row.isFolder) emptyList() else listed(details.extras, game, copy.source.id, copy.row.fileName)
         val manual = details.manualPath?.let { config.resolve("/assets/romm/resources/" + it.trimStart('/')) }
             ?: details.manualFile?.let { config.baseUrl.api("roms", it.id.toString(), "files", "content", it.name).build().toString() }
         return GamePage(extras, manual, details.notes.map { GameNote(it.title, it.author, it.text) })
+    }
+
+    /** [extras] as the page lists them: packed files one by one, and the pieces of each unpacked update or DLC as one. */
+    internal fun listed(extras: List<RommExtras.Listed>, game: LibraryGame, sourceId: String, folder: String): List<ExtraFile> {
+        fun file(one: RommExtras.Listed) = ExtraFile(one.kind, sourceId, one.id, one.name, one.size, game.system, folder, game.title, game.coverUrl)
+        val (pieces, packed) = extras.partition { ExtraKind.isUnpacked(it.folders) }
+        val whole = pieces.groupBy { it.kind to ExtraKind.wholeOf(it.folders) }.map { (of, parts) ->
+            val name = of.second.lastOrNull().orEmpty()
+            file(parts.minBy { it.id }).copy(
+                name = if (name.isNotEmpty() && name.all(Char::isDigit)) "v$name" else if (of.second.size > 1) name else folder,
+                sizeBytes = parts.sumOf { it.size },
+                pieces = parts.map { file(it).copy(inside = (it.folders + it.name).joinToString("/") { part -> RomStorage.safeName(part) }) },
+            )
+        }
+        return (ExtraStorage.withOwnNames(packed.map(::file)) + whole).sortedWith(compareBy({ it.kind }, { it.name.lowercase() }))
     }
 
     /** Opens the manual at [url], which is fetched into [folder] once. */
@@ -309,21 +401,52 @@ class GameExtras(
     }
 
     /** [files] with their state, kept current while downloads run. */
-    fun observe(files: List<ExtraFile>): Flow<List<ExtraStatus>> =
-        combine(downloads.all, settings.settings) { queue, current ->
+    fun observe(files: List<ExtraFile>): Flow<List<ExtraStatus>> {
+        var looked: Pair<Pair<AppSettings, Int>, Map<Pair<String, String>, Pair<File?, List<File>>>>? = null
+        return combine(downloads.all, settings.settings) { queue, current ->
             val queued = queue.associateBy { it.gameKey }
-            files.map { file ->
+            // The folders are looked through again only when something arrived, not at every step of a download.
+            val now = current to queue.count { it.status == DownloadStatus.Completed }
+            if (looked?.first != now) looked = now to files.distinctBy { it.system to it.game }.associate { (it.system to it.game) to (ExtraStorage.gameFolder(current, it) to ExtraStorage.candidates(current, it.system, it.game)) }
+            fun status(file: ExtraFile): ExtraStatus {
+                if (file.pieces.isNotEmpty()) return whole(file, file.pieces.map(::status))
                 val download = queued[file.downloadKey]
-                val state = when {
-                    download?.status?.isActive == true -> ExtraState.Downloading
-                    ExtraStorage.isInstalled(current, file) -> ExtraState.Installed
-                    else -> ExtraState.Missing
+                val (folder, candidates) = looked!!.second.getValue(file.system to file.game)
+                val here = when {
+                    download?.status?.isActive == true -> null
+                    file.inside != null -> folder?.let { File(it, file.inside) }?.takeIf { it.isFile && it.length() == file.sizeBytes }
+                    else -> ExtraStorage.find(current, file, candidates)
                 }
-                ExtraStatus(file, state, download)
+                val state = if (download?.status?.isActive == true) ExtraState.Downloading else if (here != null) ExtraState.Installed else ExtraState.Missing
+                return ExtraStatus(file, state, download, here)
             }
+            files.map(::status)
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
+    }
 
-    suspend fun download(files: List<ExtraFile>) = files.forEach { downloads.enqueueExtra(it) }
+    /** The state of an unpacked update or DLC, from those of its pieces. */
+    private fun whole(file: ExtraFile, pieces: List<ExtraStatus>): ExtraStatus {
+        val active = pieces.mapNotNull { it.download?.takeIf { _ -> it.state == ExtraState.Downloading } }
+        return when {
+            active.isNotEmpty() -> {
+                val done = pieces.sumOf { if (it.state == ExtraState.Installed) it.file.sizeBytes else it.download?.bytesDone ?: 0 }
+                val shown = active.firstOrNull { it.status == DownloadStatus.Downloading } ?: active.first()
+                ExtraStatus(file, ExtraState.Downloading, shown.copy(bytesDone = done, bytesTotal = file.sizeBytes))
+            }
+            pieces.all { it.state == ExtraState.Installed } -> ExtraStatus(file, ExtraState.Installed)
+            else -> ExtraStatus(file, ExtraState.Missing, pieces.firstNotNullOfOrNull { one -> one.download?.takeIf { it.status == DownloadStatus.Failed } })
+        }
+    }
+
+    /** Queues [files] of [game]. The pieces of unpacked software go into the game's folder, so without that the game comes first, and brings them. */
+    suspend fun download(files: List<ExtraFile>, game: LibraryGame? = null) = withContext(Dispatchers.IO) {
+        val (whole, packed) = files.partition { it.pieces.isNotEmpty() }
+        packed.forEach { downloads.enqueueExtra(it) }
+        if (whole.isEmpty()) return@withContext
+        val folder = ExtraStorage.gameFolder(settings.current, whole.first())
+        if (folder == null) { game?.let { downloads.enqueue(it) }; return@withContext }
+        whole.flatMap { it.pieces }.filterNot { File(folder, it.inside!!).run { isFile && length() == it.sizeBytes } }.forEach { downloads.enqueueExtra(it) }
+    }
 
     private val known = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, GamePage>>()
 

@@ -127,6 +127,26 @@ class KnownBugsTest {
 
     // ---- games on the device ----
 
+    /** The older version goes only when the new one is here, and its save comes along. */
+    @Test fun anUpdateReplacesTheOlderVersionAndKeepsItsSave() = runBlocking {
+        val old = file("gba/Game (USA).gba", "old")
+        file("gba/Game (USA).sav", "save")
+        val new = item("Game (USA) (Rev 1).gba")
+        container.settings.updatePrefs { it.copy(replacing = mapOf(new.gameKey to old.path)) }
+        withTimeout(10_000) { container.settings.settings.first { it.prefs.replacing.isNotEmpty() } }
+        dao.upsert(new)
+        answer = { MockResponse.Builder().code(404).build() }
+        runner.run(new)
+        assertTrue("kept while the new one is missing", old.exists())
+        answer = { ok("new game".toByteArray()).build() }
+        runner.run(new)
+        assertFalse(old.exists())
+        assertEquals("new game", File(roms, "gba/Game (USA) (Rev 1).gba").readText())
+        assertEquals("save", File(roms, "gba/Game (USA) (Rev 1).sav").readText())
+        assertTrue(File(roms, "gba/Game (USA).sav").exists())
+        assertTrue(container.settings.current.prefs.replacing.isEmpty())
+    }
+
     @Test fun aSaveFileBesideADeletedGameIsNotTheGame() {
         file("gba/Game.sav")
         assertNull(RomStorage.findInstalled(container.settings.current, "gba", "Game.gba"))

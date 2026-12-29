@@ -78,7 +78,7 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
     var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     val picked = missing.filter { it.downloadKey in ticked }
     val first = remember { FocusRequester() }
-    val folder = files.firstOrNull()?.let { ExtraStorage.systemDir(settings, it.file.system) }
+    val folder = files.firstOrNull { it.file.pieces.isEmpty() }?.let { ExtraStorage.systemDir(settings, it.file.system) }
 
     val armsx3 = remember(system) { if (system == "ps3" && settings.prefs.installButtons) Armsx3.installed(context) else null }
     val installNone = str(R.string.extras_install_none)
@@ -91,7 +91,7 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
     }
     fun install(packageName: String) {
         // Every file of the game that is on this device goes along: a DLC's license sits beside it.
-        val ready = Armsx3.ordered(all.filter { it.state == ExtraState.Installed }.map { it.file.kind to ExtraStorage.target(settings, it.file) })
+        val ready = Armsx3.ordered(all.filter { it.state == ExtraState.Installed }.mapNotNull { one -> one.here?.let { one.file.kind to it } })
         if (ready.isEmpty()) { note = installNone to true; return }
         runCatching<Intent> { Armsx3.request(context, packageName, ready) }.mapCatching { installer.launch(it) }
             .onFailure { AppLog.warn("Extras", "The files could not be handed to ARMSX3", it); note = installFailed to true }
