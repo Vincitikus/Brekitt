@@ -92,7 +92,6 @@ internal val RetroArchCoreNames: Map<String, String> = mapOf(
     "sameduck" to "Mega Duck / Cougar Boy (SameDuck)",
     "scummvm" to "ScummVM",
     "snes9x" to "Nintendo - SNES / SFC (Snes9x)",
-    "squirreljme" to "Java ME (SquirrelJME)",
     "stella" to "Atari - 2600 (Stella)",
     "superbroswar" to "Super Bros War",
     "supermodel" to "Sega - Model 3 (Supermodel)",

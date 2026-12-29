@@ -259,6 +259,7 @@ object SystemCatalog {
     private val Unzipped = setOf(
         "3ds", "switch", "switch-2", "psp", "android", "scummvm", "symbian", "ngage", "ngage2", "j2me",
         "openbor", "bennugd", "rpg-maker", "doom", "doom3", "quake", "quake2", "quake3", "ecwolf", "eduke32", "cavestory", "reminiscence", "openlara",
+        "superbroswar", "dinothawr", "cannonball",
     )
 
     /**

@@ -47,7 +47,8 @@ class SystemCatalogTest {
         romM.forEach { slug ->
             val system = SystemCatalog.find(slug)
             assertEquals(slug, merged[slug] ?: slug, system?.slug)
-            assertNotNull(slug, EmulatorCatalog.preferred(system!!.slug))
+            // RetroArch's Sinclair core only plays ZX81 games.
+            if (slug != "zx80") assertNotNull(slug, EmulatorCatalog.preferred(system!!.slug))
         }
         assertEquals("Dolphin", EmulatorCatalog.preferred("triforce")!!.name)
         assertEquals("J2ME Loader", EmulatorCatalog.preferred("j2me")!!.name)

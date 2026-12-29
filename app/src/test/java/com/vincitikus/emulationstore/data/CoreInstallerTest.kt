@@ -93,6 +93,27 @@ class CoreInstallerTest {
         }
     }
 
+    @Test fun aCoreGetsTheFileItCannotStartWithout() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(zip("ecwolf_libretro_android.so", "the core"))
+            server.enqueue(MockResponse.Builder().code(500).build())
+            server.enqueue(zip("ecwolf.pk3", "the file"))
+            server.start()
+            val shared = File(context.cacheDir, "shared").apply { deleteRecursively(); mkdirs() }
+            val cores = CoreInstaller(context, OkHttpClient(), server.url("/latest").toString(), server.url("/system").toString()) { shared }
+            cores.accept(RetroArch, tree(data.path))
+            assertTrue(runCatching { cores.install(RetroArch, "ecwolf") {} }.isFailure)
+            assertEquals(CoreState.Missing, cores.state(RetroArch, "ecwolf"))
+
+            // The core itself is there already and is not fetched again.
+            cores.install(RetroArch, "ecwolf") {}
+            repeat(2) { server.takeRequest() }
+            assertEquals("/system/ECWolf.zip", server.takeRequest().url.encodedPath)
+            assertEquals("the file", File(shared, "RetroArch/system/ecwolf.pk3").readText())
+            assertEquals(CoreState.Ready, cores.state(RetroArch, "ecwolf"))
+        }
+    }
+
     @Test fun aDownloadThatFailsLeavesNoCoreBehind() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse.Builder().code(404).build())

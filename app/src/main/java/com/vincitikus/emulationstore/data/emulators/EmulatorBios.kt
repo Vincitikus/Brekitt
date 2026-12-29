@@ -73,6 +73,10 @@ object EmulatorBios {
         "chihiro" -> listOf("mcpx_1.0.bin", "Complex_4627v1.03.bin")
         "laseractive" -> listOf("pac-n1.bin")
         "stv" -> listOf("stvbios.zip")
+        "hyperscan" -> listOf("spg290.bin", "hyperscan.bin")
+        "x1" -> listOf("IPLROM.X1")
+        "bk" -> listOf("MONIT10.ROM", "BASIC10.ROM")
+        "enterprise" -> listOf("exos21.rom", "basic21.rom")
         else -> emptyList()
     }
 
