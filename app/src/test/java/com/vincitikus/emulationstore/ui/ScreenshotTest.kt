@@ -890,6 +890,23 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals("market://details?id=org.ppsspp.ppsspp", startedApp()?.dataString)
     }
 
+    /** DuckStation's site has pages of builds instead of one installer: the backup opens it. */
+    @Test fun anEmulatorWithOnlyAPageHasItAsTheBackup() {
+        installPackage("com.android.vending")
+        shootPopup("07-install-offer-page", "Install DuckStation?") {
+            com.vincitikus.emulationstore.ui.detail.InstallOffer(com.vincitikus.emulationstore.data.updates.AppInstaller.forSystem("psx")!!, "psx", "PlayStation", null, {}, {})
+        }
+        while (startedApp() != null) Unit
+        compose.onNodeWithText("Website").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("https://downloads.duckstation.org/android-testing/", startedApp()?.dataString)
+    }
+
+    @Test fun aDownloadThatFailsSaysSoOnTheEmulatorsPage() {
+        releasesAre(null)
+        shootPopup("16-emulators-failed", "Could not connect") { com.vincitikus.emulationstore.ui.settings.EmulatorsDialog {} }
+    }
+
     @Test fun withoutGooglePlayTheWebsiteIsTheWayToInstall() {
         releasesAre("v2.0.2")
         ppssppOffer("07-install-offer-no-play")

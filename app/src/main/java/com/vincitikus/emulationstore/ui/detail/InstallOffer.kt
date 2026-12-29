@@ -108,6 +108,7 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
             when {
                 offline -> PopupChoice(PadButton.X, str(R.string.play_offer_page)) { container.installer.openPage(app) }
                 playFirst && progress == null && state.latest != null -> PopupChoice(PadButton.X, str(R.string.emulators_website)) { install(state) }
+                app.website != null -> PopupChoice(PadButton.X, str(R.string.emulators_website)) { container.installer.openPage(app) }
                 else -> null
             },
         ),
@@ -119,7 +120,7 @@ fun InstallOffer(app: Installable, system: String, systemName: String, file: Fil
             !app.fetched -> null to Neon.TextDim
             progress != null -> str(R.string.play_offer_downloading, (progress * 100).toInt()) to Neon.Text
             state.error != null && !checking -> state.error to Neon.Error
-            state.latest != null -> state.latest.tag.takeIf { it.isNotEmpty() }?.let { str(R.string.emulators_latest, it) } to Neon.TextDim
+            state.latest != null -> str(R.string.emulators_latest, state.latest.tag) to Neon.TextDim
             checking -> str(R.string.emulators_checking) to Neon.TextDim
             else -> str(R.string.emulators_no_release) to Neon.Error
         }

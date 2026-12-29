@@ -32,13 +32,11 @@ data class Installable(
     val added: Boolean = false,
     /** The package that Google Play has it as; null when it is not there. Play is offered first, the other places are the backup. */
     val store: String? = null,
-    /** The address of its installer on its own site, for a project that does not say which version that is. */
-    val direct: String? = null,
     /** A page to download it from by hand, when the app cannot fetch its installer. */
     val website: String? = null,
 ) {
     /** True when the app can fetch its installer itself. */
-    val fetched: Boolean get() = source != null || direct != null
+    val fetched: Boolean get() = source != null
 }
 
 /** Where an [Installable] stands on this device. */
@@ -54,7 +52,7 @@ data class InstallState(
     /** True when Google Play installed it. Its updates come from there too: Android refuses one that another place signed. */
     val fromPlay: Boolean = false,
 ) {
-    val canUpdate: Boolean get() = latest != null && (installed == null || (latest.tag.isNotEmpty() && latest.isNewerThan(installed, installedAt)))
+    val canUpdate: Boolean get() = latest != null && (installed == null || latest.isNewerThan(installed, installedAt))
 }
 
 /**
@@ -115,11 +113,6 @@ class AppInstaller(
         val betas = settings.current.prefs.betaUpdates
         for (app in apps()) {
             if (only != null && app.id != only) continue
-            if (app.direct != null) {
-                val file = ReleaseFile(app.direct.substringAfterLast('/'), app.direct, 0)
-                _states.update { all -> all + (app.id to fresh(all[app.id] ?: InstallState(app), app).copy(latest = Release("", false, listOf(file)))) }
-                continue
-            }
             val source = app.source ?: continue
             val result = runCatching { feed.latest(source, betas) ?: if (orBeta && !betas) feed.latest(source, true) else null }
             _states.update { all ->
@@ -225,8 +218,8 @@ class AppInstaller(
         ): Installable = Installable(id, emulator(id).name, ReleaseSource(owner, project, site, template, template32), emulator(id).packages, store = store)
 
         /** An emulator without releases the app could follow: Google Play has it. */
-        private fun store(id: String, name: String, direct: String? = null, website: String? = null): Installable =
-            Installable(id, emulator(id).name, null, emulator(id).packages, store = name, direct = direct, website = website)
+        private fun store(id: String, name: String, website: String? = null): Installable =
+            Installable(id, emulator(id).name, null, emulator(id).packages, store = name, website = website)
 
         /** What to install to play [system]'s games when nothing on this device can; null when the app knows of nothing. */
         fun forSystem(system: String): Installable? {
@@ -255,7 +248,8 @@ class AppInstaller(
             known("dufolium", "Vincitikus", "Dufolium"),
             known("melonds", "rafaelvcaetano", "melonDS-android"),
             known("azahar", "azahar-emu", "azahar"),
-            store("duckstation", "com.github.stenzek.duckstation", direct = "https://www.duckstation.org/android/duckstation-android.apk"),
+            // Its site has beta builds only, with advice to read before installing one.
+            store("duckstation", "com.github.stenzek.duckstation", website = "https://downloads.duckstation.org/android-testing/"),
             known("armsx2", "ARMSX2", "ARMSX2"),
             known("armsx3", "ARMSX2", "ARMSX3"),
             known("rpcsx", "RPCSX", "rpcsx-ui-android"),

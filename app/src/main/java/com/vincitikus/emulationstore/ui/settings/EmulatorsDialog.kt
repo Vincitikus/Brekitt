@@ -71,7 +71,7 @@ fun rememberInstall(): Pair<(InstallState) -> Unit, @Composable () -> Unit> {
         picking?.let { state ->
             val release = state.latest!!
             val focus = remember { FocusRequester() }
-            NeonPopup(str(R.string.emulators_pick_file), { picking = null }, text = (state.app.name + " " + release.tag).trim(), maxWidth = 620.dp) {
+            NeonPopup(str(R.string.emulators_pick_file), { picking = null }, text = state.app.name + " " + release.tag, maxWidth = 620.dp) {
                 PopupFocus(focus, release.files.size)
                 Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     release.files.sortedByDescending(Release::score).forEachIndexed { index, file ->
@@ -167,7 +167,7 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
                             Text(
                                 listOfNotNull(
                                     row.installed?.let { str(R.string.emulators_installed, it) } ?: str(R.string.emulators_not_installed),
-                                    row.latest?.takeIf { row.canUpdate && it.tag.isNotEmpty() }?.let { str(R.string.emulators_latest, it.tag) },
+                                    row.latest?.takeIf { row.canUpdate }?.let { str(R.string.emulators_latest, it.tag) },
                                 ).joinToString(" · "),
                                 color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                             )
@@ -186,7 +186,8 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
                     }
                 }
             }
-            note?.let { Text(it, color = Neon.Error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
+            // A download that failed says so here; without this the button would seem to do nothing.
+            (note ?: current?.takeIf { it.progress == null }?.error)?.let { Text(it, color = Neon.Error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
         }
     }
     installPopups()
