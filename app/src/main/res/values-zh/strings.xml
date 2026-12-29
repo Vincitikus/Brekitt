@@ -211,6 +211,7 @@
     <string name="extras_install_done">%s 已安装这些文件</string>
     <string name="extras_install_failed">%s 没有安装这些文件</string>
     <string name="extras_install_none">请先下载文件。</string>
+    <string name="extras_newer_here">已下载更新版本</string>
     <string name="extras_saved_in">保存在 %s</string>
     <string name="extras_updates">更新</string>
     <string name="filter">筛选</string>

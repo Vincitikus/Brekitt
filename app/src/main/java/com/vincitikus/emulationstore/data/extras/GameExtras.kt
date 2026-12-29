@@ -108,7 +108,9 @@ data class ExtraFile(
 
 enum class ExtraState { Installed, Downloading, Missing }
 
-data class ExtraStatus(val file: ExtraFile, val state: ExtraState, val download: DownloadEntity? = null, val here: File? = null)
+data class ExtraStatus(val file: ExtraFile, val state: ExtraState, val download: DownloadEntity? = null, val here: File? = null,
+    /** A later update of the same game that is on this device, when [file] itself is not. */
+    val newer: File? = null)
 
 /**
  * Where updates and DLC are kept: beside the games, never among them, so that no launcher lists
@@ -191,6 +193,15 @@ object ExtraStorage {
         }
         return (deep + (shared + games).flatMap { it.listFiles()?.filter(File::isFile).orEmpty() })
             .filter { !RomStorage.isPartial(it.name) && it.length() > 0 }.distinctBy { it.path }
+    }
+
+    /** The latest of [candidates] that is a newer version of the update [file], told by its ID. */
+    fun newer(file: ExtraFile, candidates: List<File>): File? {
+        if (file.kind != ExtraKind.Update) return null
+        val wanted = GameName.of(file.name)
+        if (wanted.id == null) return null
+        return candidates.filter { GameName.of(it.name).run { id == wanted.id && newerThan(wanted) } }
+            .reduceOrNull { best, one -> if (GameName.of(one.name).newerThan(GameName.of(best.name))) one else best }
     }
 
     private val SharedFolders = setOf("update", "updates", "dlc", "dlcs")
@@ -434,7 +445,7 @@ class GameExtras(
                     else -> ExtraStorage.find(current, file, candidates)
                 }
                 val state = if (download?.status?.isActive == true) ExtraState.Downloading else if (here != null) ExtraState.Installed else ExtraState.Missing
-                return ExtraStatus(file, state, download, here)
+                return ExtraStatus(file, state, download, here, if (state == ExtraState.Missing) ExtraStorage.newer(file, candidates) else null)
             }
             files.map(::status)
         }.distinctUntilChanged().flowOn(Dispatchers.IO)

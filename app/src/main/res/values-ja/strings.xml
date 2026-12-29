@@ -211,6 +211,7 @@
     <string name="extras_install_done">%s がファイルをインストールしました</string>
     <string name="extras_install_failed">%s はファイルをインストールしませんでした</string>
     <string name="extras_install_none">先にファイルをダウンロードしてください。</string>
+    <string name="extras_newer_here">新しいバージョンをダウンロード済み</string>
     <string name="extras_saved_in">保存先: %s</string>
     <string name="extras_updates">アップデート</string>
     <string name="filter">フィルター</string>

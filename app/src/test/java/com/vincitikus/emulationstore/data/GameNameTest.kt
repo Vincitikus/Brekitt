@@ -98,6 +98,21 @@ class GameNameTest {
         assertEquals(own, find(extra(ExtraKind.Update, "update.nsp")))
     }
 
+    @Test fun aNewerUpdateHereIsNoticed() {
+        File(folder.root, "roms/switch").mkdirs()
+        file("dlc/switch/Kart [0100152000022800][v65536].nsp")
+        val here = file("dlc/switch/Kart 8 Deluxe [0100152000022800][USA][v1245184][Update v3.0.3].nsp")
+        file("dlc/switch/Kart 8 Deluxe [Booster Course][0100152000023001][v2000000][US].nsp")
+        val game = "Kart™ 8 Deluxe [0100152000022000][v0]"
+        fun newer(file: ExtraFile) = ExtraStorage.newer(file, ExtraStorage.candidates(settings, file.system, file.game))
+        val older = extra(ExtraKind.Update, "Kart™ 8 Deluxe [0100152000022800][v1179648].nsz", game)
+        assertNull(find(older))
+        assertEquals(here, newer(older))
+        assertEquals(here, find(extra(ExtraKind.Update, "Kart™ 8 Deluxe [0100152000022800][v1245184].nsz", game)))
+        assertNull(newer(extra(ExtraKind.Update, "Kart™ 8 Deluxe [0100152000022800][v1310720].nsz", game)))
+        assertNull(newer(extra(ExtraKind.Dlc, "Kart 8 Deluxe [0100152000023001][v0].nsp", game)))
+    }
+
     @Test fun anUnpackedUpdateStaysWithItsGame() {
         val root = "roms/switch-2/Tennis [0400D4201C6EA000][v327680]"
         val names = listOf("main" to "updates/327680/exefs", "data.bin" to "updates/327680/romfs/a", "main" to "base/exefs", "pack.nsp" to "dlc",

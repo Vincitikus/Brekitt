@@ -74,14 +74,16 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
     val files = all.filter { it.file.kind == kind }
     val system = files.firstOrNull()?.file?.system.orEmpty()
     val missing = files.filter { it.state == ExtraState.Missing }.map { it.file }
+    // An update older than the one that is here stays in the list, but only a tick downloads it.
+    val offered = files.filter { it.state == ExtraState.Missing && it.newer == null }.map { it.file }
     var ticked by remember { mutableStateOf(emptySet<String>()) }
     var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     val picked = missing.filter { it.downloadKey in ticked }
     val first = remember { FocusRequester() }
     val folder = files.firstOrNull { it.file.pieces.isEmpty() }?.let { ExtraStorage.systemDir(settings, it.file.system) }
     // Files that the user keeps elsewhere are named where they are, as long as nothing would go into the app's own folder.
-    val elsewhere = if (folder == null || missing.isNotEmpty()) null
-        else files.mapNotNull { it.here?.parentFile }.firstOrNull { !it.startsWith(folder) }
+    val elsewhere = if (folder == null || offered.isNotEmpty()) null
+        else files.mapNotNull { (it.here ?: it.newer)?.parentFile }.firstOrNull { !it.startsWith(folder) }
 
     val armsx3 = remember(system) { if (system == "ps3" && settings.prefs.installButtons) Armsx3.installed(context) else null }
     val installNone = str(R.string.extras_install_none)
@@ -104,9 +106,9 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
         str(if (kind == ExtraKind.Update) R.string.extras_updates else R.string.extras_dlc), onDismiss,
         confirm = if (missing.isEmpty()) null else PopupChoice(PadButton.A, str(R.string.action_select)),
         extras = listOfNotNull(
-            if (missing.isEmpty()) null
+            if (picked.isEmpty() && offered.isEmpty()) null
             else PopupChoice(PadButton.X, if (picked.isEmpty()) str(R.string.download_all) else str(R.string.select_download)) {
-                onDownload(picked.ifEmpty { missing })
+                onDownload(picked.ifEmpty { offered })
                 ticked = emptySet()
             },
             armsx3?.let { name -> PopupChoice(PadButton.Y, str(R.string.extras_install)) { install(name) } },
@@ -126,7 +128,7 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
                         if (status.download?.status == DownloadStatus.Queued) str(R.string.status_queued)
                         else str(R.string.status_downloading) + " " + ((status.download?.progress ?: 0f) * 100).toInt() + "%",
                     )
-                    ExtraState.Missing -> Triple(if (isTicked) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank, Neon.Text, failure)
+                    ExtraState.Missing -> Triple(if (isTicked) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank, Neon.Text, failure ?: status.newer?.let { str(R.string.extras_newer_here) })
                 }
                 Row(
                     (if (index == 0) Modifier.focusRequester(first) else Modifier).fillMaxWidth()
@@ -141,7 +143,7 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
                         Text(status.file.name, color = Neon.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
                             listOfNotNull(status.file.sizeBytes.takeIf { it > 0 }?.let(::formatBytes), label).joinToString(" · "),
-                            color = if (failure != null && status.state == ExtraState.Missing) Neon.Error else if (status.state == ExtraState.Missing) Neon.TextDim else tint,
+                            color = if (failure != null && status.state == ExtraState.Missing) Neon.Error else if (status.state != ExtraState.Missing) tint else if (status.newer != null) Neon.Success else Neon.TextDim,
                             style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }

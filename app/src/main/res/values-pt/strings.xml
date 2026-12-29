@@ -211,6 +211,7 @@
     <string name="extras_install_done">%s instalou os arquivos</string>
     <string name="extras_install_failed">%s não instalou os arquivos</string>
     <string name="extras_install_none">Baixe os arquivos primeiro.</string>
+    <string name="extras_newer_here">Versão mais recente baixada</string>
     <string name="extras_saved_in">Salvo em %s</string>
     <string name="extras_updates">Atualizações</string>
     <string name="filter">Filtrar</string>
