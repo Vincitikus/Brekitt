@@ -353,7 +353,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
         "export" -> ChoiceDialog(
             str(R.string.export_config),
             listOf(false to str(R.string.export_without_passwords), true to str(R.string.export_with_passwords)), null,
-            { v -> close(); exportSecrets = v; runCatching { exporter.launch("emulation-store-config.json") } }, ::close,
+            { v -> close(); exportSecrets = v; runCatching { exporter.launch("brekitt-config.json") } }, ::close,
         )
         "textSize" -> ChoiceDialog(
             str(R.string.text_size), TextSizes.map { it to textSizeLabel(it) }, prefs.textPercent,

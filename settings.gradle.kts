@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EmulationStore"
+rootProject.name = "Brekitt"
 include(":app")

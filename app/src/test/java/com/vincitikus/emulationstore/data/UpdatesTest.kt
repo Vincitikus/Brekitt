@@ -14,6 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class UpdatesTest {
     private val answer = """[
@@ -73,6 +74,13 @@ class UpdatesTest {
         assertTrue(offered.all { it.source != null || it.store != null })
         val onPlay = setOf("ppsspp", "duckstation", "dolphin", "flycast", "gamenative", "scummvm", "m64plus", "yabasanshiro")
         assertEquals(onPlay, offered.filter { it.store != null }.map { it.id }.toSet())
+    }
+
+    /** Android hides an app that is not named there, and it would be waited for without end. */
+    @Test fun everyEmulatorIsNamedInTheManifest() {
+        val manifest = listOf("src/main/AndroidManifest.xml", "app/src/main/AndroidManifest.xml").map(::File).first { it.exists() }.readText()
+        val packages = com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.packages + com.vincitikus.emulationstore.data.updates.AppInstaller.Known.flatMap { it.packages + listOfNotNull(it.store) }
+        assertEquals(emptyList<String>(), packages.distinct().filter { "\"$it\"" !in manifest })
     }
 
     @Test fun everyConsoleAnEmulatorPlaysHasOneToOffer() {

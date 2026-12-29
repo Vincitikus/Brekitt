@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 /** The app's setup as one JSON document, for moving to another device. */
 @Serializable
 data class ConfigDocument(
+    /** The name the app had first; kept, so files from before the new name still open. */
     val app: String = "emulation-store",
     val version: Int = 1,
     val prefs: UserPrefs = UserPrefs(),
@@ -43,7 +44,7 @@ class ConfigBackup(
         val current = settings.current
         val document = ConfigDocument(
             // The RetroAchievements key is sealed for this device only, so it never travels.
-            prefs = current.prefs.copy(lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", steamId = ""),
+            prefs = current.prefs.copy(lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", steamId = "", installQueue = emptyList()),
             sources = current.sources.map { if (withSecrets) it else it.copy(auth = SourceAuth(username = it.auth.username, domain = it.auth.domain)) },
             favorites = database.favorites().keys(),
             shelves = shelves.all().map { ShelfDocument(it.id, it.name, it.position, it.sort, it.rules, it.manual, it.excluded.toList()) },
@@ -54,8 +55,8 @@ class ConfigBackup(
     /** Replaces the current setup with [json]. Throws when the text isn't a config file. */
     suspend fun import(json: String) {
         val document = Codec.decodeFromString(ConfigDocument.serializer(), json)
-        require(document.app == "emulation-store") { "Not an Emulation Store config file." }
-        settings.updatePrefs { document.prefs.copy(onboarded = true, lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", steamId = "") }
+        require(document.app == "emulation-store") { "Not a Brekitt config file." }
+        settings.updatePrefs { document.prefs.copy(onboarded = true, lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", steamId = "", installQueue = emptyList()) }
         settings.updateSources { document.sources }
         database.favorites().clear()
         document.favorites.forEach { database.favorites().add(FavoriteEntity(it)) }

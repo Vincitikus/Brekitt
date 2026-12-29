@@ -116,7 +116,6 @@ class SourceEditViewModel(private val container: AppContainer, sourceId: String?
     fun save(onSaved: () -> Unit) = run { source ->
         if (isNew) container.gateway.test(source)
         container.settings.saveSource(source)
-        container.settings.updatePrefs { it.copy(onboarded = true) }
         container.endpoints.forget(source.id)
         container.sync.start(onlySource = source.id)
         container.feedback.play(Effect.Success)

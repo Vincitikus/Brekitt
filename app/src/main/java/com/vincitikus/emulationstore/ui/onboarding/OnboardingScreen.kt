@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,8 +50,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,23 +68,29 @@ import com.vincitikus.emulationstore.ui.LocalContainer
 import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.settings.BiosFolderRow
+import com.vincitikus.emulationstore.ui.settings.FileAccess
 import com.vincitikus.emulationstore.ui.settings.RomFolderRow
 import com.vincitikus.emulationstore.ui.settings.controllerStyleLabel
 import com.vincitikus.emulationstore.ui.settings.rememberFileAccess
+import com.vincitikus.emulationstore.ui.settings.rememberInstallAccess
 import com.vincitikus.emulationstore.ui.sources.SourceTypeRows
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** Number of pages in the first-run wizard. */
-const val OnboardingPages = 5
+const val OnboardingPages = 6
+
+/** The last page: the first sync finds the consoles, then their emulators are installed. */
+const val EmulatorsPage = 5
 
 /**
- * First run, one page per step: file access, controller buttons, the ROM folder, the BIOS folder,
- * and where games come from. [startPage] is zero-based.
+ * First run, one page per step: what Android has to allow, controller buttons, the ROM folder, the BIOS folder,
+ * where games come from, and the emulators for the consoles found there. [startPage] is zero-based.
  */
 @Composable
 fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: () -> Unit, startPage: Int = 0) {
@@ -90,17 +100,49 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
     var page by rememberSaveable { mutableIntStateOf(startPage.coerceIn(0, OnboardingPages - 1)) }
     var error by remember { mutableStateOf<String?>(null) }
     val thisDevice = str(R.string.source_this_device)
-    val last = page == OnboardingPages - 1
 
-    /** Ends setup. With no source yet (or when asked), the ROM folder itself becomes one. */
-    fun finish(addLocal: Boolean) {
+    val sync by container.sync.state.collectAsState()
+    val queue by container.installQueue.state.collectAsState()
+    val consoles = rememberFoundConsoles()
+    val choices = rememberEmulatorChoices(consoles)
+    // The first sync is watched until it ends well or the person goes on without it.
+    var finding by rememberSaveable { mutableStateOf(true) }
+    // What the person ticked or cleared; every other emulator follows the consoles that are found.
+    var chosen by rememberSaveable { mutableStateOf(emptyMap<String, Boolean>()) }
+    val ticked = choices.filter { it.state.installed == null && (chosen[it.state.app.id] ?: it.recommended) }
+    LaunchedEffect(page, sync.running, sync.errors) {
+        if (page != EmulatorsPage || !finding || sync.running || sync.errors.isNotEmpty()) return@LaunchedEffect
+        // Long enough to see what was found.
+        if (consoles.isNotEmpty()) delay(900)
+        finding = false
+    }
+    // Android closes the app when it is allowed to install others: go on where it was.
+    LaunchedEffect(page) {
+        val left = container.settings.current.prefs.installQueue
+        if (page == EmulatorsPage && left.isNotEmpty() && container.installQueue.state.value == null) {
+            finding = false
+            container.installQueue.start(container.installer.apps().filter { it.id in left }.sortedBy { left.indexOf(it.id) })
+        }
+    }
+
+    /** Ends setup. */
+    fun complete() {
+        container.installQueue.close()
+        scope.launch {
+            container.settings.updatePrefs { it.copy(onboarded = true) }
+            onDone()
+        }
+    }
+
+    /** Goes on to the emulators. With no source yet (or when asked), the ROM folder itself becomes one. */
+    fun findConsoles(addLocal: Boolean) {
         scope.launch {
             if (addLocal || container.settings.current.sources.isEmpty()) {
                 container.settings.saveSource(Source(UUID.randomUUID().toString(), thisDevice, SourceType.Local, path = container.settings.current.romRoot.path))
             }
-            container.settings.updatePrefs { it.copy(onboarded = true) }
             container.sync.start()
-            onDone()
+            finding = true
+            page = EmulatorsPage
         }
     }
 
@@ -111,7 +153,8 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                 container.backup.import(json)
             }.onSuccess {
                 container.sync.start()
-                onDone()
+                finding = true
+                page = EmulatorsPage
             }.onFailure { error = context.getString(R.string.import_failed, it.friendlyMessage(context)) }
         }
     }
@@ -120,7 +163,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
     BackHandler(enabled = page > 0) { page-- }
 
     val nextFocus = remember { FocusRequester() }
-    LaunchedEffect(page) { runCatching { nextFocus.requestFocus() } }
+    LaunchedEffect(page, finding, queue == null) { if (page > 0) runCatching { nextFocus.requestFocus() } }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
@@ -134,11 +177,12 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
             }
 
             val title = when (page) {
-                0 -> R.string.setup_file_access
+                0 -> R.string.setup_permissions
                 1 -> R.string.controller_buttons
                 2 -> R.string.setup_games_saved
                 3 -> R.string.setup_bios_saved
-                else -> R.string.setup_sources
+                4 -> R.string.setup_sources
+                else -> if (finding) R.string.setup_finding else R.string.setup_emulators
             }
             Text(
                 str(title), color = Neon.Magenta, fontWeight = FontWeight.Bold,
@@ -148,9 +192,10 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
             key(page) {
                 // The controller page sizes its drawing to the room there is; the other pages scroll when they are long.
                 val body = Modifier.weight(1f).fillMaxWidth()
-                Column(if (page == 1) body else body.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val list = page == EmulatorsPage && !finding
+                Column(if (page == 1 || list) body else body.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (page) {
-                        0 -> FileAccessPage()
+                        0 -> PermissionsPage(nextFocus)
                         1 -> ControllerPage()
                         2 -> {
                             Text(str(R.string.setup_games_saved_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
@@ -158,28 +203,50 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                             FolderLayout(str(R.string.setup_roms_layout_text), "roms", str(R.string.setup_layout_games))
                         }
                         3 -> BiosPage()
+                        EmulatorsPage -> if (finding) FindingConsoles(sync, consoles) else EmulatorList(choices, ticked.map { it.state.app.id }.toSet(), Modifier.weight(1f), nextFocus) {
+                            if (it.state.installed == null) chosen = chosen + (it.state.app.id to (it !in ticked))
+                        }
                         else -> {
                             SourceTypeRows(onAddSource)
-                            SettingRow(Icons.Filled.PhoneAndroid, str(R.string.add_local_only), str(R.string.add_local_only_detail)) { finish(addLocal = true) }
+                            SettingRow(Icons.Filled.PhoneAndroid, str(R.string.add_local_only), str(R.string.add_local_only_detail)) { findConsoles(addLocal = true) }
                             SettingRow(Icons.Filled.FileOpen, str(R.string.import_config), str(R.string.import_config_detail)) {
                                 runCatching { importPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
                             }
                             error?.let { Text(it, color = Neon.Error, modifier = Modifier.padding(top = 8.dp)) }
                         }
                     }
-                    if (page != 1) Spacer(Modifier.size(4.dp))
+                    if (page != 1 && !list) Spacer(Modifier.size(4.dp))
                 }
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (page > 0) WizardButton(str(R.string.action_back), primary = false) { page-- }
                 Spacer(Modifier.weight(1f))
-                WizardButton(str(if (last) R.string.action_complete else R.string.action_next), primary = true, modifier = Modifier.focusRequester(nextFocus)) {
-                    if (last) finish(addLocal = false) else page++
+                val focused = Modifier.focusRequester(nextFocus)
+                when {
+                    page < EmulatorsPage - 1 -> WizardButton(str(R.string.action_next), primary = true, modifier = focused) { page++ }
+                    page < EmulatorsPage -> WizardButton(str(R.string.action_next), primary = true, modifier = focused) { findConsoles(addLocal = false) }
+                    finding -> {
+                        if (!sync.running && sync.errors.isNotEmpty()) {
+                            WizardButton(str(R.string.action_retry), primary = false) { container.sync.start() }
+                            Spacer(Modifier.width(10.dp))
+                        }
+                        // Consoles found later are still added to the next page.
+                        WizardButton(str(if (sync.running) R.string.action_skip else R.string.action_next), primary = !sync.running, modifier = focused) { finding = false }
+                    }
+                    ticked.isEmpty() -> WizardButton(str(R.string.action_complete), primary = true, modifier = focused, onClick = ::complete)
+                    else -> {
+                        WizardButton(str(R.string.action_skip), primary = false, onClick = ::complete)
+                        Spacer(Modifier.width(10.dp))
+                        WizardButton(pluralStringResource(R.plurals.queue_install, ticked.size, ticked.size), primary = true, modifier = focused) {
+                            container.installQueue.start(ticked.map { it.state.app })
+                        }
+                    }
                 }
             }
         }
     }
+    queue?.let { InstallQueuePopup(it, onDone = ::complete) }
 }
 
 /** Dots for every step and "2 / 5" beside them. */
@@ -207,16 +274,45 @@ private fun WizardButton(label: String, primary: Boolean, modifier: Modifier = M
     }
 }
 
-/** Why file access is needed, and one big button to allow it. */
+/** What Android has to allow, why, and whether it did. The first one still missing has the focus; [next] gets it once all are there. */
 @Composable
-private fun FileAccessPage() {
-    val access = rememberFileAccess()
+private fun PermissionsPage(next: FocusRequester) {
+    val files = rememberFileAccess()
+    val installs = rememberInstallAccess()
+    val missing = remember { FocusRequester() }
+    LaunchedEffect(files.granted, installs.granted) {
+        runCatching { (if (files.granted && installs.granted) next else missing).requestFocus() }
+    }
+    @Composable
+    fun fileCard(modifier: Modifier) = PermissionCard(
+        str(R.string.setup_file_access), str(R.string.setup_file_access_text), Icons.Filled.FolderOpen, files, modifier, Modifier.focusRequester(missing),
+    )
+    @Composable
+    fun installCard(modifier: Modifier) = PermissionCard(
+        str(R.string.setup_install_access), str(R.string.setup_install_access_text), Icons.Filled.InstallMobile, installs, modifier,
+        if (files.granted) Modifier.focusRequester(missing) else Modifier,
+    )
+    if (LocalConfiguration.current.screenWidthDp < 600) {
+        fileCard(Modifier.fillMaxWidth())
+        installCard(Modifier.fillMaxWidth())
+    } else Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        fileCard(Modifier.weight(1f))
+        installCard(Modifier.weight(1f))
+    }
+}
+
+/** Why a permission is needed, and one big button to allow it, or that it is allowed. */
+@Composable
+private fun PermissionCard(title: String, text: String, icon: ImageVector, access: FileAccess, modifier: Modifier, button: Modifier) {
     val shape = RoundedCornerShape(14.dp)
-    Column(Modifier.fillMaxWidth().background(Neon.Panel, RoundedCornerShape(18.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(str(R.string.setup_file_access_text), style = MaterialTheme.typography.bodyLarge)
+    Column(modifier.background(Neon.Panel, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(icon, null, tint = Neon.Text)
+            Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+        }
         if (access.granted) {
             Row(
-                Modifier.fillMaxWidth().background(Neon.Success.copy(alpha = 0.12f), shape).border(1.dp, Neon.Success.copy(alpha = 0.6f), shape).padding(vertical = 16.dp),
+                Modifier.fillMaxWidth().background(Neon.Success.copy(alpha = 0.12f), shape).border(1.dp, Neon.Success.copy(alpha = 0.6f), shape).padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Filled.CheckCircle, null, tint = Neon.Success)
@@ -224,13 +320,13 @@ private fun FileAccessPage() {
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().neonClickable(shape, zoom = 1.02f, onClick = access.request).background(Neon.Cyan, shape).padding(vertical = 16.dp),
+                button.fillMaxWidth().neonClickable(shape, zoom = 1.02f, onClick = access.request).background(Neon.Cyan, shape).padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.FolderOpen, null, tint = Neon.Night)
-                Text(str(R.string.setup_allow_access), color = Neon.Night, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 10.dp))
+                Text(str(R.string.setup_allow_access), color = Neon.Night, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             }
         }
+        Text(text, color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

@@ -59,6 +59,11 @@
         <package android:name="com.armsx3" />
         <package android:name="com.armsx3.play" />
         <package android:name="org.vita3k.emulator" />
+        <package android:name="net.rpcsx" />
+        <package android:name="org.scummvm.scummvm" />
+        <package android:name="org.devmiyax.yabasanshioro2" />
+        <package android:name="org.devmiyax.yabasanshioro2.pro" />
+        <package android:name="io.github.vincitikus.dufolium" />
         <intent>
             <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
         </intent>
@@ -130,6 +135,11 @@
             </intent-filter>
         </provider>
 
+        <!-- Keeps the app running while an emulator is installed from the app store. -->
+        <service
+            android:name=".data.updates.InstallWatchService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"

@@ -73,6 +73,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -100,6 +102,7 @@ import com.vincitikus.emulationstore.ui.detail.GameDetailScreen
 import com.vincitikus.emulationstore.ui.downloads.DownloadsScreen
 import com.vincitikus.emulationstore.ui.home.HomeScreen
 import com.vincitikus.emulationstore.ui.library.LibraryScreen
+import com.vincitikus.emulationstore.ui.onboarding.EmulatorsPage
 import com.vincitikus.emulationstore.ui.onboarding.OnboardingScreen
 import com.vincitikus.emulationstore.ui.onboarding.RetroSetupScreen
 import com.vincitikus.emulationstore.ui.search.SearchScreen
@@ -135,6 +138,8 @@ import kotlinx.serialization.Serializable
 fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Flow<Unit> = emptyFlow()) {
     val container = LocalContainer.current
     val onboarded = remember { container.settings.current.prefs.onboarded }
+    // Setup goes on at its last page after a source was added, also when the app was closed in between.
+    var setupPage by rememberSaveable { mutableIntStateOf(if (container.settings.current.sources.isEmpty()) 0 else EmulatorsPage) }
     var quickMenu by remember { mutableStateOf(false) }
     var emulators by remember { mutableStateOf(false) }
     val downloads by container.downloads.all.collectAsState()
@@ -187,6 +192,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                 OnboardingScreen(
                     onAddSource = { type, scan -> nav.navigate(SourceEditRoute(type = type.name, scan = scan, firstRun = true)) },
                     onDone = ::finishSetup,
+                    startPage = setupPage,
                 )
             }
             composable<RetroSetupRoute> { RetroSetupScreen(onDone = ::openHome) }
@@ -231,7 +237,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                     onBack = { nav.popBackStack() },
                     onSources = { nav.navigate(SourcesRoute) },
                     onConsoles = { nav.navigate(ConsolesRoute) },
-                    onReset = { nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } },
+                    onReset = { setupPage = 0; nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } },
                 )
             }
             composable<AppsRoute> { AppsScreen(onBack = { nav.popBackStack() }) }
@@ -250,7 +256,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                     type = runCatching { SourceType.valueOf(route.type) }.getOrDefault(SourceType.RomM),
                     startScanning = route.scan,
                     onBack = { nav.popBackStack() },
-                    onSaved = { if (route.firstRun) finishSetup() else nav.popBackStack() },
+                    onSaved = { if (route.firstRun) { setupPage = EmulatorsPage; nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } } else nav.popBackStack() },
                 )
             }
             composable<ShelfEditRoute> { entry ->

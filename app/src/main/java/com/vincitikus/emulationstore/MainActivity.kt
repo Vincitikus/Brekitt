@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
+import com.vincitikus.emulationstore.data.updates.InstallRequest
+import com.vincitikus.emulationstore.data.updates.InstallWatchService
 import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.ui.components.DeviceButtons
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,6 +48,7 @@ import com.vincitikus.emulationstore.ui.components.leaveTouchMode
 import com.vincitikus.emulationstore.ui.theme.EmulationStoreTheme
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -106,6 +109,8 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        lifecycleScope.launch { container.installQueue.requests.collect(::answer) }
+
         setContent {
             val settings by container.settings.settings.collectAsState()
             EmulationStoreTheme(settings.prefs.textPercent) {
@@ -141,11 +146,41 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        timesInFront++
+        container.installQueue.inFront.value = true
+        InstallWatchService.isBack(this)
         // Not in onStart: an emulator that closes at once never hides this app, only pauses it.
         container.playTimes.returned()
         container.earlyClose.returned()
         // Android's installer is only a window over this app, too.
         container.installer.cameBack()
+    }
+
+    private var timesInFront = 0
+
+    override fun onPause() {
+        container.installQueue.inFront.value = false
+        super.onPause()
+    }
+
+    /** Opens the page an emulator is installed from on top of this app, and closes it again once the emulator is here. */
+    private suspend fun answer(request: InstallRequest) {
+        when (request) {
+            // As part of this app's own task, so that Back leads here and the page can be closed from here.
+            is InstallRequest.Open -> request.pages.any { page -> runCatching { @Suppress("DEPRECATION") startActivityForResult(page, InstallPage) }.isSuccess }
+            is InstallRequest.ComeBack -> {
+                if (container.installQueue.inFront.value) return
+                val before = timesInFront
+                AppLog.info("Installs", "${request.name ?: "Android's leave"} has arrived; closing the page")
+                finishActivity(InstallPage)
+                delay(ComeBackMs)
+                // Counted, because Android's next question may already be on top again.
+                if (timesInFront != before) return
+                runCatching { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+                delay(ComeBackMs)
+                if (timesInFront == before) request.name?.let { InstallWatchService.askBack(this, it) }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -188,5 +223,10 @@ class MainActivity : ComponentActivity() {
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+    }
+
+    private companion object {
+        const val InstallPage = 7302
+        const val ComeBackMs = 900L
     }
 }

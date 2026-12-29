@@ -25,7 +25,7 @@ enum class LogLevel(val letter: Char) { Info('I'), Warning('W'), Error('E') }
  */
 object AppLog {
     const val FileName = "error-log.txt"
-    private const val ExportName = "emulation-store-log.txt"
+    private const val ExportName = "brekitt-log.txt"
     private const val Prefs = "app-log"
     private const val LastExitKey = "last_exit_at"
     private const val MaxExitsShown = 5

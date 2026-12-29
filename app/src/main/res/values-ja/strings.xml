@@ -277,14 +277,14 @@
     <string name="play_none_known">この本体のAndroid用エミュレーターはまだ登録されていません。</string>
     <string name="play_offer_title">%1$s をインストールしますか?</string>
     <string name="play_offer_text">このデバイスにはまだ %1$s のゲームを遊べるアプリがありません。%2$s なら遊べます。</string>
-    <string name="play_offer_core">コア「%1$s」を使います。Emulation Store が追加します。</string>
+    <string name="play_offer_core">コア「%1$s」を使います。Brekitt が追加します。</string>
     <string name="play_offer_downloading">ダウンロード中… %1$d%%</string>
     <string name="play_offer_page">プロジェクトのページ</string>
     <string name="play_core_title">RetroArch をインストールしました</string>
     <string name="play_core_text">一度開いてゲームへのアクセスを許可し、ここに戻ってください。</string>
     <string name="play_core_open">RetroArch を開く</string>
     <string name="core_title">RetroArch のコアをインストールしますか?</string>
-    <string name="core_text">このゲームにはコア「%1$s」が必要です。「許可」を押し、次の画面で「このフォルダを使用」を押してください。Emulation Store がこのコアを追加し、次からは確認なしで追加します。</string>
+    <string name="core_text">このゲームにはコア「%1$s」が必要です。「許可」を押し、次の画面で「このフォルダを使用」を押してください。Brekitt がこのコアを追加し、次からは確認なしで追加します。</string>
     <string name="core_allow">許可</string>
     <string name="core_play_anyway">このままプレイ</string>
     <string name="core_installing">コアをインストール中</string>
@@ -331,7 +331,7 @@
     <string name="qr_camera_failed">カメラを起動できませんでした。代わりにペアリングコードを使ってください。</string>
     <string name="qr_no_camera_title">このデバイスにはカメラがありません</string>
     <string name="qr_not_pairing">これはRomMのペアリング用QRコードではありません。</string>
-    <string name="qr_permission_denied">カメラへのアクセスが許可されませんでした。Androidの設定でEmulation Storeにカメラを許可するか、ペアリングコードを使ってください。</string>
+    <string name="qr_permission_denied">カメラへのアクセスが許可されませんでした。Androidの設定でBrekittにカメラを許可するか、ペアリングコードを使ってください。</string>
     <string name="qr_scan_again">もう一度スキャン</string>
     <string name="qr_scan_button">QRコードをスキャン</string>
     <string name="qr_scanned">QRコードを読み取りました：%2$s のペアリングコード %1$s。保存を押してペアリングを完了します。</string>
@@ -388,8 +388,11 @@
     <string name="setup_bios_layout_text">ネットワーク共有・FTP・WebフォルダーではBIOSファイルをこのように配置します</string>
     <string name="setup_bios_saved">BIOSファイルの保存先</string>
     <string name="setup_bios_text">BIOSファイルはこのフォルダーに、本体ごとのサブフォルダーへ保存されます。</string>
-    <string name="setup_file_access">ファイルへのアクセスを許可</string>
-    <string name="setup_file_access_text">Emulation Storeは、エミュレーターが参照するROMフォルダーにゲームを直接保存し、インストール済みのゲームを確認します。Androidでは、このアプリのファイルアクセスをオンにすると可能になります。</string>
+    <string name="setup_permissions">権限</string>
+    <string name="setup_file_access">ファイルへのアクセス</string>
+    <string name="setup_install_access">エミュレーターのインストール</string>
+    <string name="setup_install_access_text">Brekittは、ゲームに必要なエミュレーターをダウンロードしてインストールできます。Androidでは「不明なアプリのインストール」と呼ばれ、このアプリでオンにすると可能になります。インストールの前には毎回確認が表示されます。</string>
+    <string name="setup_file_access_text">Brekittは、エミュレーターが参照するROMフォルダーにゲームを直接保存し、インストール済みのゲームを確認します。Androidでは、このアプリのファイルアクセスをオンにすると可能になります。</string>
     <string name="setup_games_saved">ゲームの保存先</string>
     <string name="setup_games_saved_text">ゲームはこのフォルダーに、本体ごとのサブフォルダーへ保存されます。</string>
     <string name="setup_layout_bios_files">BIOSファイル</string>
@@ -530,7 +533,7 @@
     <string name="unzip_reason_emulator_opens">%s がインストールされており、圧縮されたままゲームを開けるので容量を節約できます。</string>
     <string name="unzip_reason_rar">エミュレーターは .rar ファイルを開けません。</string>
     <string name="update_available">アップデートがあります</string>
-    <string name="update_available_text">Emulation Store %s が公開されました。</string>
+    <string name="update_available_text">Brekitt %s が公開されました。</string>
     <string name="update_checks">アプリの更新を確認</string>
     <string name="update_checks_detail">1日1回、アプリを開いたとき</string>
     <string name="update_not_now">後で</string>
@@ -539,7 +542,7 @@
     <string name="view_app_log">アプリログを表示</string>
     <string name="view_app_log_detail">アプリの動作と発生した問題を表示します。新しいものが下です。</string>
     <string name="welcome_text">ゲームコレクションを見て、ROMフォルダーへ直接ダウンロードできます。</string>
-    <string name="welcome_title">Emulation Store へようこそ</string>
+    <string name="welcome_title">Brekitt へようこそ</string>
     <string name="zoom_in">カバーを大きく</string>
     <string name="zoom_out">カバーを小さく</string>
     <plurals name="bios_missing_count">
@@ -574,4 +577,28 @@
     <string name="home_app">ホーム画面として使う</string>
     <string name="home_app_detail">ホームボタンでこのアプリを開きます。ほかのアプリはクイックメニューにあります。</string>
     <string name="badge_downloaded">ダウンロード済み</string>
+    <string name="setup_finding">ゲーム機を検索中</string>
+    <string name="setup_finding_text">ソースのゲームを読み込んでいます。ライブラリが大きいと数分かかることがあります。</string>
+    <string name="setup_emulators">ゲーム機用のエミュレーター</string>
+    <string name="setup_emulators_text">見つかったゲーム機のエミュレーターを選択済みです。ほかに必要なものも選べます。</string>
+    <string name="setup_emulators_none">ゲーム機がまだ見つかりません。必要なエミュレーターを選んでください。</string>
+    <string name="setup_emulators_more">その他のエミュレーター</string>
+    <string name="queue_title">インストール中 %1$d / %2$d</string>
+    <string name="queue_fetching">ダウンロード中…</string>
+    <string name="queue_confirm">Androidが確認します。「インストール」を選んでください。</string>
+    <string name="queue_store">Google Playで「インストール」を選んでください。完了すると自動でここに戻り、次に進みます。</string>
+    <string name="queue_page">ウェブサイトからダウンロードしてインストールしてください。完了すると次に進みます。</string>
+    <string name="queue_allow">このアプリによるインストールをAndroidで許可してください。一度オンにして戻るだけです。</string>
+    <string name="queue_allow_open">設定を開く</string>
+    <string name="queue_cancelled">キャンセルしました</string>
+    <string name="queue_not_fitting">この端末では動作しません</string>
+    <string name="queue_failed">インストールできませんでした</string>
+    <string name="queue_ready">エミュレーターの準備完了</string>
+    <string name="queue_partly">一部のエミュレーターがありません</string>
+    <string name="queue_stop">停止</string>
+    <string name="queue_skipped">スキップしました</string>
+    <string name="queue_tap">%1$sをインストールしました。タップして続行。</string>
+    <plurals name="queue_install">
+        <item quantity="other">%1$d個をインストール</item>
+    </plurals>
 </resources>

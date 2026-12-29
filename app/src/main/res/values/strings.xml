@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Emulation Store</string>
+    <string name="app_name" translatable="false">Brekitt</string>
     <string name="about_art">Box art</string>
     <string name="about_art_detail">Covers come from your RomM server, or from the libretro thumbnails project for other sources.</string>
     <string name="about_logos">Console logos</string>
@@ -278,14 +278,14 @@
     <string name="play_none_known">The app knows no Android emulator for this console yet.</string>
     <string name="play_offer_title">Install %1$s?</string>
     <string name="play_offer_text">Nothing on this device can play %1$s games yet. %2$s can.</string>
-    <string name="play_offer_core">It uses the core “%1$s”, which Emulation Store adds for you.</string>
+    <string name="play_offer_core">It uses the core “%1$s”, which Brekitt adds for you.</string>
     <string name="play_offer_downloading">Downloading… %1$d%%</string>
     <string name="play_offer_page">Project Page</string>
     <string name="play_core_title">RetroArch Is Installed</string>
     <string name="play_core_text">Open it once so it can ask for access to your games, then come back here to go on.</string>
     <string name="play_core_open">Open RetroArch</string>
     <string name="core_title">Install RetroArch Cores?</string>
-    <string name="core_text">This game needs the core “%1$s”. Press Allow, then Use This Folder on the next page. Emulation Store then adds this core, and later ones without asking.</string>
+    <string name="core_text">This game needs the core “%1$s”. Press Allow, then Use This Folder on the next page. Brekitt then adds this core, and later ones without asking.</string>
     <string name="core_allow">Allow</string>
     <string name="core_play_anyway">Play Anyway</string>
     <string name="core_installing">Installing Core</string>
@@ -332,7 +332,7 @@
     <string name="qr_camera_failed">The camera could not start. Use a pairing code instead.</string>
     <string name="qr_no_camera_title">This Device Has No Camera</string>
     <string name="qr_not_pairing">This is not a RomM pairing QR code.</string>
-    <string name="qr_permission_denied">Camera access was not allowed. Allow the camera for Emulation Store in Android settings, or use a pairing code instead.</string>
+    <string name="qr_permission_denied">Camera access was not allowed. Allow the camera for Brekitt in Android settings, or use a pairing code instead.</string>
     <string name="qr_scan_again">Scan Again</string>
     <string name="qr_scan_button">Scan QR Code</string>
     <string name="qr_scanned">QR code read: pairing code %1$s for %2$s. Press Save to finish pairing.</string>
@@ -384,13 +384,16 @@
     <string name="settings_sync">Library sync</string>
     <string name="settings_trouble">Troubleshooting</string>
     <string name="settings_updates">Updates</string>
-    <string name="setup_access_allowed">Access Allowed</string>
+    <string name="setup_access_allowed">Access Granted</string>
     <string name="setup_allow_access">Allow Access</string>
     <string name="setup_bios_layout_text">Network Shares, FTP And Web Folders Should Keep BIOS Files Like This</string>
     <string name="setup_bios_saved">Where Your BIOS Files Are Saved</string>
     <string name="setup_bios_text">BIOS files are kept in this folder, one sub-folder per console.</string>
-    <string name="setup_file_access">Allow File Access</string>
-    <string name="setup_file_access_text">Emulation Store saves games straight into your ROM folders, where your emulators look for them, and checks which games are already installed. Android only allows that once you turn on file access for this app.</string>
+    <string name="setup_permissions">Permissions</string>
+    <string name="setup_file_access">File Access</string>
+    <string name="setup_install_access">Install Emulators</string>
+    <string name="setup_install_access_text">Brekitt can download and install the emulators your games need. Android calls this Install Unknown Apps, and only allows it once you turn it on for this app. Every install still asks you first.</string>
+    <string name="setup_file_access_text">Brekitt saves games straight into your ROM folders, where your emulators look for them, and checks which games are already installed. Android only allows that once you turn on file access for this app.</string>
     <string name="setup_games_saved">Where Your Games Are Saved</string>
     <string name="setup_games_saved_text">Games download into this folder, one sub-folder per console.</string>
     <string name="setup_layout_bios_files">BIOS Files</string>
@@ -531,7 +534,7 @@
     <string name="unzip_reason_emulator_opens">%s is installed and opens packed games as they are, which saves space.</string>
     <string name="unzip_reason_rar">Emulators cannot open .rar files.</string>
     <string name="update_available">Update Available</string>
-    <string name="update_available_text">Emulation Store %s is out.</string>
+    <string name="update_available_text">Brekitt %s is out.</string>
     <string name="update_checks">Check For App Updates</string>
     <string name="update_checks_detail">Once a day, when the app opens</string>
     <string name="update_not_now">Not Now</string>
@@ -540,7 +543,7 @@
     <string name="view_app_log">View App Log</string>
     <string name="view_app_log_detail">What the app did and what went wrong, newest at the bottom.</string>
     <string name="welcome_text">Browse your game collection and download straight to your ROM folders.</string>
-    <string name="welcome_title">Welcome to Emulation Store</string>
+    <string name="welcome_title">Welcome to Brekitt</string>
     <string name="zoom_in">Larger covers</string>
     <string name="zoom_out">Smaller covers</string>
     <plurals name="bios_missing_count">
@@ -582,4 +585,29 @@
     <string name="home_app">Use As Home Screen</string>
     <string name="home_app_detail">The Home button opens this app. Other apps are in the quick menu.</string>
     <string name="badge_downloaded">Downloaded</string>
+    <string name="setup_finding">Finding Your Consoles</string>
+    <string name="setup_finding_text">Reading the games from your source. A large library can take a few minutes.</string>
+    <string name="setup_emulators">Emulators For Your Consoles</string>
+    <string name="setup_emulators_text">The emulators for your consoles are ticked. Tick any others you want too.</string>
+    <string name="setup_emulators_none">No consoles were found yet. Tick the emulators you want.</string>
+    <string name="setup_emulators_more">More Emulators</string>
+    <string name="queue_title">Installing %1$d Of %2$d</string>
+    <string name="queue_fetching">Downloading…</string>
+    <string name="queue_confirm">Android asks before it installs. Choose Install.</string>
+    <string name="queue_store">Choose Install in Google Play. When it is installed, you are brought back here and the next one starts.</string>
+    <string name="queue_page">Download and install it from its website. When it is installed, the next one starts.</string>
+    <string name="queue_allow">Android has to allow this app to install emulators. Turn it on once and go back.</string>
+    <string name="queue_allow_open">Open Settings</string>
+    <string name="queue_cancelled">Cancelled</string>
+    <string name="queue_not_fitting">Does not work on this device</string>
+    <string name="queue_failed">Could not be installed</string>
+    <string name="queue_ready">Emulators Are Ready</string>
+    <string name="queue_partly">Some Emulators Are Missing</string>
+    <string name="queue_stop">Stop</string>
+    <string name="queue_skipped">Skipped</string>
+    <string name="queue_tap">%1$s is installed. Tap to go on.</string>
+    <plurals name="queue_install">
+        <item quantity="one">Install %1$d Emulator</item>
+        <item quantity="other">Install %1$d Emulators</item>
+    </plurals>
 </resources>

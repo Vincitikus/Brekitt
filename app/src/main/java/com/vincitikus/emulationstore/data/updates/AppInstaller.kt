@@ -7,7 +7,9 @@ import androidx.core.content.FileProvider
 import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
 import com.vincitikus.emulationstore.data.util.AppLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -135,14 +137,33 @@ class AppInstaller(
 
     /** Fetches [file] and opens Android's installer on it. Returns false when it could not be fetched. */
     suspend fun install(app: Installable, release: Release, file: ReleaseFile): Boolean = withContext(Dispatchers.IO) {
-        fun set(change: (InstallState) -> InstallState) = _states.update { all -> all + (app.id to change(all[app.id] ?: InstallState(app))) }
+        try {
+            val target = fetch(app, release, file)
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", target)
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            note(app) { it.copy(error = e.message) }
+            false
+        }
+    }
+
+    private fun note(app: Installable, change: (InstallState) -> InstallState) = _states.update { all -> all + (app.id to change(all[app.id] ?: InstallState(app))) }
+
+    /** Fetches [file] and notes which app is in it. [states] carries the progress. Throws when it cannot be fetched. */
+    suspend fun fetch(app: Installable, release: Release, file: ReleaseFile): File = withContext(Dispatchers.IO) {
         val folder = File(context.cacheDir, "installers").apply { mkdirs() }
         // The id of an added app is an address, which is no file name.
         val target = File(folder, app.id.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".apk")
         // Old installers are not kept: each one is as large as the app it installs. A recent one may still be arriving or being installed.
         folder.listFiles()?.filter { it == target || System.currentTimeMillis() - it.lastModified() > OldInstallerMs }?.forEach { it.delete() }
         try {
-            set { it.copy(progress = 0f, error = null) }
+            note(app) { it.copy(progress = 0f, error = null) }
             client.newCall(Request.Builder().url(file.url).build()).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
                 val total = response.body.contentLength().takeIf { it > 0 } ?: file.size
@@ -152,11 +173,12 @@ class AppInstaller(
                     var done = 0L
                     var shown = 0L
                     while (true) {
+                        ensureActive()
                         val read = input.read(buffer)
                         if (read < 0) break
                         out.write(buffer, 0, read)
                         done += read
-                        if (total > 0 && done - shown > total / 100) { shown = done; set { it.copy(progress = (done.toFloat() / total).coerceIn(0f, 1f)) } }
+                        if (total > 0 && done - shown > total / 100) { shown = done; note(app) { it.copy(progress = (done.toFloat() / total).coerceIn(0f, 1f)) } }
                     }
                 }
             }
@@ -164,34 +186,37 @@ class AppInstaller(
             val packageName = runCatching { context.packageManager.getPackageArchiveInfo(target.path, 0)?.packageName }.getOrNull()
             if (packageName != null && packageName !in app.packages) settings.updatePrefs { it.copy(addedPackages = it.addedPackages + (app.id to listOf(packageName))) }
             settings.updatePrefs { it.copy(installerKinds = it.installerKinds + (app.id to Release.kindOf(file.name))) }
-            AppLog.info("Updates", "Fetched ${file.name} (${release.tag}) for ${app.name}; handing it to Android's installer")
-            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", target)
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-            set { it.copy(progress = null) }
-            true
+            AppLog.info("Updates", "Fetched ${file.name} (${release.tag}) for ${app.name}")
+            target
         } catch (e: Exception) {
-            AppLog.warn("Updates", "The installer of ${app.name} could not be fetched", e)
+            if (e !is CancellationException) AppLog.warn("Updates", "The installer of ${app.name} could not be fetched", e)
             target.delete()
-            set { it.copy(progress = null, error = e.message) }
-            false
+            throw e
+        } finally {
+            note(app) { it.copy(progress = null) }
         }
     }
 
+    /** Whether [app] is on this device right now. */
+    fun isInstalled(app: Installable): Boolean = installedPackage(app) != null
+
     /** Opens the page with [app]'s releases in the browser. */
     fun openPage(app: Installable): Boolean {
-        val page = app.website ?: app.source?.page ?: return false
-        return runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(page)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        return pageOf(app).any { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
     }
 
     /** Shows [app] in Google Play, or in another app store on a device without it. False when there is none that takes the request. */
     fun openStore(app: Installable): Boolean {
-        val name = installedPackage(app)?.packageName ?: app.store ?: return false
-        return listOf("market://details?id=$name", "https://play.google.com/store/apps/details?id=$name").any { address ->
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-        }
+        return storeOf(app).any { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
+    }
+
+    /** What opens the page with [app]'s releases. */
+    fun pageOf(app: Installable): List<Intent> = listOfNotNull(app.website ?: app.source?.page).map { Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it)) }
+
+    /** What opens [app] in an app store; the first one a device takes. */
+    fun storeOf(app: Installable): List<Intent> {
+        val name = installedPackage(app)?.packageName ?: app.store ?: return emptyList()
+        return listOf("market://details?id=$name", "https://play.google.com/store/apps/details?id=$name").map { Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it)) }
     }
 
     suspend fun add(source: ReleaseSource) = settings.updatePrefs { prefs ->
@@ -209,7 +234,7 @@ class AppInstaller(
         const val DayMs = 24 * 60 * 60 * 1000L
         private const val OldInstallerMs = 60 * 60 * 1000L
 
-        val Self = Installable("self", "Emulation Store", ReleaseSource("Vincitikus", "Emulation-Store"), )
+        val Self = Installable("self", "Brekitt", ReleaseSource("Vincitikus", "Brekitt"))
 
         private fun emulator(id: String) = EmulatorCatalog.all.first { it.id == id }
 

@@ -216,7 +216,20 @@ class ScreenshotTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun onboarding() = shoot("01-onboarding", "Allow File Access") { OnboardingScreen({ _, _ -> }, {}) }
+    @Test fun onboarding() = shoot("01-onboarding", "Install Emulators") { OnboardingScreen({ _, _ -> }, {}) }
+
+    /** A permission that was granted says so, and only the other one can still be allowed. */
+    @Test fun onboardingAccessGranted() {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication().packageManager).setCanRequestPackageInstalls(true)
+        shoot("01-onboarding-granted", "Install Emulators") { OnboardingScreen({ _, _ -> }, {}) }
+        compose.onNodeWithText("Access Granted").assertExists()
+        compose.onNodeWithText("Allow Access").assertExists()
+    }
+
+    @Test fun onboardingAccessSmallGerman() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+de-w640dp-h320dp")
+        shoot("01-onboarding-small-de", "Berechtigungen") { OnboardingScreen({ _, _ -> }, {}) }
+    }
 
     @Test fun onboardingController() = shoot("01-onboarding-2-controller", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
 
@@ -271,6 +284,82 @@ class ScreenshotTest {
     @Test fun onboardingRomFolder() = shoot("01-onboarding-3-roms", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
 
     @Test fun onboardingBios() = shoot("01-onboarding-4-bios", "Where Your BIOS Files Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 3) }
+
+    /** The last page of setup: what the found consoles need is ticked, and one press installs it all. */
+    @Test fun onboardingEmulators() {
+        installPackage("com.android.vending")
+        installedApp("com.flycast.emulator")
+        shoot("01-onboarding-6-emulators", "Emulators For Your Consoles") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
+        compose.onNodeWithText("Install 3 Emulators").assertExists()
+        compose.onNodeWithText("DuckStation").performClick()
+        compose.onNodeWithText("Install 2 Emulators").assertExists()
+    }
+
+    @Test fun onboardingEmulatorsSmallGerman() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+de-w640dp-h320dp")
+        shoot("01-onboarding-6-emulators-small-de", "Emulatoren für deine Konsolen") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
+    }
+
+    @Test fun onboardingFindsConsoles() {
+        shoot("01-onboarding-6-finding", "Dreamcast") {
+            androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                com.vincitikus.emulationstore.ui.onboarding.FindingConsoles(
+                    com.vincitikus.emulationstore.data.library.SyncState(running = false, errors = mapOf("nas" to "Could not connect")), com.vincitikus.emulationstore.ui.onboarding.rememberFoundConsoles(),
+                )
+            }
+        }
+    }
+
+    private fun queued(id: String, step: com.vincitikus.emulationstore.data.updates.InstallStep, problem: String? = null) =
+        com.vincitikus.emulationstore.data.updates.QueuedInstall(com.vincitikus.emulationstore.data.updates.AppInstaller.Known.first { it.id == id }, step, problem, hasBackup = true)
+
+    @Test fun installingFromGooglePlay() {
+        installPackage("com.android.vending")
+        val items = listOf(queued("melonds", com.vincitikus.emulationstore.data.updates.InstallStep.Installed), queued("ppsspp", com.vincitikus.emulationstore.data.updates.InstallStep.Store))
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            EmulationStoreTheme {
+                CompositionLocalProvider(LocalContainer provides container, LocalControllerStyle provides ControllerStyle.Xbox) {
+                    com.vincitikus.emulationstore.ui.onboarding.InstallQueuePopup(com.vincitikus.emulationstore.data.updates.InstallQueueState(items, 1)) {}
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Installing 2 Of 2").assertExists()
+        listOf("Google Play", "Website", "Skip", "Stop").forEach { compose.onNodeWithText(it).assertExists() }
+        System.getenv("SCREENSHOT_DIR")?.let { dir ->
+            val bitmap = compose.onAllNodes(androidx.compose.ui.test.isDialog()).onLast().captureToImage().asAndroidBitmap()
+            File(dir, "01-onboarding-7-play.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    @Test fun installedInARow() {
+        val step = com.vincitikus.emulationstore.data.updates.InstallStep.Installed
+        val items = listOf(queued("melonds", step), queued("ppsspp", step), queued("azahar", com.vincitikus.emulationstore.data.updates.InstallStep.Skipped, "Cancelled"), queued("cemu", com.vincitikus.emulationstore.data.updates.InstallStep.Failed, "Could not connect. Is the server on and the address right?"))
+        shootPopup("01-onboarding-7-summary", "Some Emulators Are Missing") {
+            com.vincitikus.emulationstore.ui.onboarding.InstallQueuePopup(com.vincitikus.emulationstore.data.updates.InstallQueueState(items, 3, finished = true)) {}
+        }
+        compose.onNodeWithText("Retry").assertExists()
+    }
+
+    /** "This Device Only" leads through the first sync to the emulators and only then out of setup. */
+    @Test fun setupEndsWithTheEmulators() {
+        runBlocking { container.settings.updatePrefs { it.copy(onboarded = false) } }
+        var done = false
+        shoot("01-onboarding-5-sources", "Where Your Games Come From") { OnboardingScreen({ _, _ -> }, { done = true }, startPage = 4) }
+        compose.onNodeWithText("Next").performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("Next").fetchSemanticsNodes().isNotEmpty() }
+        org.junit.Assert.assertFalse(done)
+        org.junit.Assert.assertFalse(container.settings.current.prefs.onboarded)
+        // The sources of this test cannot be reached, which is said here instead of being passed over.
+        compose.waitUntil(60_000) { !container.sync.state.value.running }
+        compose.waitForIdle()
+        if (compose.onAllNodesWithText("Next").fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithText("Next").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Emulators For Your Consoles").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Skip").performClick()
+        compose.waitUntil(10_000) { done }
+        org.junit.Assert.assertTrue(container.settings.current.prefs.onboarded)
+    }
 
     @Test fun onboardingSources() = shoot("01-onboarding-5-sources", "Where Your Games Come From") { OnboardingScreen({ _, _ -> }, {}, startPage = 4) }
 
@@ -1224,7 +1313,7 @@ class ScreenshotTest {
         installed("dev.eden.eden_emulator", "0.2.0")
         installed("me.magnum.melonds", "2.0.1")
         installPackage("com.android.vending")
-        val latest = mapOf("Emulation-Store" to "v0.5.0", "eden" to "v0.2.1", "melonDS-android" to "2.0.1", "flycast" to "v2.6", "azahar" to "2125.1", "Cemu" to "0.4", "ARMSX3" to "1.9.10", "Vita3K-Android" to "v15")
+        val latest = mapOf("Brekitt" to "v0.5.0", "eden" to "v0.2.1", "melonDS-android" to "2.0.1", "flycast" to "v2.6", "azahar" to "2125.1", "Cemu" to "0.4", "ARMSX3" to "1.9.10", "Vita3K-Android" to "v15")
         container.installer.feed = object : com.vincitikus.emulationstore.data.updates.ReleaseFeed(okhttp3.OkHttpClient()) {
             override suspend fun latest(source: com.vincitikus.emulationstore.data.updates.ReleaseSource, betas: Boolean) =
                 com.vincitikus.emulationstore.data.updates.Release(latest[source.project] ?: "v1.0", false, listOf(com.vincitikus.emulationstore.data.updates.ReleaseFile("app.apk", "https://example.invalid/app.apk", 1)))

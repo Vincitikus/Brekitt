@@ -108,6 +108,8 @@ data class UserPrefs(
     val addedPackages: Map<String, List<String>> = emptyMap(),
     /** Which of a release's installers was picked for an app, by its id. */
     val installerKinds: Map<String, String> = emptyMap(),
+    /** The emulators still to be installed in a row, so setup can go on after Android closed the app. */
+    val installQueue: List<String> = emptyList(),
     /** The emulator each console's games are started in, by console id and emulator id. */
     val emulators: Map<String, String> = emptyMap(),
     /** Whether settings other players use may be looked up on EmuReady. Null until the user was asked. */

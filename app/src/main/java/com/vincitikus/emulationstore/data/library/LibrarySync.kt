@@ -93,6 +93,8 @@ class LibrarySync(
             return
         }
         current = request
+        // Said at once, so a screen opened right after this already sees the sync.
+        _state.update { it.copy(running = true, current = null, done = 0, errors = emptyMap()) }
         scope.launch {
             var next: Request? = request
             try {

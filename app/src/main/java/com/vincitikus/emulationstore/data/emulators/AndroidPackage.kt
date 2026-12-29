@@ -141,6 +141,26 @@ object AndroidPackage {
         }
     }
 
+    /** Installs the single installer [apk] and waits until Android says how it went. */
+    suspend fun installFile(context: Context, apk: File): Outcome = withContext(Dispatchers.IO) {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setSize(apk.length())
+        val id = installer.createSession(params)
+        var handedOver = false
+        try {
+            installer.openSession(id).use { session ->
+                session.openWrite("app.apk", 0, apk.length()).use { out ->
+                    apk.inputStream().use { it.copyTo(out, 128 * 1024) }
+                    session.fsync(out)
+                }
+                commit(context, session, id) { handedOver = true }
+            }
+        } finally {
+            if (!handedOver) runCatching { installer.abandonSession(id) }
+        }
+    }
+
     /** Hands the session to Android, opens its question when it asks one, and waits for the answer. */
     private suspend fun commit(context: Context, session: PackageInstaller.Session, id: Int, onAsked: () -> Unit): Outcome {
         val answer = CompletableDeferred<Outcome>()

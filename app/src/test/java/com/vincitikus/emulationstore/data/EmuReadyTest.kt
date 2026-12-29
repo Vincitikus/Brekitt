@@ -83,7 +83,7 @@ class EmuReadyTest {
             val found = ready(server).reports(ReadyEmulator.Eden, "Metroid Dread", "switch")
             assertEquals(listOf("best", "good", "playable"), found.map { it.id })
             assertTrue(found.all { it.sameDevice && it.device == "AYN Odin 3 Max" })
-            assertTrue(asked.toString(), asked.any { it.startsWith("devices.recognize {\"json\":{\"manufacturer\":\"AYN\",\"model\":\"Odin3\"}} EmulationStore/1.2") })
+            assertTrue(asked.toString(), asked.any { it.startsWith("devices.recognize {\"json\":{\"manufacturer\":\"AYN\",\"model\":\"Odin3\"}} Brekitt/1.2") })
             assertTrue(asked.last().contains("\"deviceIds\":[\"max\",\"pro\"]"))
         }
     }

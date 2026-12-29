@@ -29,6 +29,9 @@ class EmulationStoreApp : Application(), SingletonImageLoader.Factory {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(DownloadChannel, getString(R.string.downloads_title), NotificationManager.IMPORTANCE_LOW),
         )
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(InstallChannel, getString(R.string.emulators_title), NotificationManager.IMPORTANCE_HIGH),
+        )
         // Pick up a queue that was interrupted when the app was last closed.
         container.downloads.startWorker()
         LibrarySyncWorker.schedule(this)
@@ -74,6 +77,7 @@ class EmulationStoreApp : Application(), SingletonImageLoader.Factory {
 
     companion object {
         const val DownloadChannel = "downloads"
+        const val InstallChannel = "installs"
         const val CoverCacheBytes = 1024L * 1024 * 1024
     }
 }

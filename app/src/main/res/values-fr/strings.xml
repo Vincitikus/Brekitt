@@ -277,14 +277,14 @@
     <string name="play_none_known">L\'appli ne connaît pas encore d\'émulateur Android pour cette console.</string>
     <string name="play_offer_title">Installer %1$s ?</string>
     <string name="play_offer_text">Rien sur cet appareil ne peut encore lancer les jeux %1$s. %2$s le peut.</string>
-    <string name="play_offer_core">Il utilise le cœur « %1$s », qu\'Emulation Store ajoute pour vous.</string>
+    <string name="play_offer_core">Il utilise le cœur « %1$s », que Brekitt ajoute pour vous.</string>
     <string name="play_offer_downloading">Téléchargement… %1$d%%</string>
     <string name="play_offer_page">Page Du Projet</string>
     <string name="play_core_title">RetroArch Est Installé</string>
     <string name="play_core_text">Ouvrez-le une fois pour qu\'il demande l\'accès à vos jeux, puis revenez ici pour continuer.</string>
     <string name="play_core_open">Ouvrir RetroArch</string>
     <string name="core_title">Installer les Cœurs RetroArch ?</string>
-    <string name="core_text">Ce jeu a besoin du cœur « %1$s ». Appuyez sur Autoriser, puis sur Utiliser ce dossier à la page suivante. Emulation Store ajoute alors ce cœur, et les suivants sans demander.</string>
+    <string name="core_text">Ce jeu a besoin du cœur « %1$s ». Appuyez sur Autoriser, puis sur Utiliser ce dossier à la page suivante. Brekitt ajoute alors ce cœur, et les suivants sans demander.</string>
     <string name="core_allow">Autoriser</string>
     <string name="core_play_anyway">Jouer Quand Même</string>
     <string name="core_installing">Installation du Cœur</string>
@@ -331,7 +331,7 @@
     <string name="qr_camera_failed">La caméra n\'a pas pu démarrer. Utilisez plutôt un code d\'association.</string>
     <string name="qr_no_camera_title">Cet Appareil N\'a Pas De Caméra</string>
     <string name="qr_not_pairing">Ce n\'est pas un QR code d\'association RomM.</string>
-    <string name="qr_permission_denied">L\'accès à la caméra n\'a pas été autorisé. Autorisez la caméra pour Emulation Store dans les réglages Android, ou utilisez un code d\'association.</string>
+    <string name="qr_permission_denied">L\'accès à la caméra n\'a pas été autorisé. Autorisez la caméra pour Brekitt dans les réglages Android, ou utilisez un code d\'association.</string>
     <string name="qr_scan_again">Scanner À Nouveau</string>
     <string name="qr_scan_button">Scanner Le QR Code</string>
     <string name="qr_scanned">QR code lu : code d\'association %1$s pour %2$s. Appuyez sur Enregistrer pour terminer.</string>
@@ -388,8 +388,11 @@
     <string name="setup_bios_layout_text">Les partages réseau, FTP et dossiers web doivent ranger les fichiers BIOS ainsi</string>
     <string name="setup_bios_saved">Où vos fichiers BIOS sont enregistrés</string>
     <string name="setup_bios_text">Les fichiers BIOS sont conservés dans ce dossier, un sous-dossier par console.</string>
-    <string name="setup_file_access">Autoriser l\'accès aux fichiers</string>
-    <string name="setup_file_access_text">Emulation Store enregistre les jeux directement dans vos dossiers de ROM, là où vos émulateurs les cherchent, et vérifie quels jeux sont déjà installés. Android ne le permet qu\'une fois l\'accès aux fichiers activé pour cette application.</string>
+    <string name="setup_permissions">Autorisations</string>
+    <string name="setup_file_access">Accès aux fichiers</string>
+    <string name="setup_install_access">Installer des émulateurs</string>
+    <string name="setup_install_access_text">Brekitt peut télécharger et installer les émulateurs dont vos jeux ont besoin. Android appelle cela « Installer des applis inconnues » et ne le permet qu\'une fois activé pour cette application. Chaque installation vous demande toujours votre accord.</string>
+    <string name="setup_file_access_text">Brekitt enregistre les jeux directement dans vos dossiers de ROM, là où vos émulateurs les cherchent, et vérifie quels jeux sont déjà installés. Android ne le permet qu\'une fois l\'accès aux fichiers activé pour cette application.</string>
     <string name="setup_games_saved">Où vos jeux sont enregistrés</string>
     <string name="setup_games_saved_text">Les jeux sont téléchargés dans ce dossier, un sous-dossier par console.</string>
     <string name="setup_layout_bios_files">Fichiers BIOS</string>
@@ -530,7 +533,7 @@
     <string name="unzip_reason_emulator_opens">%s est installé et ouvre les jeux compressés tels quels, ce qui économise de la place.</string>
     <string name="unzip_reason_rar">Les émulateurs ne peuvent pas ouvrir les fichiers .rar.</string>
     <string name="update_available">Mise À Jour Disponible</string>
-    <string name="update_available_text">Emulation Store %s est disponible.</string>
+    <string name="update_available_text">Brekitt %s est disponible.</string>
     <string name="update_checks">Rechercher Les Mises À Jour</string>
     <string name="update_checks_detail">Une fois par jour, à l\'ouverture de l\'app</string>
     <string name="update_not_now">Pas Maintenant</string>
@@ -539,7 +542,7 @@
     <string name="view_app_log">Afficher le Journal de l\'App</string>
     <string name="view_app_log_detail">Ce que l\'app a fait et ce qui a échoué, le plus récent en bas.</string>
     <string name="welcome_text">Parcourez votre collection et téléchargez directement dans vos dossiers de ROM.</string>
-    <string name="welcome_title">Bienvenue dans Emulation Store</string>
+    <string name="welcome_title">Bienvenue dans Brekitt</string>
     <string name="zoom_in">Jaquettes plus grandes</string>
     <string name="zoom_out">Jaquettes plus petites</string>
     <plurals name="bios_missing_count">
@@ -581,4 +584,29 @@
     <string name="home_app">Utiliser comme écran d\'accueil</string>
     <string name="home_app_detail">Le bouton d\'accueil ouvre cette appli. Les autres sont dans le menu rapide.</string>
     <string name="badge_downloaded">Téléchargé</string>
+    <string name="setup_finding">Recherche de vos consoles</string>
+    <string name="setup_finding_text">Lecture des jeux de votre source. Une grande bibliothèque peut prendre quelques minutes.</string>
+    <string name="setup_emulators">Émulateurs pour vos consoles</string>
+    <string name="setup_emulators_text">Les émulateurs de vos consoles sont cochés. Cochez-en d\'autres si vous le souhaitez.</string>
+    <string name="setup_emulators_none">Aucune console trouvée pour l\'instant. Cochez les émulateurs voulus.</string>
+    <string name="setup_emulators_more">Plus d\'émulateurs</string>
+    <string name="queue_title">Installation %1$d sur %2$d</string>
+    <string name="queue_fetching">Téléchargement…</string>
+    <string name="queue_confirm">Android demande avant d\'installer. Choisissez Installer.</string>
+    <string name="queue_store">Choisissez Installer dans Google Play. Ensuite vous revenez ici tout seul et le suivant commence.</string>
+    <string name="queue_page">Téléchargez-le et installez-le depuis son site. Ensuite le suivant commence.</string>
+    <string name="queue_allow">Android doit autoriser cette application à installer des émulateurs. Activez-le une fois et revenez.</string>
+    <string name="queue_allow_open">Ouvrir les réglages</string>
+    <string name="queue_cancelled">Annulé</string>
+    <string name="queue_not_fitting">Ne fonctionne pas sur cet appareil</string>
+    <string name="queue_failed">Installation impossible</string>
+    <string name="queue_ready">Les émulateurs sont prêts</string>
+    <string name="queue_partly">Il manque des émulateurs</string>
+    <string name="queue_stop">Arrêter</string>
+    <string name="queue_skipped">Ignoré</string>
+    <string name="queue_tap">%1$s est installé. Touchez pour continuer.</string>
+    <plurals name="queue_install">
+        <item quantity="one">Installer %1$d émulateur</item>
+        <item quantity="other">Installer %1$d émulateurs</item>
+    </plurals>
 </resources>

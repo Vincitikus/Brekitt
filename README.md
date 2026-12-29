@@ -1,6 +1,8 @@
-# Emulation Store
+# Brekitt
 
-<p align="center"><img src="docs/logo.png" width="180" alt="Emulation Store logo"></p>
+<p align="center"><img src="docs/logo.png" width="180" alt="Brekitt logo"></p>
+
+*Until version 0.5.0 this app was called Emulation Store.*
 
 A controller-first Android store front for your game collection. Connect a self-hosted [RomM](https://github.com/rommapp/romm) server, a network share, an FTP or web server, then browse every console, look through covers and game details, and download games straight into your ROM folders.
 
@@ -23,7 +25,10 @@ A controller-first Android store front for your game collection. Connect a self-
 - **Shelves:** your own collections, filled by rules ("title contains mario", "everything on GBA") and by hand, in the order you choose.
 - **Game pages:** cover, description, genres, release date, developer, regions, size, screenshots, other versions, and which sources have the game.
 - **Downloads:** a background queue with several downloads at once, speed and progress, pause and resume, automatic retries, free-space check, and unpacking of zip, 7z and rar per console: on by default where emulators need it, with a recommendation at the first packed download. Downloads slow down when the device gets hot.
-- **Play:** starts a downloaded game in the emulator for its console. When none is installed, the app offers the right one and starts the game once it is there; for RetroArch it names the core to download. Android games (.apk, .xapk, .apks, .apkm) are installed through Android and then started like any app.
+- **Play:** starts a downloaded game in the emulator for its console. When none is installed, the app offers the right one and starts the game once it is there. RetroArch cores that a game needs are installed by the app. Android games (.apk, .xapk, .apks, .apkm) are installed through Android and then started like any app.
+- **Emulators:** setup finds the consoles in your library and installs the emulators for them one after the other, from Google Play or from their own projects. The Emulators page in the quick menu keeps them up to date.
+- **Updates and DLC:** listed on a game's page for RomM servers, with what is already on the device. When a source has a newer version of a game, Update appears beside Play.
+- **Community settings:** settings that other players use for a game on the same device or chip, offered for Eden, Azahar, Dolphin, PPSSPP and GameNative.
 - **Collections:** the collections on a RomM server show up as shelves, and Download All on a shelf gets the whole collection.
 - **RetroAchievements:** add your account to see each game's achievement badges on its page.
 - **Private HTTPS:** add your server's own certificate, or a certificate that identifies your device, in Settings.
@@ -35,9 +40,9 @@ A controller-first Android store front for your game collection. Connect a self-
 
 ## Install
 
-1. Download `EmulationStore-<version>.apk` from the [releases page](../../releases/latest).
+1. Download `Brekitt-<version>.apk` from the [releases page](../../releases/latest).
 2. Open it on your device and allow installing from that source if Android asks. The app isn't on Google Play.
-3. On first launch, follow the setup: allow all-files access so games can be saved into your ROM folders, pick your controller layout, your ROM and BIOS folders, and add a source.
+3. On first launch, follow the setup: allow all-files access so games can be saved into your ROM folders, pick your controller layout, your ROM and BIOS folders, and add a source. The app then finds your consoles and offers to install their emulators.
 
 Requires Android 8.0 or newer.
 
@@ -46,7 +51,7 @@ Requires Android 8.0 or newer.
 [Obtainium](https://github.com/ImranR98/Obtainium) can install the app and keep it up to date straight from the releases here. In Obtainium choose **Add App**, paste this address and tap **Add**:
 
 ```
-https://github.com/Vincitikus/Emulation-Store
+https://github.com/Vincitikus/Brekitt
 ```
 
 Each release is tagged `v<version>` and carries a single APK, so no extra settings are needed.
@@ -70,8 +75,8 @@ Root Folder
 Every release lists the SHA-256 checksum of its APK. Compare it with your download:
 
 ```sh
-sha256sum EmulationStore-<version>.apk        # Linux, macOS: shasum -a 256
-certutil -hashfile EmulationStore-<version>.apk SHA256   # Windows
+sha256sum Brekitt-<version>.apk        # Linux, macOS: shasum -a 256
+certutil -hashfile Brekitt-<version>.apk SHA256   # Windows
 ```
 
 All releases are signed with the same key. Its certificate SHA-256 fingerprint is:
@@ -80,7 +85,7 @@ All releases are signed with the same key. Its certificate SHA-256 fingerprint i
 3A:C2:67:D3:2C:73:9F:65:2F:2A:9D:45:06:96:03:14:7F:66:D2:23:FA:3F:24:D4:20:F4:F8:7E:31:A4:A0:8B
 ```
 
-Check the signature of an APK with `apksigner verify --print-certs EmulationStore-<version>.apk`. Android itself refuses an update signed with a different key.
+Check the signature of an APK with `apksigner verify --print-certs Brekitt-<version>.apk`. Android itself refuses an update signed with a different key.
 
 ## Credits
 

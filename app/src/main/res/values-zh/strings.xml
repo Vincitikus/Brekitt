@@ -277,14 +277,14 @@
     <string name="play_none_known">应用暂时没有适用于这台主机的安卓模拟器。</string>
     <string name="play_offer_title">安装 %1$s?</string>
     <string name="play_offer_text">此设备上还没有能运行 %1$s 游戏的应用。%2$s 可以运行。</string>
-    <string name="play_offer_core">它使用核心“%1$s”,由 Emulation Store 为你添加。</string>
+    <string name="play_offer_core">它使用核心“%1$s”,由 Brekitt 为你添加。</string>
     <string name="play_offer_downloading">正在下载… %1$d%%</string>
     <string name="play_offer_page">项目页面</string>
     <string name="play_core_title">RetroArch 已安装</string>
     <string name="play_core_text">请先打开一次,让它请求访问你的游戏,然后返回这里继续。</string>
     <string name="play_core_open">打开 RetroArch</string>
     <string name="core_title">安装 RetroArch 核心?</string>
-    <string name="core_text">此游戏需要核心“%1$s”。请按“允许”,然后在下一页按“使用此文件夹”。Emulation Store 会添加此核心,以后的核心不再询问。</string>
+    <string name="core_text">此游戏需要核心“%1$s”。请按“允许”,然后在下一页按“使用此文件夹”。Brekitt 会添加此核心,以后的核心不再询问。</string>
     <string name="core_allow">允许</string>
     <string name="core_play_anyway">仍然开始</string>
     <string name="core_installing">正在安装核心</string>
@@ -331,7 +331,7 @@
     <string name="qr_camera_failed">无法启动摄像头。请改用配对码。</string>
     <string name="qr_no_camera_title">此设备没有摄像头</string>
     <string name="qr_not_pairing">这不是 RomM 的配对二维码。</string>
-    <string name="qr_permission_denied">未允许使用摄像头。请在 Android 设置中允许 Emulation Store 使用摄像头，或改用配对码。</string>
+    <string name="qr_permission_denied">未允许使用摄像头。请在 Android 设置中允许 Brekitt 使用摄像头，或改用配对码。</string>
     <string name="qr_scan_again">重新扫描</string>
     <string name="qr_scan_button">扫描二维码</string>
     <string name="qr_scanned">已读取二维码：%2$s 的配对码 %1$s。按“保存”完成配对。</string>
@@ -388,8 +388,11 @@
     <string name="setup_bios_layout_text">网络共享、FTP 和网页文件夹应按如下方式存放 BIOS 文件</string>
     <string name="setup_bios_saved">BIOS 文件的保存位置</string>
     <string name="setup_bios_text">BIOS 文件保存在此文件夹，每个主机一个子文件夹。</string>
-    <string name="setup_file_access">允许文件访问</string>
-    <string name="setup_file_access_text">Emulation Store 会把游戏直接保存到模拟器读取的 ROM 文件夹，并检查哪些游戏已安装。只有为此应用开启文件访问权限后，Android 才允许这样做。</string>
+    <string name="setup_permissions">权限</string>
+    <string name="setup_file_access">文件访问</string>
+    <string name="setup_install_access">安装模拟器</string>
+    <string name="setup_install_access_text">Brekitt 可以下载并安装游戏所需的模拟器。Android 将其称为“安装未知应用”，只有为此应用开启后才允许。每次安装前仍会询问你。</string>
+    <string name="setup_file_access_text">Brekitt 会把游戏直接保存到模拟器读取的 ROM 文件夹，并检查哪些游戏已安装。只有为此应用开启文件访问权限后，Android 才允许这样做。</string>
     <string name="setup_games_saved">游戏的保存位置</string>
     <string name="setup_games_saved_text">游戏会下载到此文件夹，每个主机一个子文件夹。</string>
     <string name="setup_layout_bios_files">BIOS 文件</string>
@@ -530,7 +533,7 @@
     <string name="unzip_reason_emulator_opens">已安装 %s,它可直接打开压缩的游戏,更省空间。</string>
     <string name="unzip_reason_rar">模拟器无法打开 .rar 文件。</string>
     <string name="update_available">有可用更新</string>
-    <string name="update_available_text">Emulation Store %s 已发布。</string>
+    <string name="update_available_text">Brekitt %s 已发布。</string>
     <string name="update_checks">检查应用更新</string>
     <string name="update_checks_detail">每天一次，打开应用时</string>
     <string name="update_not_now">暂不</string>
@@ -539,7 +542,7 @@
     <string name="view_app_log">查看应用日志</string>
     <string name="view_app_log_detail">应用做了什么、出了什么问题，最新的在底部。</string>
     <string name="welcome_text">浏览你的游戏收藏，并直接下载到 ROM 文件夹。</string>
-    <string name="welcome_title">欢迎使用 Emulation Store</string>
+    <string name="welcome_title">欢迎使用 Brekitt</string>
     <string name="zoom_in">放大封面</string>
     <string name="zoom_out">缩小封面</string>
     <plurals name="bios_missing_count">
@@ -574,4 +577,28 @@
     <string name="home_app">用作主屏幕</string>
     <string name="home_app_detail">按主屏幕键会打开本应用。其他应用在快捷菜单中。</string>
     <string name="badge_downloaded">已下载</string>
+    <string name="setup_finding">正在查找你的主机</string>
+    <string name="setup_finding_text">正在读取来源中的游戏。游戏库较大时可能需要几分钟。</string>
+    <string name="setup_emulators">适合你主机的模拟器</string>
+    <string name="setup_emulators_text">已勾选你主机所需的模拟器。也可以勾选其他模拟器。</string>
+    <string name="setup_emulators_none">尚未找到主机。请勾选你想要的模拟器。</string>
+    <string name="setup_emulators_more">更多模拟器</string>
+    <string name="queue_title">正在安装 %1$d / %2$d</string>
+    <string name="queue_fetching">正在下载…</string>
+    <string name="queue_confirm">Android 安装前会询问。请选择“安装”。</string>
+    <string name="queue_store">请在 Google Play 中选择“安装”。安装完成后会自动返回并开始下一个。</string>
+    <string name="queue_page">请从网站下载并安装。安装完成后会开始下一个。</string>
+    <string name="queue_allow">Android 需要允许此应用安装模拟器。只需开启一次，然后返回。</string>
+    <string name="queue_allow_open">打开设置</string>
+    <string name="queue_cancelled">已取消</string>
+    <string name="queue_not_fitting">不支持此设备</string>
+    <string name="queue_failed">无法安装</string>
+    <string name="queue_ready">模拟器已就绪</string>
+    <string name="queue_partly">缺少部分模拟器</string>
+    <string name="queue_stop">停止</string>
+    <string name="queue_skipped">已跳过</string>
+    <string name="queue_tap">%1$s 已安装。点按继续。</string>
+    <plurals name="queue_install">
+        <item quantity="other">安装 %1$d 个模拟器</item>
+    </plurals>
 </resources>

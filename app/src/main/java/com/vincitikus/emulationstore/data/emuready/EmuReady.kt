@@ -139,7 +139,7 @@ class EmuReady(
 
     private fun ask(what: String, input: JsonObject): JsonElement {
         val url = "$base/$what".toHttpUrl().newBuilder().addQueryParameter("input", buildJsonObject { put("json", input) }.toString()).build()
-        val request = Request.Builder().url(url).header("User-Agent", "EmulationStore/$version").build()
+        val request = Request.Builder().url(url).header("User-Agent", "Brekitt/$version").build()
         return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $what")
             val answer = Json.parseToJsonElement(response.body.string()).jsonObject

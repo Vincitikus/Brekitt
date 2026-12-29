@@ -112,6 +112,9 @@ class AppContainer(
         appScope.launch { settings.settings.collect { com.vincitikus.emulationstore.data.emulators.EmulatorCatalog.learned = it.prefs.addedPackages } }
     }
     val installer = com.vincitikus.emulationstore.data.updates.AppInstaller(context, httpClient, settings)
+    val installQueue = com.vincitikus.emulationstore.data.updates.InstallQueue(
+        com.vincitikus.emulationstore.data.updates.DeviceInstalls(context, installer), settings, appScope,
+    )
     val emuReady = com.vincitikus.emulationstore.data.emuready.EmuReady(
         httpClient, runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0", emuReadySite,
     )

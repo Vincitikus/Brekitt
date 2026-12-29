@@ -34,7 +34,7 @@ import com.vincitikus.emulationstore.ui.theme.Neon
 import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import kotlinx.coroutines.launch
 
-/** Whether the app may read and write shared storage, and how to ask for it. */
+/** Whether Android allows the app something, and how to ask for it. */
 class FileAccess(val granted: Boolean, val request: () -> Unit)
 
 /** Tracks the all-files permission, re-checking whenever the screen comes back to the front. */
@@ -48,14 +48,23 @@ fun rememberFileAccess(): FileAccess {
         if (granted) container.installed.refresh()
         onPauseOrDispose { }
     }
-    val settingsScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        granted = StorageAccess.granted(context)
-    }
     val legacyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     return FileAccess(granted) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) runCatching { settingsScreen.launch(StorageAccess.settingsIntent(context)) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) container.installQueue.ask(listOf(StorageAccess.settingsIntent(context))) { StorageAccess.granted(context) }
         else runCatching { legacyPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) }
     }
+}
+
+/** Tracks whether this app may install others (emulators), re-checking whenever the screen comes back to the front. */
+@Composable
+fun rememberInstallAccess(): FileAccess {
+    val queue = LocalContainer.current.installQueue
+    var granted by remember { mutableStateOf(queue.mayInstall) }
+    LifecycleResumeEffect(Unit) {
+        granted = queue.mayInstall
+        onPauseOrDispose { }
+    }
+    return FileAccess(granted) { queue.askToInstall() }
 }
 
 /** The "Change" button drawn at the end of a folder card. Pressing anywhere on the card does the same. */
