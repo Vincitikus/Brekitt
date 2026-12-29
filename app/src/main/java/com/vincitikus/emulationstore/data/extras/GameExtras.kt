@@ -2,6 +2,7 @@ package com.vincitikus.emulationstore.data.extras
 
 import android.util.JsonReader
 import android.util.JsonToken
+import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
 import com.vincitikus.emulationstore.data.download.DownloadRepository
@@ -317,7 +318,8 @@ object RommExtras {
         }
         json.endObject()
         val file = name?.takeIf { it.isNotBlank() } ?: return null
-        if (missing || id <= 0 || FolderScanner.isJunk(file)) return null
+        // No update or DLC is a hidden file, and one missing among its pieces does not make it incomplete.
+        if (missing || id <= 0 || FolderScanner.isJunk(file) || file.startsWith(".")) return null
         // Kept only when it can still turn out to be an extra: the rest of a large game is dropped here.
         val named = folder.orEmpty().lowercase().split('/').any { ExtraKind.of(null, listOf(it)) != null } || ExtraKind.of(null, emptyList(), file) != null
         val manual = category?.lowercase() == Manual && file.endsWith(".pdf", ignoreCase = true)
@@ -434,7 +436,10 @@ class GameExtras(
                 ExtraStatus(file, ExtraState.Downloading, shown.copy(bytesDone = done, bytesTotal = file.sizeBytes))
             }
             pieces.all { it.state == ExtraState.Installed } -> ExtraStatus(file, ExtraState.Installed)
-            else -> ExtraStatus(file, ExtraState.Missing, pieces.firstNotNullOfOrNull { one -> one.download?.takeIf { it.status == DownloadStatus.Failed } })
+            else -> ExtraStatus(file, ExtraState.Missing, pieces.also { all ->
+                val absent = all.filter { it.state == ExtraState.Missing }
+                AppLog.info(Tag, "${file.name}: ${absent.size} of ${all.size} pieces not here, such as ${absent.take(5).map { it.file.inside }}")
+            }.firstNotNullOfOrNull { one -> one.download?.takeIf { it.status == DownloadStatus.Failed } })
         }
     }
 
@@ -451,6 +456,7 @@ class GameExtras(
     private val known = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, GamePage>>()
 
     private companion object {
+        const val Tag = "Extras"
         const val KeepMs = 10 * 60 * 1000L
     }
 }

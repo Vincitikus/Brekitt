@@ -100,7 +100,8 @@ class GameNameTest {
 
     @Test fun anUnpackedUpdateStaysWithItsGame() {
         val root = "roms/switch-2/Tennis [0400D4201C6EA000][v327680]"
-        val names = listOf("main" to "updates/327680/exefs", "data.bin" to "updates/327680/romfs/a", "main" to "base/exefs", "pack.nsp" to "dlc")
+        val names = listOf("main" to "updates/327680/exefs", "data.bin" to "updates/327680/romfs/a", "main" to "base/exefs", "pack.nsp" to "dlc",
+            ".listing" to "updates", ".listing" to "updates/327680/exefs")
         val files = names.mapIndexed { i, (name, at) -> """{"id":${i + 1},"file_name":"$name","file_path":"$root/$at","file_size_bytes":${i + 5}}""" }.joinToString(",")
         val listed = RommExtras.parse("""{"id":5,"full_path":"$root","files":[$files]}""".reader())
         assertEquals(listOf("updates/327680/romfs/a", "updates/327680/exefs", "dlc"), listed.map { it.folders.joinToString("/") })

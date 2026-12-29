@@ -79,6 +79,9 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
     val picked = missing.filter { it.downloadKey in ticked }
     val first = remember { FocusRequester() }
     val folder = files.firstOrNull { it.file.pieces.isEmpty() }?.let { ExtraStorage.systemDir(settings, it.file.system) }
+    // Files that the user keeps elsewhere are named where they are, as long as nothing would go into the app's own folder.
+    val elsewhere = if (folder == null || missing.isNotEmpty()) null
+        else files.mapNotNull { it.here?.parentFile }.firstOrNull { !it.startsWith(folder) }
 
     val armsx3 = remember(system) { if (system == "ps3" && settings.prefs.installButtons) Armsx3.installed(context) else null }
     val installNone = str(R.string.extras_install_none)
@@ -135,7 +138,7 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
                 ) {
                     Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
                     Column(Modifier.padding(start = 12.dp)) {
-                        Text(status.file.name, color = Neon.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(status.file.name, color = Neon.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
                             listOfNotNull(status.file.sizeBytes.takeIf { it > 0 }?.let(::formatBytes), label).joinToString(" · "),
                             color = if (failure != null && status.state == ExtraState.Missing) Neon.Error else if (status.state == ExtraState.Missing) Neon.TextDim else tint,
@@ -146,9 +149,9 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
             }
         }
         if (folder != null) {
-            val emulator = scanningEmulator(system)
+            val emulator = scanningEmulator(system).takeIf { elsewhere == null }
             Text(
-                if (emulator != null) str(R.string.extras_add_folder, emulator, folder.path) else str(R.string.extras_saved_in, folder.path),
+                if (emulator != null) str(R.string.extras_add_folder, emulator, folder.path) else str(R.string.extras_saved_in, (elsewhere ?: folder).path),
                 color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp),
             )
         }

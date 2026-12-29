@@ -92,5 +92,7 @@ object FolderScanner {
     private val Junk = setOf(
         "@eadir", "#recycle", "@recycle", "\$recycle.bin", "system volume information", "lost+found", "__macosx",
         ".ds_store", "thumbs.db", "desktop.ini", ".trashes", ".spotlight-v100", ".fseventsd", ".stfolder", ".stversions", ".sync",
+        // Left behind by a computer that fetched a folder over FTP.
+        ".listing",
     )
 }
