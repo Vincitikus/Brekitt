@@ -54,6 +54,8 @@ https://github.com/Vincitikus/Brekitt
 
 Each release is tagged `v<version>` and carries a single APK, so no extra settings are needed.
 
+The app also has a built-in updater if you would rather not use obtanium.
+
 ### Folder layout
 
 Network sources (RomM, FTP, Network Share (NAS/SMB), or Web Server) and local folders are expected to look like this:
