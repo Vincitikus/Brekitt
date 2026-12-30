@@ -62,9 +62,10 @@ Network sources (RomM, FTP, Network Share (NAS/SMB), or Web Server) and local fo
 Root Folder
   ↳ roms/
       ↳ <console>/
-          ↳ <game folder>
-              ↳ <updates and dlc> #the updates and dlc folders can also be separate
+          ↳ <game folder>/
               ↳ <game files>
+              ↳ <updates and dlc>/ #the updates and dlc folders can also be separate
+                  ↳ <update and dlc files>
   ↳ bios/
       ↳ <console>/
           ↳ <bios files>
