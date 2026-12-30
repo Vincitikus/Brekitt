@@ -46,7 +46,7 @@ Requires Android 8.0 or newer.
 
 ### Updates with Obtainium
 
-[Obtainium](https://github.com/ImranR98/Obtainium) can install the app and keep it up to date straight from the releases here. In Obtainium choose **Add App**, paste this address and tap **Add** or the **+** sign:
+[Obtainium](https://github.com/ImranR98/Obtainium) can install the app and keep it up to date straight from the releases here. In Obtainium choose **Add App**, paste this address and tap the **+** sign:
 
 ```
 https://github.com/Vincitikus/Brekitt
@@ -56,15 +56,17 @@ Each release is tagged `v<version>` and carries a single APK, so no extra settin
 
 ### Folder layout
 
-File servers and local folders are expected to look like this, with one folder per console:
+Network sources (RomM, FTP, Network Share (NAS/SMB), or Web Server) and local folders are expected to look like this, with one folder per console:
 
 ```
 Root Folder
-  ↳ roms
-      ↳ <console>
-          ↳ <games>
+  ↳ roms/
+      ↳ <console>/
+          ↳ <game folder>
+              ↳ <updates and dlc> #the updates and dlc folders can also be separate
+              ↳ <game files>
   ↳ bios/
-      ↳ <console>
+      ↳ <console>/
           ↳ <bios files>
 ```
 
