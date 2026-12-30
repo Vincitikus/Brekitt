@@ -2,6 +2,7 @@ package com.vincitikus.brekitt.data.library
 
 import com.vincitikus.brekitt.data.download.RomStorage
 import com.vincitikus.brekitt.data.emulators.IisuShortcuts
+import com.vincitikus.brekitt.data.extras.ExtraFolders
 import com.vincitikus.brekitt.data.settings.AppSettings
 import com.vincitikus.brekitt.data.settings.SettingsRepository
 import com.vincitikus.brekitt.data.systems.FileNameTags
@@ -76,9 +77,9 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
         _snapshot.value = withContext(Dispatchers.IO) { scan(current) }
     }
 
-    /** What [dir] holds besides unfinished downloads and the shortcuts made for iiSU. */
+    /** What [dir] holds besides unfinished downloads, the shortcuts made for iiSU, and folders with only updates and DLC. */
     private fun games(dir: File): List<String>? =
-        dir.list()?.filterNot { RomStorage.isPartial(it) || IisuShortcuts.isShortcut(File(dir, it)) }
+        dir.list()?.filterNot { RomStorage.isPartial(it) || IisuShortcuts.isShortcut(File(dir, it)) || ExtraFolders.isWithoutGame(File(dir, it)) }
 
     private fun scan(current: AppSettings): Snapshot {
         fun names(dir: File, system: String?): Snapshot.Names? {

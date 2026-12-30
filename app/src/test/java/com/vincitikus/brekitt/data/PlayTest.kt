@@ -266,6 +266,44 @@ class PlayTest {
         assertThrows(java.io.FileNotFoundException::class.java) { provider.openDocument(cue.path, "rw", null) }
     }
 
+    /** The files Eden mounts for the game at [address]: it lists the folder above the game's ID, one level deep. */
+    private fun mounted(address: android.net.Uri): List<String> {
+        val provider = GameFolderProvider()
+        val tree = DocumentsContract.getTreeDocumentId(address)
+        val parent = DocumentsContract.getDocumentId(address).substringBeforeLast('/')
+        return provider.queryChildDocuments(parent, null, null as String?).use { rows ->
+            generateSequence { if (rows.moveToNext()) Triple(rows.getString(0), rows.getString(1), rows.getString(2)) else null }.toList()
+        }.filter { it.third != DocumentsContract.Document.MIME_TYPE_DIR && it.second.endsWith(".nsp") }.map { (id, name, _) ->
+            assertTrue(id, provider.isChildDocument(tree, id))
+            provider.openDocument(id, "r", null).close()
+            name
+        }
+    }
+
+    @Test fun edenGetsTheUpdatesAndDlcInRommsFolders() {
+        install("dev.eden.eden_emulator")
+        val dir = File(context.cacheDir, "switch").apply { deleteRecursively(); mkdirs() }.canonicalFile
+        fun file(path: String, size: Int = 1) = File(dir, path).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(size)) }
+        fun start(game: File) = EmulatorCatalog.installed(context, "switch").first().let { it.emulator.intent(context, it.packageName, game, "switch") }.data!!
+
+        val game = file("Kart/Kart.nsp")
+        file("Kart/update/v2/Kart v2.nsp", 50); file("Kart/dlc/Pack.nsp"); file("Kart/dlc/Next.nsp.part"); file("Other.nsp")
+        // The update is the larger file, and still not the game.
+        assertEquals(game, EmulatorCatalog.playFile(File(dir, "Kart"), "switch"))
+        assertEquals(listOf("Kart.nsp", "Pack.nsp", "Kart v2.nsp"), mounted(start(game)))
+
+        // A game of a single file has them in the folder of its name.
+        val single = file("Tennis.nsp", 7)
+        assertEquals(context.packageName + ".files", start(single).authority)
+        file("Tennis/dlc/Racket.nsp")
+        val address = start(single)
+        assertEquals(listOf("Racket.nsp"), mounted(address))
+        GameFolderProvider().openDocument(DocumentsContract.getDocumentId(address), "r", null).use { assertEquals(7, it.statSize) }
+        assertThrows(java.io.FileNotFoundException::class.java) { GameFolderProvider().openDocument("$dir/Tennis/Other.nsp", "r", null) }
+        // A game without any is started as before.
+        assertEquals(context.packageName + ".files", start(File(dir, "Other.nsp")).authority)
+    }
+
     @Test fun playTimeRunsFromStartingAGameUntilTheAppIsLookedAtAgain() {
         val store = File(context.cacheDir, "play-times-test.json").apply { delete() }
         val minute = 60_000L

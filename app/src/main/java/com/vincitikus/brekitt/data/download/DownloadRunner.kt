@@ -18,6 +18,7 @@ import com.vincitikus.brekitt.data.source.RemoteStream
 import com.vincitikus.brekitt.data.romm.RommApi
 import com.vincitikus.brekitt.data.source.WebSource
 import com.vincitikus.brekitt.data.emulators.IisuShortcuts
+import com.vincitikus.brekitt.data.extras.ExtraFolders
 import com.vincitikus.brekitt.data.systems.FileNameTags
 import com.vincitikus.brekitt.data.systems.GameFiles
 import com.vincitikus.brekitt.data.util.AppLog
@@ -342,7 +343,9 @@ class DownloadRunner(
         }
         progress.checkCancelledNow()
         val placed = RomStorage.installExtracted(unpacked, parent, FileNameTags.stripExtension(item.fileName))
-        if (target.exists() && target != placed) target.deleteRecursively()
+        // Updates and DLC stay in the folder, which is now the one beside the game.
+        if (target.isDirectory && target != placed) target.listFiles().orEmpty().filterNot { it in ExtraFolders.of(target) }.forEach { it.deleteRecursively() }
+        if (target != placed && target.list()?.isEmpty() != false) target.deleteRecursively()
         staging.deleteRecursively()
         return true
     }
@@ -518,7 +521,15 @@ class DownloadRunner(
             if (moved) old.renameTo(target)
             throw UserMessageException(applicationContext.getString(R.string.error_cant_save))
         }
-        if (moved) old.deleteRecursively()
+        if (!moved) return
+        // Renamed over, not copied: updates and DLC can be larger than the game, and one may be arriving right now.
+        if (old.isDirectory && target.isDirectory) try {
+            ExtraFolders.move(old, target)
+        } catch (e: IOException) {
+            AppLog.warn(Tag, "Updates or DLC could not be moved, so ${old.name} stays", e)
+            return
+        }
+        old.deleteRecursively()
     }
 
     /** Deletes the older version [item] was downloaded to replace, once the new one is really there under its own name. */
@@ -531,17 +542,18 @@ class DownloadRunner(
         if (!sameName || !old.exists() || new.canonicalFile == old.canonicalFile || old.canonicalFile.parentFile != RomStorage.systemDir(current, item.system).canonicalFile) return
         try {
             keepSaves(old, new)
+            ExtraFolders.move(ExtraFolders.home(old), ExtraFolders.home(new))
         } catch (e: IOException) {
-            AppLog.warn(Tag, "The older version ${old.name} stays, because its saves could not be copied", e)
+            AppLog.warn(Tag, "The older version ${old.name} stays, because its saves, updates or DLC could not be brought over", e)
             return
         }
         IisuShortcuts.removeFor(item.system, old)
-        if (RomStorage.delete(old)) AppLog.info(Tag, "Deleted the older version ${old.name}, which ${new.name} replaces")
+        if (RomStorage.deleteGame(old)) AppLog.info(Tag, "Deleted the older version ${old.name}, which ${new.name} replaces")
     }
 
     /** Copies the saves and the like that go with [old] to where [new] is looked for them: inside its folder, or beside it under its name. */
     private fun keepSaves(old: File, new: File) {
-        val inside = if (old.isDirectory) old.walkTopDown().filter { it.isFile && GameFiles.isCompanion(it.name) }.toList() else emptyList()
+        val inside = if (old.isDirectory) old.walkTopDown().onEnter { it.parentFile != old || ExtraFolders.kindOf(it.name) == null }.filter { it.isFile && GameFiles.isCompanion(it.name) }.toList() else emptyList()
         if (inside.isNotEmpty() && !new.isDirectory) throw IOException("${old.name} holds ${inside.size} files besides the game")
         inside.forEach { file -> File(new, file.relativeTo(old).path).let { if (!it.exists()) file.copyTo(it) } }
         val base = if (old.isDirectory) old.name else FileNameTags.stripExtension(old.name)
@@ -551,10 +563,10 @@ class DownloadRunner(
         }
     }
 
-    /** Copies what [installed] holds besides the game's own files, such as saves, into [fresh], which takes its place. */
+    /** Copies what [installed] holds besides the game's own files, such as saves, into [fresh], which takes its place. Updates and DLC are moved by [replace]. */
     private fun keepOwnFiles(installed: File, fresh: File) {
         if (!installed.isDirectory) return
-        installed.walkTopDown().filter { it.isFile }.forEach { file ->
+        installed.walkTopDown().onEnter { it.parentFile != installed || ExtraFolders.kindOf(it.name) == null }.filter { it.isFile }.forEach { file ->
             val place = File(fresh, file.relativeTo(installed).path)
             if (!place.exists()) file.copyTo(place)
         }

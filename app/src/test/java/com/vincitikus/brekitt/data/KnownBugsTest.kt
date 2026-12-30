@@ -147,6 +147,20 @@ class KnownBugsTest {
         assertTrue(container.settings.current.prefs.replacing.isEmpty())
     }
 
+    @Test fun updatesAndDlcMoveToTheNewVersionOfTheirGame() = runBlocking {
+        val old = file("gba/Game (USA).gba", "old")
+        file("gba/Game (USA)/dlc/Pack.gba", "pack")
+        val new = item("Game (USA) (Rev 1).gba")
+        container.settings.updatePrefs { it.copy(replacing = mapOf(new.gameKey to old.path)) }
+        withTimeout(10_000) { container.settings.settings.first { it.prefs.replacing.isNotEmpty() } }
+        dao.upsert(new)
+        answer = { ok("new game".toByteArray()).build() }
+        runner.run(new)
+        assertFalse(old.exists())
+        assertEquals("pack", File(roms, "gba/Game (USA) (Rev 1)/dlc/Pack.gba").readText())
+        assertEquals(setOf("Game (USA) (Rev 1).gba", "Game (USA) (Rev 1)"), File(roms, "gba").list()!!.toSet())
+    }
+
     @Test fun aSaveFileBesideADeletedGameIsNotTheGame() {
         file("gba/Game.sav")
         assertNull(RomStorage.findInstalled(container.settings.current, "gba", "Game.gba"))
@@ -274,7 +288,7 @@ class KnownBugsTest {
         val card = "/storage/1234-ABCD"
         val settings = AppSettings(UserPrefs(romRoot = card), emptyList())
         assertTrue(settings.biosRoot.path, settings.biosRoot.path.startsWith("$card/"))
-        assertTrue(ExtraStorage.defaultDir(settings, "switch").path, ExtraStorage.defaultDir(settings, "switch").path.startsWith("$card/"))
+        assertTrue(ExtraStorage.systemDir(settings, "switch").path, ExtraStorage.systemDir(settings, "switch").path.startsWith("$card/"))
     }
 
     @Test fun aPs3GameWithoutADiscFileKeepsItsFolder() {

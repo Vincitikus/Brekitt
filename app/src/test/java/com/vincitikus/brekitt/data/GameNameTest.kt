@@ -94,8 +94,43 @@ class GameNameTest {
         // "update.nsp" is anybody's, except in the game's own folder.
         file("updates/switch/update.nsp")
         assertNull(find(extra(ExtraKind.Update, "update.nsp")))
-        val own = file("roms/switch/Zelda Tears of the Kingdom [0100F2C0115B6000][v0]/update/update.nsp")
+        val own = file("roms/switch/Zelda Tears of the Kingdom [0100F2C0115B6000][v0]/update/update.nsp", 10)
         assertEquals(own, find(extra(ExtraKind.Update, "update.nsp")))
+    }
+
+    @Test fun whatTheAppSavedBesideTheGamesBeforeIsStillFound() {
+        val game = "Zelda Tears of the Kingdom [0100F2C0115B6000][v0]"
+        file("roms/switch/$game/game.nsp")
+        val old = file("updates and dlc/switch/$game/updates/update.nsp", 10)
+        val wanted = extra(ExtraKind.Update, "update.nsp")
+        assertEquals(old, find(wanted))
+        // A new one goes where RomM has it.
+        assertEquals(File(folder.root, "roms/switch/$game/update/update.nsp"), ExtraStorage.target(settings, wanted))
+    }
+
+    @Test fun aGameOfOneFileHasItsExtrasInAFolderOfItsName() {
+        val game = file("roms/switch/Zelda TOTK [0100F2C0115B6000][v0].xci")
+        val wanted = extra(ExtraKind.Dlc, "Pack.nsp")
+        val place = File(folder.root, "roms/switch/Zelda TOTK [0100F2C0115B6000][v0]/dlc/Pack.nsp")
+        assertEquals(place, ExtraStorage.target(settings, wanted))
+        file("roms/switch/Zelda TOTK [0100F2C0115B6000][v0]/dlc/Pack.nsp", 10)
+        assertEquals(place, find(wanted))
+        // The folder is not taken for the game, and goes when the game goes.
+        assertEquals(game, RomStorage.findInstalled(settings, "switch", wanted.game))
+        assertTrue(RomStorage.deleteGame(game))
+        assertFalse(place.exists())
+        file("roms/switch/${wanted.game}/update/update.nsp")
+        assertNull(RomStorage.findInstalled(settings, "switch", wanted.game))
+        assertNull(RomStorage.findInstalled(settings, "switch", "Zelda™ Tears of the Kingdom [0100F2C0115B6000][v0].nsp"))
+    }
+
+    @Test fun oneFolderForBothIsToldApartFileByFile() {
+        fun of(name: String, vararg folders: String) = ExtraKind.of(null, folders.toList(), name)
+        assertEquals(ExtraKind.Dlc, of("Game Pack [0100F2C0115B7001][v0].nsp", "updates and dlc"))
+        assertEquals(ExtraKind.Update, of("Game [0100F2C0115B6800][v65536].nsp", "updates and dlc"))
+        assertEquals(ExtraKind.Dlc, of("pack.pkg", "Updates and DLC", "dlc"))
+        assertEquals(ExtraKind.Dlc, of("Game (DLC).pkg", "updates and dlc"))
+        assertEquals(ExtraKind.Update, of("Game 1.01.pkg", "updates and dlc"))
     }
 
     @Test fun aNewerUpdateHereIsNoticed() {

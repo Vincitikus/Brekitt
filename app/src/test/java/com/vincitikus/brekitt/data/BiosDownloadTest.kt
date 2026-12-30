@@ -466,7 +466,7 @@ class BiosDownloadTest {
         assertArrayEquals(zipped, File(folder, "$name/$name").readBytes())
     }
 
-    @Test fun updatesAndDlcStayOutOfTheGameAndGoBesideTheRomFolder() = runBlocking {
+    @Test fun updatesAndDlcAreFetchedOnTheirOwnIntoTheGamesFolder() = runBlocking {
         val name = "Kart 8 [0100]"
         val files = listOf(
             "Kart 8.nsp" to ByteArray(50_000) { 1 }, "extra/readme.txt" to "hi".toByteArray(),
@@ -493,12 +493,21 @@ class BiosDownloadTest {
         val extras = listed.map { com.vincitikus.brekitt.data.extras.ExtraFile(it.kind, "romm", it.id, it.name, it.size, "switch", name, "Kart 8", null) }
         container.extras.download(extras)
         while (true) runner.run(dao.claimNext() ?: break)
-        val beside = File(temp.root, "updates and dlc/switch/$name")
-        assertArrayEquals(files[2].second, File(beside, "updates/Kart 8 [v65536].nsp").readBytes())
+        val beside = target
+        assertArrayEquals(files[2].second, File(beside, "update/Kart 8 [v65536].nsp").readBytes())
         assertArrayEquals(files[3].second, File(beside, "dlc/Kart 8 Booster.nsp").readBytes())
         assertEquals(listOf("Installed", "Installed"), container.extras.observe(extras).first().map { it.state.name })
         // Nothing is left half done beside them.
-        assertEquals(setOf("Kart 8 [v65536].nsp"), File(beside, "updates").list()!!.toSet())
+        assertEquals(setOf("Kart 8 [v65536].nsp"), File(beside, "update").list()!!.toSet())
+        assertEquals(setOf("Kart 8.nsp", "extra", "update", "dlc"), target.list()!!.toSet())
+
+        // A new copy of the game leaves them where they are.
+        dao.upsert(item)
+        runner.run(dao.claimNext()!!)
+        assertEquals(dao.get(item.gameKey)!!.error, DownloadStatus.Completed, dao.get(item.gameKey)!!.status)
+        assertEquals(setOf("Kart 8.nsp", "extra", "update", "dlc"), target.list()!!.toSet())
+        assertArrayEquals(files[3].second, File(beside, "dlc/Kart 8 Booster.nsp").readBytes())
+        assertEquals(listOf(name), target.parentFile!!.list()!!.toList())
     }
 
     @Test fun aGameOfSeveralDiscsComesFileByFileWithItsPlaylist() = runBlocking {

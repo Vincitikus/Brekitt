@@ -108,7 +108,7 @@ class DownloadRepository(
         startWorker()
     }
 
-    /** Adds an update or DLC file to the queue, or re-queues it. It is saved as it comes, beside the games. */
+    /** Adds an update or DLC file to the queue, or re-queues it. It is saved as it comes, in the game's folder. */
     suspend fun enqueueExtra(file: ExtraFile) {
         if (dao.get(file.downloadKey)?.status?.isActive == true) return
         dao.upsert(

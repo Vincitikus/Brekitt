@@ -53,7 +53,7 @@ import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 
-/** The emulator that finds updates and DLC by itself once their folder is added to it, by console. */
+/** The emulator that finds updates and DLC by itself once the console's games folder is added to it, by console. */
 private fun scanningEmulator(system: String): String? = when (system) {
     "switch", "switch-2" -> "Eden"
     "wiiu" -> "Cemu"
@@ -81,6 +81,7 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
     val picked = missing.filter { it.downloadKey in ticked }
     val first = remember { FocusRequester() }
     val folder = files.firstOrNull { it.file.pieces.isEmpty() }?.let { ExtraStorage.systemDir(settings, it.file.system) }
+    val place = remember(folder, kind) { files.firstOrNull { it.file.pieces.isEmpty() }?.let { ExtraStorage.target(settings, it.file).parentFile } }
     // Files that the user keeps elsewhere are named where they are, as long as nothing would go into the app's own folder.
     val elsewhere = if (folder == null || offered.isNotEmpty()) null
         else files.mapNotNull { (it.here ?: it.newer)?.parentFile }.firstOrNull { !it.startsWith(folder) }
@@ -116,7 +117,8 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
         maxWidth = 600.dp,
     ) {
         PopupFocus(first, files.size)
-        Column(Modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Leaves room for the two lines about the folder below.
+        Column(Modifier.heightIn(max = 165.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             files.forEachIndexed { index, status ->
                 val isTicked = status.file.downloadKey in ticked
                 val shape = RoundedCornerShape(10.dp)
@@ -153,7 +155,12 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
         if (folder != null) {
             val emulator = scanningEmulator(system).takeIf { elsewhere == null }
             Text(
-                if (emulator != null) str(R.string.extras_add_folder, emulator, folder.path) else str(R.string.extras_saved_in, (elsewhere ?: folder).path),
+                when {
+                    emulator == null -> str(R.string.extras_saved_in, (elsewhere ?: place ?: folder).path)
+                    // Eden is handed them with the game; only other launchers leave it to find them alone.
+                    emulator == "Eden" && settings.options(system).extrasFolder.isNullOrBlank() -> str(R.string.extras_handed_over, emulator, folder.path)
+                    else -> str(R.string.extras_add_folder, emulator, folder.path)
+                },
                 color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp),
             )
         }

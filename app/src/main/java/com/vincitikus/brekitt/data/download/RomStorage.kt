@@ -1,6 +1,7 @@
 package com.vincitikus.brekitt.data.download
 
 import com.vincitikus.brekitt.data.emulators.IisuShortcuts
+import com.vincitikus.brekitt.data.extras.ExtraFolders
 import com.vincitikus.brekitt.data.settings.AppSettings
 import com.vincitikus.brekitt.data.systems.FileNameTags
 import com.vincitikus.brekitt.data.systems.GameFiles
@@ -62,14 +63,21 @@ object RomStorage {
      * A save or a picture under the game's name is not the game. Without either, a file whose
      * name differs only in the way it is written, or that is another version of the game, unless
      * it could as well be one of [siblings], the other games of the library with that title.
+     * A folder with nothing but updates and DLC in it is not the game either.
      */
     fun findInstalled(settings: AppSettings, system: String, fileName: String, siblings: List<String> = emptyList()): File? {
         val dir = systemDir(settings, system)
-        File(dir, safeName(fileName)).takeIf { it.exists() }?.let { return it }
+        File(dir, safeName(fileName)).takeIf { it.exists() && !ExtraFolders.isWithoutGame(it) }?.let { return it }
         val base = matchName(FileNameTags.stripExtension(fileName))
         val games = dir.listFiles()?.filter { !isPartial(it.name) && !IisuShortcuts.isShortcut(it) }.orEmpty()
-        games.firstOrNull { baseOf(it, system) == base }?.let { return it }
-        return sameGame(fileName, siblings, games.filter { isGame(it, system) }, { it.name }) { GameName.of(it.name) }
+        games.firstOrNull { baseOf(it, system) == base && !ExtraFolders.isWithoutGame(it) }?.let { return it }
+        // Only a folder that would be the game is looked into: a console can have thousands.
+        var others = games.filter { isGame(it, system) }
+        while (true) {
+            val found = sameGame(fileName, siblings, others, { it.name }) { GameName.of(it.name) } ?: return null
+            if (!ExtraFolders.isWithoutGame(found)) return found
+            others = others - found
+        }
     }
 
     /** Whether [file] can be a game under some other name than the one asked for. */
@@ -103,6 +111,12 @@ object RomStorage {
     }
 
     fun delete(file: File): Boolean = if (file.isDirectory) file.deleteRecursively() else file.delete()
+
+    /** Deletes [game] with its updates and DLC, which for a game of a single file are in a folder beside it. */
+    fun deleteGame(game: File): Boolean {
+        val extras = ExtraFolders.home(game).takeIf { it != game && ExtraFolders.isWithoutGame(it) }
+        return delete(game).also { if (it) extras?.deleteRecursively() }
+    }
 
     fun isPartial(name: String): Boolean = name.endsWith(PartSuffix) || name.endsWith(StagingSuffix)
 
@@ -184,6 +198,8 @@ object RomStorage {
         val from = single ?: root
         val name = if (single != null && single.extension.isNotEmpty()) "$baseName.${single.extension}" else baseName
         val target = File(systemDir, safeName(name))
+        // The updates and DLC in the folder that is replaced belong to the new copy as well.
+        if (target.isDirectory && from.isDirectory) ExtraFolders.move(target, from)
         if (target.exists()) target.deleteRecursively()
         if (!from.renameTo(target)) {
             from.copyRecursively(target, overwrite = true)

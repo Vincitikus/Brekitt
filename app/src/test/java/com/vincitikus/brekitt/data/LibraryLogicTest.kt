@@ -153,6 +153,17 @@ class LibraryLogicTest {
         assertFalse(FolderScanner.isJunk("Game (USA)"))
     }
 
+    @Test fun aGameWithUpdateAndDlcFoldersIsOneGame() {
+        val files = tree(
+            "switch/Kart/Kart.nsp", "switch/Kart/update/Kart v2.nsp", "switch/Kart/dlc/Pack 1.nsp", "switch/Kart/dlc/Pack 2.nsp",
+            "switch/Alone/Alone.nsp", "switch/Leftover/update/Leftover v2.nsp", "switch/DLC Quest/DLC Quest.nsp",
+        )
+        assertEquals(
+            setOf("Kart" to true, "Alone.nsp" to false, "DLC Quest.nsp" to false),
+            FolderScanner.scan(files, "switch").map { it.name to it.isDirectory }.toSet(),
+        )
+    }
+
     @Test fun anUnpackedGameIsItsWholeFolder() {
         val files = tree(
             "xbox360/Halo/default.xex",

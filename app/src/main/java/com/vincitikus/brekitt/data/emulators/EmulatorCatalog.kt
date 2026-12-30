@@ -9,7 +9,10 @@ import androidx.activity.ComponentActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.vincitikus.brekitt.data.extras.ExtraFolders
+import com.vincitikus.brekitt.data.extras.ExtraKind
 import com.vincitikus.brekitt.data.systems.GameFiles
+import com.vincitikus.brekitt.data.systems.SystemCatalog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -33,6 +36,21 @@ class Emulator(
     class Start(val packageName: String, val file: File, val uri: Uri, val system: String, private val context: Context) {
         /** The file's address for an emulator that also opens the files beside it. */
         fun uriInFolder(): Uri = GameFolderProvider.share(context, packageName, file)
+
+        /**
+         * The file's address for an emulator that takes every update and DLC it finds in the
+         * folder of the game it is started with. A game without any gets its plain address.
+         */
+        fun uriWithExtras(): Uri {
+            val parent = file.parentFile ?: return uri
+            val beside = ExtraFolders.home(file)
+            return when {
+                ExtraFolders.of(beside).isNotEmpty() -> GameFolderProvider.share(context, packageName, File(beside, file.name))
+                // The console's own folder is not a game's: the emulator would open every game in it.
+                SystemCatalog.find(parent.name)?.slug != system && ExtraFolders.of(parent).isNotEmpty() -> uriInFolder()
+                else -> uri
+            }
+        }
     }
 
     fun intent(context: Context, packageName: String, file: File, system: String): Intent {
@@ -190,10 +208,10 @@ object EmulatorCatalog {
             // An unpacked game is started by the plain path of its folder, never by a file in it.
             unpackedSwitchGame(start.file)?.let {
                 Intent(Intent.ACTION_VIEW).setComponent(ComponentName(start.packageName, activity)).putExtra("exefs_path", it.absolutePath)
-            } ?: view(start, activity)
+            } ?: view(start, activity).setDataAndType(start.uriWithExtras(), "application/octet-stream")
         },
         Emulator("eden", "Eden", listOf("dev.eden.eden_emulator", "dev.legacy.eden_emulator"), setOf("switch", "switch-2")) {
-            view(it, "org.yuzu.yuzu_emu.activities.EmulationActivity", "android.nfc.action.TECH_DISCOVERED")
+            view(it, "org.yuzu.yuzu_emu.activities.EmulationActivity", "android.nfc.action.TECH_DISCOVERED").setDataAndType(it.uriWithExtras(), "application/octet-stream")
         },
         Emulator("melonds", "melonDS", listOf("me.magnum.melonds"), setOf("nds")) { extra(it, "me.magnum.melonds.ui.emulator.EmulatorActivity", "uri") },
         Emulator("m64plus", "M64Plus FZ", listOf("org.mupen64plusae.v3.fzurita.pro", "org.mupen64plusae.v3.fzurita", "org.mupen64plusae.v3.alpha"), setOf("n64")) {
@@ -261,18 +279,20 @@ object EmulatorCatalog {
 
     /**
      * The file an emulator is given for a game of [system] on this device: the game's file, or for a game
-     * kept as a folder its playlist, its cue sheet, its program, else its largest game file.
+     * kept as a folder its playlist, its cue sheet, its program, else its largest game file. Never an
+     * update or DLC, which can be larger than the game.
      */
     fun playFile(game: File, system: String? = null): File? {
         if (game.isFile) return game
         // Unpacked Switch and PS3 games are known by their folders. Looking there first also
         // keeps the thousands of files such a game can hold from being walked.
-        (listOf(game) + game.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }).forEach { folder ->
+        (listOf(game) + game.listFiles().orEmpty().filter { it.isDirectory && ExtraFolders.kindOf(it.name) == null }.sortedBy { it.name }).forEach { folder ->
             for (path in listOf("exefs/main", "PS3_GAME/USRDIR/EBOOT.BIN")) File(folder, path).takeIf { it.isFile }?.let { return it }
         }
-        val files = game.walkTopDown().maxDepth(3).filter { it.isFile }.toList()
+        val files = game.walkTopDown().maxDepth(3).onEnter { it.parentFile != game || ExtraFolders.kindOf(it.name) == null }.filter { it.isFile }.toList()
         for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx", "scummvm", "dirksimple", "ogv", "ldb", "dcb")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
         files.firstOrNull { it.name.equals("EBOOT.PBP", ignoreCase = true) || it.name.equals("EBOOT.BIN", ignoreCase = true) }?.let { return it }
-        return files.filter { GameFiles.isGameFile(it.name, system) }.maxByOrNull { it.length() }
+        val games = files.filter { GameFiles.isGameFile(it.name, system) }
+        return games.filter { ExtraKind.of(null, emptyList(), it.name) == null }.ifEmpty { games }.maxByOrNull { it.length() }
     }
 }

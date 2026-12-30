@@ -92,7 +92,7 @@
     <string name="console_auto_extract_short">解压</string>
     <string name="console_bios_default">使用默认 BIOS 文件夹</string>
     <string name="console_emulator">模拟器</string>
-    <string name="console_extras_default">恢复到游戏文件夹旁边</string>
+    <string name="console_extras_default">恢复到各游戏的文件夹</string>
     <string name="console_extras_folder">更新和 DLC 文件夹</string>
     <string name="console_folder">文件夹名称</string>
     <string name="console_games_default">恢复到 ROM 文件夹内</string>
@@ -104,6 +104,7 @@
     <string name="controller_goes_back">返回</string>
     <string name="controller_pick">选择你喜欢的手柄布局</string>
     <string name="delete_text">将从 ROM 文件夹中删除“%1$s”。之后可以重新下载。</string>
+    <string name="delete_text_extras">游戏文件夹中的更新和 DLC 也会一并删除。</string>
     <string name="update_game_title">更新 %1$s？</string>
     <string name="update_game_here">此设备上：%1$s</string>
     <string name="update_game_new">新版本：%1$s</string>
@@ -207,6 +208,7 @@
     <string name="extras_add_folder">在 %1$s 中添加一次此文件夹:%2$s</string>
     <string name="extras_count">%1$s · %2$d</string>
     <string name="extras_dlc">DLC</string>
+    <string name="extras_handed_over">Brekitt 会将它们交给 %1$s。使用其他启动器时，请在 %1$s 中添加一次此文件夹：%2$s</string>
     <string name="extras_install">安装</string>
     <string name="extras_install_done">%s 已安装这些文件</string>
     <string name="extras_install_failed">%s 没有安装这些文件</string>

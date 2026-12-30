@@ -65,6 +65,7 @@ import kotlinx.coroutines.flow.first
 import com.vincitikus.brekitt.data.extras.GamePage
 import com.vincitikus.brekitt.data.steam.Steam
 import com.vincitikus.brekitt.data.emuready.PlayerReport
+import com.vincitikus.brekitt.data.extras.ExtraFolders
 import com.vincitikus.brekitt.data.extras.ExtraKind
 import com.vincitikus.brekitt.data.util.AppLog
 import androidx.compose.material.icons.filled.Extension
@@ -290,11 +291,12 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
             withContext(Dispatchers.IO) {
                 RomStorage.findInstalled(container.settings.current, game.system, game.fileName, game.siblings)?.let {
                     IisuShortcuts.removeFor(game.system, it)
-                    RomStorage.delete(it)
+                    RomStorage.deleteGame(it)
                 }
             }
             container.downloads.remove(gameKey)
             container.installed.refreshNow()
+            container.extras.gameDeleted()
         }
     }
 
@@ -825,7 +827,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     }
 
     if (confirmDelete && game != null) ConfirmDialog(
-        str(R.string.delete_title), str(R.string.delete_text, ui.badges.nameHere(game) ?: game.title), str(R.string.action_delete),
+        str(R.string.delete_title), str(R.string.delete_text, ui.badges.nameHere(game) ?: game.title) +
+            if (remember(game.key) { game.fileHere(settings)?.let { ExtraFolders.of(ExtraFolders.home(it)) }.orEmpty().isNotEmpty() }) " " + str(R.string.delete_text_extras) else "",
+        str(R.string.action_delete),
         onConfirm = { confirmDelete = false; vm.delete() }, onDismiss = { confirmDelete = false }, destructive = true,
     )
     updateFrom?.let { old ->

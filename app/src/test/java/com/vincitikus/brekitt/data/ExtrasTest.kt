@@ -111,25 +111,25 @@ class ExtrasTest {
 
     private val update = ExtraFile(ExtraKind.Update, "romm", 2, "Game [v1].nsp", 20, "switch", "Game [0100]", "Game", null)
 
-    @Test fun extrasSitBesideTheRomFolder() {
+    @Test fun extrasSitInTheGamesFolderTheWayRommKeepsThem() {
         assertEquals(
-            File("/storage/emulated/0/Emulation/updates and dlc/switch/Game [0100]/updates/Game [v1].nsp"),
+            File("/storage/emulated/0/Emulation/roms/switch/Game [0100]/update/Game [v1].nsp"),
             ExtraStorage.target(settings(), update),
         )
         assertEquals(
-            File("/storage/emulated/0/Emulation/updates and dlc/switch/Game [0100]/dlc/Pack.nsp"),
+            File("/storage/emulated/0/Emulation/roms/switch/Game [0100]/dlc/Pack.nsp"),
             ExtraStorage.target(settings(), update.copy(kind = ExtraKind.Dlc, name = "Pack.nsp")),
         )
     }
 
     @Test fun aConsoleWithItsOwnGamesFolderKeepsItsExtrasOnThatStorage() {
         val onCard = settings("switch" to SystemOptions(gamesFolder = "/storage/1234-5678/Switch Games"))
-        assertEquals(File("/storage/1234-5678/updates and dlc/switch"), ExtraStorage.systemDir(onCard, "switch"))
+        assertEquals(File("/storage/1234-5678/Switch Games/Game [0100]/update/Game [v1].nsp"), ExtraStorage.target(onCard, update))
         // Other consoles stay where they were.
-        assertEquals(File("/storage/emulated/0/Emulation/updates and dlc/wiiu"), ExtraStorage.systemDir(onCard, "wiiu"))
+        assertEquals(File("/storage/emulated/0/Emulation/roms/wiiu"), ExtraStorage.systemDir(onCard, "wiiu"))
         // And any folder can be picked instead.
         val picked = settings("switch" to SystemOptions(gamesFolder = "/storage/1234-5678/Switch Games", extrasFolder = "/storage/1234-5678/Extras"))
-        assertEquals(File("/storage/1234-5678/Extras/Game [0100]/updates/Game [v1].nsp"), ExtraStorage.target(picked, update))
+        assertEquals(File("/storage/1234-5678/Extras/Game [0100]/update/Game [v1].nsp"), ExtraStorage.target(picked, update))
     }
 
     @Test fun armsx3GetsUpdatesOldestFirstThenDlcThenLicenses() {
