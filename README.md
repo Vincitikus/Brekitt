@@ -44,6 +44,10 @@ A controller-first Android frontend for your game collection. Connect a self-hos
 
 Requires Android 8.0 or newer.
 
+### Moving from 0.5.1 or older
+
+Since 0.5.2 Brekitt has a new app ID and signing key, so it installs beside an older version, not over it. In the old app, open Settings > Advanced > Export settings and choose "With passwords and tokens". Import that file in the new app, then uninstall the old one. Downloaded games stay where they are. Play time and the RetroAchievements and Steam sign-ins do not move over.
+
 ### Updates with Obtainium
 
 [Obtainium](https://github.com/ImranR98/Obtainium) can install the app and keep it up to date straight from the releases here. In Obtainium choose **Add App**, paste this address and tap **Add**:
@@ -77,10 +81,10 @@ sha256sum Brekitt-<version>.apk        # Linux, macOS: shasum -a 256
 certutil -hashfile Brekitt-<version>.apk SHA256   # Windows
 ```
 
-All releases are signed with the same key. Its certificate SHA-256 fingerprint is:
+All releases since 0.5.2 are signed with the same key. Its certificate SHA-256 fingerprint is:
 
 ```
-3A:C2:67:D3:2C:73:9F:65:2F:2A:9D:45:06:96:03:14:7F:66:D2:23:FA:3F:24:D4:20:F4:F8:7E:31:A4:A0:8B
+BF:E0:3E:91:FC:2F:0E:01:16:76:BA:01:34:2F:40:64:E4:59:E0:08:6E:79:0C:EB:80:E9:02:5F:D9:EF:A9:32
 ```
 
 Check the signature of an APK with `apksigner verify --print-certs Brekitt-<version>.apk`. Android itself refuses an update signed with a different key.
