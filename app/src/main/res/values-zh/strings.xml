@@ -500,6 +500,7 @@
     <string name="status_downloading">下载中</string>
     <string name="status_extracting">解压中</string>
     <string name="status_failed">失败</string>
+    <string name="status_kept_compressed">保持压缩状态：无法将此文件转换为模拟器可用的格式</string>
     <string name="status_kept_zipped">保持压缩状态：解压需要 %1$s 可用空间</string>
     <string name="status_paused">已暂停</string>
     <string name="status_queued">排队中</string>

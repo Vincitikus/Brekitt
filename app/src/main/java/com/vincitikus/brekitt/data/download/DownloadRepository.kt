@@ -192,6 +192,9 @@ class DownloadRepository(
 
         fun stagingDir(item: DownloadEntity): File = File(item.targetPath + RomStorage.StagingSuffix)
 
+        /** Where a compressed Switch game is converted, until it is whole. */
+        fun convertedFile(item: DownloadEntity): File = File(item.targetPath + ".new" + RomStorage.StagingSuffix)
+
         /** Remembers which address a partial file came from; a partial is only resumed from the same one. */
         fun originFile(item: DownloadEntity): File = File(item.targetPath + ".from" + RomStorage.PartSuffix)
 
@@ -199,6 +202,7 @@ class DownloadRepository(
             partFile(item).deleteRecursively()
             originFile(item).delete()
             stagingDir(item).deleteRecursively()
+            convertedFile(item).delete()
             fileList(item).delete()
             File(fileList(item).path + ".new").delete()
         }

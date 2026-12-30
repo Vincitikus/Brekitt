@@ -500,6 +500,7 @@
     <string name="status_downloading">Baixando</string>
     <string name="status_extracting">Extraindo</string>
     <string name="status_failed">Falhou</string>
+    <string name="status_kept_compressed">Mantido compactado: não foi possível converter este arquivo para os emuladores</string>
     <string name="status_kept_zipped">Mantido compactado: descompactar precisa de %1$s de espaço livre</string>
     <string name="status_paused">Em pausa</string>
     <string name="status_queued">Na fila</string>

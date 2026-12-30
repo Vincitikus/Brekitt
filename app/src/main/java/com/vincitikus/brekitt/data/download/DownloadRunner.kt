@@ -184,6 +184,7 @@ class DownloadRunner(
             // A folder on a share: copy it file by file into a staging folder, then swap it in.
             val staging = DownloadRepository.stagingDir(item)
             container.gateway.openFiles(source).use { files -> copyFolder(files, item.remoteKey, staging, parent, progress) }
+            convertInside(item, staging, progress)
             keepOwnFiles(target, staging)
             replace(target, staging)
             origin.delete()
@@ -212,7 +213,7 @@ class DownloadRunner(
 
         if (item.isBios || item.isExtra) {
             if (item.isBios) verifyChecksum(item, part)
-            replace(target, part)
+            place(item, target, part, progress)
             return@withContext
         }
 
@@ -220,7 +221,7 @@ class DownloadRunner(
         val surpriseZip = !item.fileName.endsWith(".zip", ignoreCase = true) &&
             servedName?.endsWith(".zip", ignoreCase = true) == true && looksLikeZip(part)
         if (!item.extract && !surpriseZip) {
-            replace(target, part)
+            place(item, target, part, progress)
             return@withContext
         }
         dao.carryOn(item.gameKey, DownloadStatus.Extracting)
@@ -241,6 +242,7 @@ class DownloadRunner(
             if (e !is Cancelled && e !is Paused) part.delete() // a broken archive is not worth resuming
             throw unpackError(item, e)
         }
+        convertInside(item, staging, progress)
         if (item.isFolder) {
             // RomM's zip of a multi-file game becomes the game's folder.
             replace(target, staging)
@@ -307,12 +309,13 @@ class DownloadRunner(
         list.delete()
         if (single != null) {
             // Listed as a game of one file after all: it goes where a single file goes.
-            replace(target, File(staging, RomStorage.safeName(single)))
+            place(item, target, File(staging, RomStorage.safeName(single)), progress)
             staging.deleteRecursively()
         } else if (unzipInside(item, staging, target, parent, progress)) {
             AppLog.info(Tag, "\"${item.fileName}\": the zip inside the folder was unpacked")
             return
         } else {
+            convertInside(item, staging, progress)
             keepOwnFiles(target, staging)
             replace(target, staging)
         }
@@ -341,6 +344,7 @@ class DownloadRunner(
             unpacked.deleteRecursively()
             throw unpackError(item, e)
         }
+        convertInside(item, unpacked, progress)
         progress.checkCancelledNow()
         val placed = RomStorage.installExtracted(unpacked, parent, FileNameTags.stripExtension(item.fileName))
         // Updates and DLC stay in the folder, which is now the one beside the game.
@@ -348,6 +352,76 @@ class DownloadRunner(
         if (target != placed && target.list()?.isEmpty() != false) target.deleteRecursively()
         staging.deleteRecursively()
         return true
+    }
+
+    /** Puts the finished file [from] at [target], or beside it under its new name when it is a compressed Switch game. */
+    private suspend fun place(item: DownloadEntity, target: File, from: File, progress: Progress) {
+        val name = SwitchGames.convertedName(target.name)
+        val converted = DownloadRepository.convertedFile(item)
+        if (name == null || !convert(item, from, converted, progress)) {
+            replace(target, from)
+            return
+        }
+        replace(File(target.parentFile, name), converted)
+        // A compressed copy from before is the same game, which emulators would list a second time.
+        if (target.isFile) target.delete()
+        from.delete()
+    }
+
+    /** Converts the compressed Switch games among the files in [folder]. The small ones go first: they are lost least when this is interrupted. */
+    private suspend fun convertInside(item: DownloadEntity, folder: File, progress: Progress) {
+        val packed = folder.walkTopDown().filter { it.isFile && SwitchGames.convertedName(it.name) != null }.sortedBy { it.length() }.toList()
+        for (file in packed) {
+            val target = File(file.parentFile, SwitchGames.convertedName(file.name)!!)
+            val converted = File(target.path + RomStorage.StagingSuffix)
+            if (!convert(item, file, converted, progress)) continue
+            replace(target, converted)
+            file.delete()
+        }
+    }
+
+    /**
+     * Writes the compressed Switch game [from] to [to] in the format emulators read. Returns false
+     * when it stays compressed, for lack of room or because it is not understood: it is still a
+     * usable download for whoever can read it, and the list says why.
+     */
+    private suspend fun convert(item: DownloadEntity, from: File, to: File, progress: Progress): Boolean {
+        dao.carryOn(item.gameKey, DownloadStatus.Extracting)
+        val startedAt = System.currentTimeMillis()
+        val downloaded = progress.now()
+        var whole = false
+        try {
+            SwitchGames.convert(from, to, onStart = { progress.begin(0, it) }) { bytes ->
+                coroutineContext.ensureActive()
+                progress.add(bytes)
+            }
+            whole = true
+            AppLog.info(Tag, "Converted ${from.name}: ${from.length()} bytes became ${to.length()} in ${(System.currentTimeMillis() - startedAt) / 1000} s")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Cancelled) {
+            throw e
+        } catch (e: Paused) {
+            throw e
+        } catch (e: ArchiveTooBigException) {
+            keptPacked(item, e)
+        } catch (e: Exception) {
+            keptCompressed(item, from, e)
+        } catch (e: LinkageError) {
+            // The library that decompresses is native code, only present for the processors the app is built for.
+            keptCompressed(item, from, e)
+        } finally {
+            if (!whole) to.delete()
+        }
+        // The list goes back to what was downloaded.
+        progress.begin(downloaded.first, downloaded.second)
+        progress.flush()
+        return whole
+    }
+
+    private fun keptCompressed(item: DownloadEntity, file: File, e: Throwable) {
+        AppLog.warn(Tag, "${file.name} is kept compressed, because it could not be converted", e)
+        notes[item.gameKey] = applicationContext.getString(R.string.status_kept_compressed)
     }
 
     /** Remembers that [item]'s zip stays packed for lack of room, to show in place of a plain "Completed". */
@@ -586,6 +660,9 @@ class DownloadRunner(
         private var lastTick = 0L
         private var lastBytes = 0L
         private var speed = 0L
+
+        /** The bytes that are here, and all there are. */
+        fun now(): Pair<Long, Long> = done to total
 
         fun begin(start: Long, totalBytes: Long) {
             done = start

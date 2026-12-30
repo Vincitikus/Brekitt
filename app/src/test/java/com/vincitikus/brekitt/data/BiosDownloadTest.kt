@@ -295,6 +295,27 @@ class BiosDownloadTest {
         assertEquals(70_013L, done.bytesDone)
     }
 
+    @Test fun compressedSwitchGamesInARommFolderAreConverted() = runBlocking {
+        val name = "Zelda"
+        val (game, other) = SwitchFixtures.small(1) to SwitchFixtures.small(2, block = 14)
+        detail(7, name, listOf("Zelda [v0].nsz" to game.packed, "Extra [v0].nsz" to other.packed, "readme.txt" to ByteArray(9)))
+        val target = File(temp.root, "ROMs/switch/$name")
+        val item = DownloadEntity(
+            gameKey = "switch:$name", title = name, system = "switch", systemName = "Switch", cover = null,
+            sourceId = "romm", remoteKey = "7", fileName = name, targetPath = target.absolutePath, isFolder = true, extract = true,
+            status = DownloadStatus.Queued, bytesTotal = 0,
+        )
+        val dao = container.database.downloads()
+        dao.upsert(item)
+        runner.run(dao.claimNext()!!)
+        val done = dao.get(item.gameKey)!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        val files = target.walkTopDown().filter { it.isFile }.associate { it.relativeTo(target).path to it.readBytes() }
+        assertEquals(setOf("Zelda [v0].nsp", "Extra [v0].nsp", "readme.txt"), files.keys)
+        assertArrayEquals(game.original, files["Zelda [v0].nsp"])
+        assertArrayEquals(other.original, files["Extra [v0].nsp"])
+    }
+
     @Test fun aPausedDownloadKeepsWhatItHasAndGoesOnFromThere() = runBlocking {
         val name = "Paused Game"
         val files = listOf("one.bin" to ByteArray(9) { 1 }, "two.bin" to ByteArray(200_000) { it.toByte() }, "three.bin" to ByteArray(9) { 3 })

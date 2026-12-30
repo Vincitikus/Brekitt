@@ -500,6 +500,7 @@
     <string name="status_downloading">Lädt herunter</string>
     <string name="status_extracting">Entpacke</string>
     <string name="status_failed">Fehlgeschlagen</string>
+    <string name="status_kept_compressed">Bleibt komprimiert: Diese Datei konnte nicht für Emulatoren umgewandelt werden</string>
     <string name="status_kept_zipped">Bleibt gepackt: Zum Entpacken werden %1$s freier Speicher benötigt</string>
     <string name="status_paused">Pausiert</string>
     <string name="status_queued">In Warteschlange</string>
