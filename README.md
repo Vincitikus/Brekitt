@@ -56,7 +56,7 @@ Each release is tagged `v<version>` and carries a single APK, so no extra settin
 
 ### Folder layout
 
-Network sources (RomM, FTP, Network Share (NAS/SMB), or Web Server) and local folders are expected to look like this, with one folder per console:
+Network sources (RomM, FTP, Network Share (NAS/SMB), or Web Server) and local folders are expected to look like this:
 
 ```
 Root Folder
