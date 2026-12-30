@@ -185,7 +185,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                 else -> if (finding) R.string.setup_finding else R.string.setup_emulators
             }
             Text(
-                str(title), color = Neon.Magenta, fontWeight = FontWeight.Bold,
+                str(title), color = Neon.Highlight, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
             )
 
@@ -254,7 +254,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
 private fun StepIndicator(page: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(OnboardingPages) { index ->
-            Box(Modifier.size(if (index == page) 10.dp else 8.dp).background(if (index <= page) Neon.Cyan else Neon.PanelHigh, CircleShape))
+            Box(Modifier.size(if (index == page) 10.dp else 8.dp).background(if (index <= page) Neon.Accent else Neon.PanelHigh, CircleShape))
         }
         Text("${page + 1} / $OnboardingPages", color = Neon.TextDim, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
     }
@@ -266,7 +266,7 @@ private fun WizardButton(label: String, primary: Boolean, modifier: Modifier = M
     Box(
         modifier
             .neonClickable(shape, onClick = onClick)
-            .background(if (primary) Neon.Cyan else Neon.PanelHigh, shape)
+            .background(if (primary) Neon.Accent else Neon.PanelHigh, shape)
             .padding(horizontal = 26.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -320,7 +320,7 @@ private fun PermissionCard(title: String, text: String, icon: ImageVector, acces
             }
         } else {
             Row(
-                button.fillMaxWidth().neonClickable(shape, zoom = 1.02f, onClick = access.request).background(Neon.Cyan, shape).padding(vertical = 12.dp),
+                button.fillMaxWidth().neonClickable(shape, zoom = 1.02f, onClick = access.request).background(Neon.Accent, shape).padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(str(R.string.setup_allow_access), color = Neon.Night, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -374,13 +374,13 @@ private fun LayoutChoice(style: ControllerStyle, selected: Boolean, onFocus: (Bo
             .height(46.dp)
             .onFocusChanged { onFocus(it.isFocused) }
             .neonClickable(shape, zoom = 1.03f, onClick = onClick)
-            .background(if (selected) Neon.Cyan.copy(alpha = 0.14f) else Neon.PanelHigh, shape)
-            .border(1.5.dp, if (selected) Neon.Cyan else Neon.PanelHigh, shape)
+            .background(if (selected) Neon.Accent.copy(alpha = 0.14f) else Neon.PanelHigh, shape)
+            .border(1.5.dp, if (selected) Neon.Accent else Neon.PanelHigh, shape)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            controllerStyleLabel(style), color = if (selected) Neon.Cyan else Neon.Text, fontWeight = FontWeight.Bold,
+            controllerStyleLabel(style), color = if (selected) Neon.Accent else Neon.Text, fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.titleSmall, maxLines = 1, modifier = Modifier.weight(1f),
         )
     }
@@ -394,7 +394,7 @@ private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
         label, color = if (selected) Neon.Night else Neon.Text, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1,
         modifier = Modifier
             .neonClickable(shape, zoom = 1.03f, onClick = onClick)
-            .background(if (selected) Neon.Cyan else Neon.PanelHigh, shape)
+            .background(if (selected) Neon.Accent else Neon.PanelHigh, shape)
             .padding(horizontal = 10.dp, vertical = 3.dp),
     )
 }
@@ -422,9 +422,9 @@ private fun FolderLayout(text: String, folder: String, files: String) {
                 // The folder that has to carry exactly this name stands out.
                 val fixed = index == 1
                 Text(
-                    step, color = if (fixed) Neon.Cyan else Neon.Text, maxLines = 1,
+                    step, color = if (fixed) Neon.Accent else Neon.Text, maxLines = 1,
                     fontFamily = if (fixed) FontFamily.Monospace else null, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.background(if (fixed) Neon.Cyan.copy(alpha = 0.14f) else Neon.Panel, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 7.dp),
+                    modifier = Modifier.background(if (fixed) Neon.Accent.copy(alpha = 0.14f) else Neon.Panel, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 7.dp),
                 )
             }
         }

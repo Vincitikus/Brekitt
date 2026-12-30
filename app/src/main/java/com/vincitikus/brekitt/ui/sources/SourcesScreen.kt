@@ -130,15 +130,15 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
                 ) {
                     // Its place in the order, which decides whose copy of a game is used.
                     Text(
-                        (index + 1).toString(), color = if (source.enabled) Neon.Magenta else Neon.TextDim,
+                        (index + 1).toString(), color = if (source.enabled) Neon.Highlight else Neon.TextDim,
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 14.dp),
                     )
                     Icon(sourceIcon(source.type), null, tint = if (source.enabled) Neon.Text else Neon.TextDim)
                     Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(source.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Pill(SourceEditViewModel.typeLabel(source.type), Neon.Violet)
-                            if (source.endpoints.size > 1) Pill(str(R.string.source_fallbacks, source.endpoints.size - 1), Neon.Magenta)
+                            Pill(SourceEditViewModel.typeLabel(source.type), Neon.Third)
+                            if (source.endpoints.size > 1) Pill(str(R.string.source_fallbacks, source.endpoints.size - 1), Neon.Highlight)
                         }
                         Text(source.summary, color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (error != null) Text(error, color = Neon.Error, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

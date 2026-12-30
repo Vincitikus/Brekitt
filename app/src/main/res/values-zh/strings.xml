@@ -518,6 +518,10 @@
     <string name="tab_all">全部</string>
     <string name="tab_favorites">收藏</string>
     <string name="tab_installed">已安装</string>
+    <string name="theme">主题</string>
+    <string name="theme_navy">标志深蓝</string>
+    <string name="theme_black">黑与黄</string>
+    <string name="theme_teal">青绿与薄荷</string>
     <string name="text_size">文字大小</string>
     <string name="text_size_large">大</string>
     <string name="text_size_largest">特大</string>

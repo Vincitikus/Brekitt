@@ -70,6 +70,7 @@ import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.device.HomeApp
 import com.vincitikus.brekitt.data.download.DownloadRepository
 import com.vincitikus.brekitt.data.romm.friendlyMessage
+import com.vincitikus.brekitt.data.settings.AppTheme
 import com.vincitikus.brekitt.data.settings.ControllerStyle
 import com.vincitikus.brekitt.ui.home.label
 import com.vincitikus.brekitt.ui.home.next
@@ -230,7 +231,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                note?.let { Text(it, color = Neon.Cyan, modifier = Modifier.padding(top = 4.dp)) }
+                note?.let { Text(it, color = Neon.Accent, modifier = Modifier.padding(top = 4.dp)) }
                 when (tab) {
                     0 -> {
                         SectionTitle(str(R.string.settings_games))
@@ -238,6 +239,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                         SettingRow(Icons.Filled.SportsEsports, str(R.string.consoles), str(R.string.consoles_subtitle), onClick = onConsoles)
                         StorageRows()
                         SectionTitle(str(R.string.settings_look))
+                        SettingRow(Icons.Filled.Palette, str(R.string.theme), str(prefs.theme.label)) { dialog = "theme" }
                         SettingRow(
                             Icons.Filled.ViewCarousel, str(R.string.home_layout),
                             str(prefs.homeLayout.label),
@@ -355,6 +357,10 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             listOf(false to str(R.string.export_without_passwords), true to str(R.string.export_with_passwords)), null,
             { v -> close(); exportSecrets = v; runCatching { exporter.launch("brekitt-config.json") } }, ::close,
         )
+        "theme" -> ChoiceDialog(
+            str(R.string.theme), AppTheme.entries.map { it to str(it.label) }, prefs.theme,
+            { v -> close(); update { it.copy(theme = v) } }, ::close,
+        )
         "textSize" -> ChoiceDialog(
             str(R.string.text_size), TextSizes.map { it to textSizeLabel(it) }, prefs.textPercent,
             { v -> close(); update { it.copy(textPercent = v) } }, ::close,
@@ -387,3 +393,10 @@ private fun textSizeLabel(percent: Int): String = when (percent) {
     115 -> str(R.string.text_size_large)
     else -> str(R.string.text_size_largest)
 }
+
+private val AppTheme.label: Int
+    get() = when (this) {
+        AppTheme.Navy -> R.string.theme_navy
+        AppTheme.Black -> R.string.theme_black
+        AppTheme.Teal -> R.string.theme_teal
+    }

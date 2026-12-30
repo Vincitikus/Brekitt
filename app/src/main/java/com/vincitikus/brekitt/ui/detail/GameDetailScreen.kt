@@ -641,8 +641,8 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 val look = systemLook(game.system, game.systemName)
                                 Pill(look.short, look.color)
                                 if (installed) Pill(str(if (game.system == AndroidGames.System && androidGame?.installed != true) R.string.badge_downloaded else R.string.tab_installed), Neon.Success)
-                                game.regions.forEach { Pill(it, Neon.Cyan) }
-                                game.languages.forEach { Pill(it, Neon.Violet) }
+                                game.regions.forEach { Pill(it, Neon.Accent) }
+                                game.languages.forEach { Pill(it, Neon.Third) }
                                 detail?.tags?.forEach { Pill(it, Neon.TextDim) }
                                 detail?.revision?.let { Pill(it, Neon.TextDim) }
                             }
@@ -786,7 +786,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                             SectionTitle(str(R.string.sources))
                             ui.copies.forEach { copy ->
                                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Pill(copy.source.type.name, Neon.Violet)
+                                    Pill(copy.source.type.name, Neon.Third)
                                     Text(
                                         copy.source.name + (ownSizes[copy]?.takeIf { it > 0 }?.let { " · " + formatBytes(it) } ?: ""),
                                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp),
@@ -961,7 +961,7 @@ private fun DownloadProgress(download: DownloadEntity) {
         }
         LinearProgressIndicator(
             progress = { download.progress },
-            color = when (download.status) { DownloadStatus.Extracting -> Neon.Magenta; DownloadStatus.Paused -> Neon.TextDim; else -> Neon.Cyan }, trackColor = Neon.PanelHigh,
+            color = when (download.status) { DownloadStatus.Extracting -> Neon.Highlight; DownloadStatus.Paused -> Neon.TextDim; else -> Neon.Accent }, trackColor = Neon.PanelHigh,
             modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
         )
         Text(downloadLine(download), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
@@ -1003,7 +1003,7 @@ private fun ActionButton(icon: ImageVector, label: String, modifier: Modifier = 
     val tint = if (filled) Neon.Night else Neon.Text
     Row(
         modifier.neonClickable(shape, onClick = onClick)
-            .background(if (filled) Neon.Cyan else Neon.PanelHigh, shape)
+            .background(if (filled) Neon.Accent else Neon.PanelHigh, shape)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

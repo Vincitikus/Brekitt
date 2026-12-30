@@ -133,9 +133,9 @@ fun PlayCalendar(
                         val color = when {
                             day.start > now -> Color.Transparent
                             day.minutes <= 0 -> Neon.PanelHigh
-                            day.minutes < 30 -> Neon.Cyan.copy(alpha = 0.35f)
-                            day.minutes < 120 -> Neon.Cyan.copy(alpha = 0.65f)
-                            else -> Neon.Cyan
+                            day.minutes < 30 -> Neon.Accent.copy(alpha = 0.35f)
+                            day.minutes < 120 -> Neon.Accent.copy(alpha = 0.65f)
+                            else -> Neon.Accent
                         }
                         Box(Modifier.size(Cell).background(color, RoundedCornerShape(3.dp)), contentAlignment = Alignment.Center) {
                             if (day.achievements.isNotEmpty()) Box(Modifier.size(5.dp).background(Gold, CircleShape))
@@ -223,9 +223,9 @@ fun PlayCalendarDialog(sittings: List<PlaySession>, earned: List<Achievement>, o
                                 val color = when {
                                     day.start > now -> Color.Transparent
                                     day.minutes <= 0 -> Neon.PanelHigh
-                                    day.minutes < 30 -> Neon.Cyan.copy(alpha = 0.3f)
-                                    day.minutes < 120 -> Neon.Cyan.copy(alpha = 0.55f)
-                                    else -> Neon.Cyan.copy(alpha = 0.85f)
+                                    day.minutes < 30 -> Neon.Accent.copy(alpha = 0.3f)
+                                    day.minutes < 120 -> Neon.Accent.copy(alpha = 0.55f)
+                                    else -> Neon.Accent.copy(alpha = 0.85f)
                                 }
                                 Box(
                                     Modifier.weight(1f).fillMaxHeight()

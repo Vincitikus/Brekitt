@@ -89,7 +89,7 @@ fun DuplicatesDialog(onDismiss: () -> Unit) {
                                 )
                             }
                             val winner = group.sources.firstOrNull { it.id == group.winner }
-                            if (winner != null) Pill(winner.name, Neon.Cyan)
+                            if (winner != null) Pill(winner.name, Neon.Accent)
                             else Text(
                                 str(R.string.duplicates_by_order, group.sources.first().name), color = Neon.TextDim,
                                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, maxLines = 1,

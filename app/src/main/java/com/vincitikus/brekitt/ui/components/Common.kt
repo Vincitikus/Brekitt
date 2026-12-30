@@ -114,7 +114,7 @@ private val TopBarHeight = 34.dp
 @Composable
 fun LoadingState(modifier: Modifier = Modifier, label: String? = null) {
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        CircularProgressIndicator(color = Neon.Cyan)
+        CircularProgressIndicator(color = Neon.Accent)
         if (label != null) Text(label, color = Neon.TextDim, modifier = Modifier.padding(top = 16.dp), textAlign = TextAlign.Center)
     }
 }
@@ -154,7 +154,7 @@ private fun CoverPlaceholder(title: String) {
         contentAlignment = if (title.isEmpty()) BiasAlignment(0f, -0.45f) else Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(8.dp)) {
-            Icon(Icons.Filled.SportsEsports, contentDescription = null, tint = Neon.Magenta.copy(alpha = 0.7f), modifier = Modifier.size(28.dp))
+            Icon(Icons.Filled.SportsEsports, contentDescription = null, tint = Neon.Highlight.copy(alpha = 0.7f), modifier = Modifier.size(28.dp))
             if (title.isNotEmpty()) Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.labelMedium, color = Neon.TextDim)
         }
@@ -162,7 +162,7 @@ private fun CoverPlaceholder(title: String) {
 }
 
 @Composable
-fun Pill(text: String, color: Color = Neon.Cyan, modifier: Modifier = Modifier) {
+fun Pill(text: String, color: Color = Neon.Accent, modifier: Modifier = Modifier) {
     Row(
         modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.18f)).padding(horizontal = 10.dp, vertical = 4.dp),
     ) { Text(text, color = color, style = MaterialTheme.typography.labelSmall, maxLines = 1) }
@@ -170,7 +170,7 @@ fun Pill(text: String, color: Color = Neon.Cyan, modifier: Modifier = Modifier) 
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), color = Neon.Magenta, style = MaterialTheme.typography.labelLarge, modifier = modifier.padding(top = 14.dp, bottom = 2.dp))
+    Text(text.uppercase(), color = Neon.Highlight, style = MaterialTheme.typography.labelLarge, modifier = modifier.padding(top = 14.dp, bottom = 2.dp))
 }
 
 /** A settings-style row: icon, title, detail, and an optional control on the right. */

@@ -92,7 +92,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
         if (heat != Heat.Fine && anyActive) {
             Text(
                 str(if (heat == Heat.Waiting) R.string.downloads_too_hot else R.string.downloads_hot),
-                color = Neon.Magenta, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 18.dp, top = 6.dp),
+                color = Neon.Highlight, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 18.dp, top = 6.dp),
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -146,7 +146,7 @@ private fun DownloadRow(item: DownloadEntity, onOpen: () -> Unit, onCancel: () -
                 )
             }
             if (item.status.isActive) {
-                val color = if (item.status == DownloadStatus.Extracting) Neon.Magenta else Neon.Cyan
+                val color = if (item.status == DownloadStatus.Extracting) Neon.Highlight else Neon.Accent
                 val bar = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp).clip(CircleShape)
                 if (item.bytesTotal > 0) LinearProgressIndicator(progress = { item.progress }, color = color, trackColor = Neon.PanelHigh, modifier = bar)
                 else LinearProgressIndicator(color = color, trackColor = Neon.PanelHigh, modifier = bar)

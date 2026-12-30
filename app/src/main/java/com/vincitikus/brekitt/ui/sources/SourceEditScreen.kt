@@ -162,7 +162,7 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
                         }
                     }
                     vm.discovered.forEach { server ->
-                        SettingRow(Icons.Filled.Router, server.name, "${server.host}:${server.port}", tint = Neon.Magenta) { vm.useDiscovered(server) }
+                        SettingRow(Icons.Filled.Router, server.name, "${server.host}:${server.port}", tint = Neon.Highlight) { vm.useDiscovered(server) }
                     }
                 }
 
@@ -267,7 +267,7 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
                 Row(Modifier.padding(top = 6.dp, bottom = 30.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = { vm.save(onSaved) }, enabled = !vm.busy) { Text(str(R.string.action_save)) }
                     OutlinedButton(onClick = vm::test, enabled = !vm.busy) { Text(str(R.string.source_test)) }
-                    if (vm.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Neon.Cyan)
+                    if (vm.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Neon.Accent)
                 }
             }
         }

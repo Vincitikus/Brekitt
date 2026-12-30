@@ -72,7 +72,7 @@ fun rememberInstallAccess(): FileAccess {
 private fun ChangeLabel() {
     Text(
         str(R.string.action_change), color = Neon.Night, style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.background(Neon.Cyan, RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 8.dp),
+        modifier = Modifier.background(Neon.Accent, RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 8.dp),
     )
 }
 

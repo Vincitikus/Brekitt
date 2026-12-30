@@ -174,13 +174,13 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
                         }
                         val progress = row.progress
                         when {
-                            progress != null -> Pill("${(progress * 100).toInt()}%", Neon.Cyan)
-                            row.installed == null && container.installer.playFirst(row) -> Pill(storeName, Neon.Cyan)
+                            progress != null -> Pill("${(progress * 100).toInt()}%", Neon.Accent)
+                            row.installed == null && container.installer.playFirst(row) -> Pill(storeName, Neon.Accent)
                             row.app.source == null -> Pill(str(R.string.tab_installed), Neon.Success)
                             row.latest == null && checking -> Text(str(R.string.emulators_checking), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
                             row.latest == null -> Text(str(R.string.emulators_no_release), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
-                            row.installed == null -> Pill(str(R.string.action_install), Neon.Cyan)
-                            row.canUpdate -> Pill(str(R.string.action_update), Neon.Magenta)
+                            row.installed == null -> Pill(str(R.string.action_install), Neon.Accent)
+                            row.canUpdate -> Pill(str(R.string.action_update), Neon.Highlight)
                             else -> Pill(str(R.string.emulators_up_to_date), Neon.Success)
                         }
                     }

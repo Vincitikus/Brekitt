@@ -518,6 +518,10 @@
     <string name="tab_all">Todos</string>
     <string name="tab_favorites">Favoritos</string>
     <string name="tab_installed">Instalados</string>
+    <string name="theme">Tema</string>
+    <string name="theme_navy">Azul-marinho do logo</string>
+    <string name="theme_black">Preto e amarelo</string>
+    <string name="theme_teal">Verde-azulado e menta</string>
     <string name="text_size">Tamanho do texto</string>
     <string name="text_size_large">Grande</string>
     <string name="text_size_largest">Muito grande</string>

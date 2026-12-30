@@ -148,7 +148,7 @@ fun ShelfEditScreen(shelfId: String, onBack: () -> Unit) {
             }
             items(shelf.rules.size) { index ->
                 SettingRow(
-                    Icons.Filled.FilterAlt, ruleLabel(shelf.rules[index]), tint = Neon.Magenta,
+                    Icons.Filled.FilterAlt, ruleLabel(shelf.rules[index]), tint = Neon.Highlight,
                     trailing = {
                         IconButton(onClick = { save(shelf.copy(rules = shelf.rules.filterIndexed { i, _ -> i != index })) }) {
                             Icon(Icons.Filled.Close, str(R.string.action_remove))

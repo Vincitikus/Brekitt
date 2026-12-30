@@ -519,6 +519,10 @@
     <string name="tab_all">All</string>
     <string name="tab_favorites">Favorites</string>
     <string name="tab_installed">Installed</string>
+    <string name="theme">Theme</string>
+    <string name="theme_navy">Logo Navy</string>
+    <string name="theme_black">Black and Yellow</string>
+    <string name="theme_teal">Teal and Mint</string>
     <string name="text_size">Text Size</string>
     <string name="text_size_large">Large</string>
     <string name="text_size_largest">Largest</string>

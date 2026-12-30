@@ -74,7 +74,7 @@ fun AppLogDialog(lines: List<String>, onExport: () -> Unit, onClear: () -> Unit,
             Modifier
                 .weight(1f).fillMaxWidth()
                 .background(Neon.Night, RoundedCornerShape(12.dp))
-                .border(if (focused) 2.dp else 1.dp, if (focused) Neon.Cyan else Neon.Violet.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                .border(if (focused) 2.dp else 1.dp, if (focused) Neon.Accent else Neon.Third.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                 .focusRequester(focus)
                 .onPreviewKeyEvent { event ->
                     val step = when (event.key) {
@@ -107,7 +107,7 @@ fun AppLogDialog(lines: List<String>, onExport: () -> Unit, onClear: () -> Unit,
 private val LevelMark = Regex("""^\S+ ([IWE])/""")
 
 private fun lineColor(line: String): Color = when {
-    line.startsWith("====") -> Neon.Cyan
+    line.startsWith("====") -> Neon.Accent
     else -> when (LevelMark.find(line)?.groupValues?.get(1)) {
         "E" -> Neon.Error
         "W" -> Color(0xFFFFC857)

@@ -117,7 +117,7 @@ fun RetroSetupScreen(onDone: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
             Text(
-                str(R.string.retro_title), color = Neon.Magenta, fontWeight = FontWeight.Bold,
+                str(R.string.retro_title), color = Neon.Highlight, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
             )
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -137,7 +137,7 @@ fun RetroSetupScreen(onDone: () -> Unit) {
 private fun SetupButton(label: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Box(
-        modifier.neonClickable(shape, onClick = onClick).background(if (primary) Neon.Cyan else Neon.PanelHigh, shape).padding(horizontal = 26.dp, vertical = 8.dp),
+        modifier.neonClickable(shape, onClick = onClick).background(if (primary) Neon.Accent else Neon.PanelHigh, shape).padding(horizontal = 26.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = if (primary) Neon.Night else Neon.Text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, maxLines = 1)

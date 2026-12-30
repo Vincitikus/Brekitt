@@ -84,7 +84,7 @@ fun ControllerHints(hints: List<Hint>, modifier: Modifier = Modifier) {
     Row(
         modifier
             .background(Neon.Night.copy(alpha = 0.5f), RoundedCornerShape(50))
-            .border(0.5.dp, Neon.Violet.copy(alpha = 0.25f), RoundedCornerShape(50))
+            .border(0.5.dp, Neon.Third.copy(alpha = 0.25f), RoundedCornerShape(50))
             .padding(horizontal = 11.dp, vertical = 2.5.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,

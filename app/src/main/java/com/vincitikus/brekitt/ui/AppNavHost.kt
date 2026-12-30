@@ -175,9 +175,9 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
             val done = active.sumOf { it.bytesDone }
             if (total > 0) LinearProgressIndicator(
                 progress = { (done.toFloat() / total).coerceIn(0f, 1f) },
-                color = Neon.Cyan, trackColor = Neon.PanelHigh,
+                color = Neon.Accent, trackColor = Neon.PanelHigh,
                 modifier = Modifier.fillMaxWidth().height(3.dp),
-            ) else LinearProgressIndicator(color = Neon.Cyan, trackColor = Neon.PanelHigh, modifier = Modifier.fillMaxWidth().height(3.dp))
+            ) else LinearProgressIndicator(color = Neon.Accent, trackColor = Neon.PanelHigh, modifier = Modifier.fillMaxWidth().height(3.dp))
         }
         // Home and the game lists reach down to the bottom edge and place their button hints
         // right above the system bar themselves; every other screen simply stays above it.
@@ -372,7 +372,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulator
             }
             .clip(shape)
             .background(Neon.Panel)
-            .border(1.dp, Neon.Violet.copy(alpha = 0.45f), shape)
+            .border(1.dp, Neon.Third.copy(alpha = 0.45f), shape)
             // Taps between the tiles must not fall through and close the menu.
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(horizontal = 22.dp, vertical = 18.dp),

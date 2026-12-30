@@ -186,7 +186,7 @@ fun ControllerDiagram(style: ControllerStyle, mode: PadDiagramMode, modifier: Mo
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
-                    drawRect(Brush.horizontalGradient(listOf(Neon.Cyan, Neon.Violet, Neon.Magenta)), blendMode = BlendMode.SrcIn)
+                    drawRect(Brush.horizontalGradient(listOf(Neon.Accent, Neon.Third, Neon.Highlight)), blendMode = BlendMode.SrcIn)
                     drawRect(Neon.Night.copy(alpha = 0.45f), blendMode = BlendMode.SrcAtop)
                 },
         )
@@ -194,7 +194,7 @@ fun ControllerDiagram(style: ControllerStyle, mode: PadDiagramMode, modifier: Mo
         Canvas(Modifier.fillMaxWidth().height(d(DiagramH))) {
             val unit = scale.dp.toPx()
             fun at(point: Offset) = Offset(left.toPx() + point.x * unit, (BodyTop + point.y) * unit)
-            val lineColor = Neon.Cyan.copy(alpha = 0.85f)
+            val lineColor = Neon.Accent.copy(alpha = 0.85f)
             fun pointer(points: List<Offset>) {
                 val path = Path()
                 points.forEachIndexed { index, point ->
@@ -202,13 +202,13 @@ fun ControllerDiagram(style: ControllerStyle, mode: PadDiagramMode, modifier: Mo
                     if (index == 0) path.moveTo(spot.x, spot.y) else path.lineTo(spot.x, spot.y)
                 }
                 drawPath(path, lineColor, style = Stroke(unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawCircle(Neon.Cyan, 2f * unit, at(points.last()))
+                drawCircle(Neon.Accent, 2f * unit, at(points.last()))
             }
             all.filter { padFunction(it.button, mode) != null }.forEach { pointer(it.line) }
             pointer(listOf(edge(shape.dPad, moveEnd, 4f), moveEnd))
             pointer(listOf(edge(shape.leftStick, moveEnd, 4f), moveEnd))
-            drawCircle(Neon.Cyan, 3f * unit, at(shape.dPad))
-            drawCircle(Neon.Cyan, 3f * unit, at(shape.leftStick))
+            drawCircle(Neon.Accent, 3f * unit, at(shape.dPad))
+            drawCircle(Neon.Accent, 3f * unit, at(shape.leftStick))
         }
 
         all.forEach { spot ->

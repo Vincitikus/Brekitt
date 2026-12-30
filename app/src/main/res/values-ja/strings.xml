@@ -518,6 +518,10 @@
     <string name="tab_all">すべて</string>
     <string name="tab_favorites">お気に入り</string>
     <string name="tab_installed">インストール済み</string>
+    <string name="theme">テーマ</string>
+    <string name="theme_navy">ロゴのネイビー</string>
+    <string name="theme_black">ブラックとイエロー</string>
+    <string name="theme_teal">ティールとミント</string>
     <string name="text_size">文字サイズ</string>
     <string name="text_size_large">大</string>
     <string name="text_size_largest">特大</string>

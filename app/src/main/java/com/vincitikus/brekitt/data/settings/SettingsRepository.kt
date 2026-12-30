@@ -28,6 +28,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("s
 
 @Serializable enum class HomeLayout { Carousel, Grid, Continue, SideList }
 
+/** The app's colours: the logo's navy, plain black, or deep teal with mint. */
+@Serializable enum class AppTheme { Navy, Black, Teal }
+
 /**
  * The pad's button layout. Android reports buttons by position, so on Nintendo pads, where A and
  * B (and X and Y) sit the other way round, the positions are swapped to follow the printed letters.
@@ -47,6 +50,7 @@ data class UserPrefs(
     /** Folder names learned from sources (RomM's folder for a platform, a share's folder name). */
     val suggestedFolders: Map<String, String> = emptyMap(),
     val homeLayout: HomeLayout = HomeLayout.Carousel,
+    val theme: AppTheme = AppTheme.Navy,
     val hideEmptySystems: Boolean = true,
     /** 0 (largest covers) to 4 (smallest). */
     val gridZoom: Int = 2,

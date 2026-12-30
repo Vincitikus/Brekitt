@@ -185,7 +185,7 @@ fun LibraryScreen(
                 IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, str(R.string.sort)) }
                 // A console's page has no filter: Y searches there. All Games and shelves keep the filter in the bar.
                 if (system == null) IconButton(onClick = { filterOpen = true }) {
-                    Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Magenta else Neon.Text)
+                    Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Highlight else Neon.Text)
                 }
                 IconButton(onClick = { if (picking) stopPicking() else picking = true }) {
                     Icon(Icons.Filled.Checklist, str(R.string.select_games))
@@ -331,7 +331,7 @@ fun TabChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onC
         maxLines = 1,
         modifier = modifier
             .neonClickable(shape, onClick = onClick)
-            .background(if (selected) Neon.Cyan else Neon.PanelHigh, shape)
+            .background(if (selected) Neon.Accent else Neon.PanelHigh, shape)
             .padding(horizontal = 12.dp, vertical = 3.dp),
     )
 }

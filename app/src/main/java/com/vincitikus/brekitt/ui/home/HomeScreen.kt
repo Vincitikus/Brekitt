@@ -143,7 +143,7 @@ fun HomeScreen(
             subtitle = syncLine(sync),
             leading = { IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, str(R.string.settings)) } },
             actions = {
-                if (sync.running) CircularProgressIndicator(Modifier.size(20.dp), color = Neon.Cyan, strokeWidth = 2.dp)
+                if (sync.running) CircularProgressIndicator(Modifier.size(20.dp), color = Neon.Accent, strokeWidth = 2.dp)
                 else if (sync.errors.isNotEmpty()) IconButton(onClick = onSources) {
                     Icon(Icons.Filled.Warning, str(R.string.sync_problems), tint = Neon.Error)
                 }
@@ -153,9 +153,9 @@ fun HomeScreen(
                     // A small count at the icon's top right corner, clear of the arrow.
                     val active = downloads.count { it.status.isActive }
                     if (active > 0) Text(
-                        "$active", color = Color.White, fontSize = 8.sp, lineHeight = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        "$active", color = Neon.Night, fontSize = 8.sp, lineHeight = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         modifier = Modifier.align(Alignment.TopEnd).offset(x = (-1).dp, y = 3.dp)
-                            .defaultMinSize(minWidth = 12.dp).background(Neon.Magenta, RoundedCornerShape(50)).padding(horizontal = 3.dp, vertical = 2.dp),
+                            .defaultMinSize(minWidth = 12.dp).background(Neon.Highlight, RoundedCornerShape(50)).padding(horizontal = 3.dp, vertical = 2.dp),
                     )
                 }
             },
@@ -225,7 +225,7 @@ private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = LibraryKey) {
-            Tile(str(R.string.library), gamesCount(total), Neon.Magenta, { place = LibraryKey; onOpenLibrary() }, start(LibraryKey)) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
+            Tile(str(R.string.library), gamesCount(total), Neon.Highlight, { place = LibraryKey; onOpenLibrary() }, start(LibraryKey)) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
         }
         items(systems, key = { it.slug }) { system ->
             val look = systemLook(system.slug, system.name)

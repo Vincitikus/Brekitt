@@ -66,7 +66,7 @@ fun GameCard(
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Neon.Night.copy(alpha = 0.95f)))),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
-            if (sourceBadge != null) Pill(sourceBadge, Neon.Violet, Modifier.padding(bottom = 4.dp))
+            if (sourceBadge != null) Pill(sourceBadge, Neon.Third, Modifier.padding(bottom = 4.dp))
             Text(
                 game.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelLarge, color = Neon.Text,
@@ -75,7 +75,7 @@ fun GameCard(
             if (dl != null && dl.status.isActive) {
                 LinearProgressIndicator(
                     progress = { dl.progress },
-                    color = if (dl.status == DownloadStatus.Extracting) Neon.Magenta else Neon.Cyan,
+                    color = if (dl.status == DownloadStatus.Extracting) Neon.Highlight else Neon.Accent,
                     trackColor = Neon.PanelHigh,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp).clip(CircleShape),
                 )
@@ -95,7 +95,7 @@ fun GameCard(
         }
         Column(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalAlignment = Alignment.End) {
             if (badges.isInstalled(game)) StatusDot { Icon(Icons.Filled.CheckCircle, str(R.string.tab_installed), tint = Neon.Success, modifier = Modifier.size(18.dp)) }
-            if (badges.isFavorite(game)) StatusDot { Icon(Icons.Filled.Favorite, str(R.string.tab_favorites), tint = Neon.Magenta, modifier = Modifier.size(18.dp)) }
+            if (badges.isFavorite(game)) StatusDot { Icon(Icons.Filled.Favorite, str(R.string.tab_favorites), tint = Neon.Highlight, modifier = Modifier.size(18.dp)) }
         }
     }
 }

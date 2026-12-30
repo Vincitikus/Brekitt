@@ -161,7 +161,7 @@ fun NeonPopup(
                 .focusable()
                 .clip(shape)
                 .background(Neon.Panel)
-                .border(1.dp, Neon.Violet.copy(alpha = 0.45f), shape)
+                .border(1.dp, Neon.Third.copy(alpha = 0.45f), shape)
                 .padding(horizontal = 26.dp, vertical = 22.dp),
         ) {
             val bare = text == null && content == null
@@ -241,7 +241,7 @@ fun PopupOption(label: String, selected: Boolean, modifier: Modifier = Modifier,
         label, color = Neon.Text,
         modifier = modifier.fillMaxWidth()
             .neonClickable(shape, zoom = 1.01f, onClick = onClick)
-            .background(if (selected) Neon.Cyan.copy(alpha = 0.14f) else Neon.PanelHigh, shape)
+            .background(if (selected) Neon.Accent.copy(alpha = 0.14f) else Neon.PanelHigh, shape)
             .padding(14.dp),
     )
 }

@@ -1,6 +1,11 @@
 package com.vincitikus.brekitt.ui
 
 import android.graphics.Bitmap
+import org.junit.Assert.assertEquals
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -1330,6 +1335,43 @@ class ScreenshotTest {
                 com.vincitikus.brekitt.data.download.UnzipAdvice.Advice(true, com.vincitikus.brekitt.data.download.UnzipAdvice.Reason.EmulatorNeedsFiles, "DuckStation"),
             ) {}
         }
+    }
+
+    /** Picking a theme in the settings recolours what is on screen; Logo Navy is what a new install has. */
+    @Test fun themes() {
+        var home by mutableStateOf(false)
+        compose.setContent {
+            val settings by container.settings.settings.collectAsState()
+            BrekittTheme(theme = settings.prefs.theme) {
+                CompositionLocalProvider(LocalContainer provides container, LocalControllerConnected provides true, LocalControllerStyle provides ControllerStyle.Xbox) {
+                    Box(Modifier.fillMaxSize().background(Neon.Night)) {
+                        if (home) HomeScreen({}, {}, {}, {}, {}, {}) else SettingsScreen({}, {}, {}, {})
+                    }
+                }
+            }
+        }
+        fun ground() = compose.onRoot().captureToImage().asAndroidBitmap().getPixel(2, 400)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Logo Navy").fetchSemanticsNodes().isNotEmpty() }
+        val seen = mutableSetOf(ground())
+        var now = "Logo Navy"
+        for (next in listOf("Black and Yellow", "Teal and Mint", "Logo Navy")) {
+            compose.onNodeWithText(now).performScrollTo().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(next).fetchSemanticsNodes().isNotEmpty() }
+            if (now == "Logo Navy") save("10-settings-theme")
+            compose.onNodeWithText(next).performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(now).fetchSemanticsNodes().isEmpty() }
+            compose.waitForIdle()
+            seen += ground()
+            save("10-settings-theme-$next")
+            home = true
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("All Games").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle()
+            save("02-home-theme-$next")
+            home = false
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(next).fetchSemanticsNodes().isNotEmpty() }
+            now = next
+        }
+        assertEquals(3, seen.size)
     }
 
     @Test fun largeText() {

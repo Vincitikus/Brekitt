@@ -51,7 +51,7 @@ fun systemLook(slug: String, name: String): SystemLook {
     val info = SystemCatalog.get(slug)
     return SystemLook(
         short = info?.short ?: SystemCatalog.fallbackShort(name),
-        color = info?.let { Color(it.color) } ?: Neon.Cyan,
+        color = info?.let { Color(it.color) } ?: Neon.Accent,
         kind = info?.kind ?: DeviceKind.Other,
         info = info,
     )

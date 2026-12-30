@@ -109,7 +109,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
                             color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (container.downloads.unpacks(system.slug, "game.zip")) Pill(str(R.string.console_auto_extract_short), Neon.Magenta)
+                    if (container.downloads.unpacks(system.slug, "game.zip")) Pill(str(R.string.console_auto_extract_short), Neon.Highlight)
                 }
             }
         }

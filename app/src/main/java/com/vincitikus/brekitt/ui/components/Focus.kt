@@ -103,7 +103,7 @@ fun Modifier.evenGlow(colors: List<Color>, shape: Shape, radius: Dp, alpha: Floa
 }
 
 /** The app's two colours, for glows. */
-val NeonGlow = listOf(Neon.Cyan, Neon.Magenta)
+val NeonGlow get() = listOf(Neon.Accent, Neon.Highlight)
 
 /** A border that fades from an item's colour to a faint trace of it, stronger when [lit]. */
 fun colorBorder(color: Color, lit: Boolean): Brush =

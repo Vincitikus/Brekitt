@@ -6,7 +6,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -15,40 +18,73 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.vincitikus.brekitt.data.settings.AppTheme
 
-/** Colours taken from the app logo: deep violet night, cyan and magenta neon. */
+/** One theme's colours: the ground from dark to light, the main colour, two that go with it, and text. */
+class Palette(
+    val night: Color, val panel: Color, val panelHigh: Color, val outline: Color,
+    val accent: Color, val highlight: Color, val third: Color, val text: Color, val textDim: Color,
+)
+
+/** The yellow of the app logo leads in every theme. */
+private val LogoYellow = Color(0xFFFFC933)
+
+val AppTheme.palette: Palette
+    get() = when (this) {
+        AppTheme.Navy -> NavyPalette
+        AppTheme.Black -> BlackPalette
+        AppTheme.Teal -> TealPalette
+    }
+
+private val NavyPalette = Palette(
+    night = Color(0xFF0E1024), panel = Color(0xFF1B1F3B), panelHigh = Color(0xFF2A3058), outline = Color(0xFF3C4374),
+    accent = LogoYellow, highlight = Color(0xFFC4A1FF), third = Color(0xFF5CD6C0), text = Color(0xFFF7F4E9), textDim = Color(0xFFA9ADCB),
+)
+private val BlackPalette = Palette(
+    night = Color(0xFF0C0C0D), panel = Color(0xFF18181A), panelHigh = Color(0xFF262629), outline = Color(0xFF3D3D42),
+    accent = LogoYellow, highlight = Color(0xFFFFF0C2), third = Color(0xFFFF9F43), text = Color(0xFFF7F5F0), textDim = Color(0xFFA3A09A),
+)
+private val TealPalette = Palette(
+    night = Color(0xFF07171B), panel = Color(0xFF0F272D), panelHigh = Color(0xFF19393F), outline = Color(0xFF29535B),
+    accent = LogoYellow, highlight = Color(0xFF4FE3C1), third = Color(0xFFFF8A5C), text = Color(0xFFF1F7F2), textDim = Color(0xFF93B0B0),
+)
+
+/** The colours of the theme in use. Whatever reads them is drawn again when the theme changes, so never keep one in a constant. */
 object Neon {
-    val Night = Color(0xFF0A0612)
-    val Panel = Color(0xFF150D24)
-    val PanelHigh = Color(0xFF211437)
-    val Cyan = Color(0xFF22E5FF)
-    val Magenta = Color(0xFFFF2BD6)
-    val Violet = Color(0xFF8B5CF6)
-    val Text = Color(0xFFF1ECFF)
-    val TextDim = Color(0xFFA79BC4)
+    var palette by mutableStateOf(NavyPalette)
+        internal set
+
+    val Night get() = palette.night
+    val Panel get() = palette.panel
+    val PanelHigh get() = palette.panelHigh
+    val Accent get() = palette.accent
+    val Highlight get() = palette.highlight
+    val Third get() = palette.third
+    val Text get() = palette.text
+    val TextDim get() = palette.textDim
     val Success = Color(0xFF3DF5A0)
     val Error = Color(0xFFFF5470)
 
-    val Stripe = Brush.horizontalGradient(listOf(Cyan, Magenta))
+    val Stripe get() = Brush.horizontalGradient(listOf(Accent, Highlight))
 }
 
-private val Scheme = darkColorScheme(
-    primary = Neon.Cyan,
-    onPrimary = Neon.Night,
-    secondary = Neon.Magenta,
-    onSecondary = Neon.Night,
-    tertiary = Neon.Violet,
-    background = Neon.Night,
-    onBackground = Neon.Text,
-    surface = Neon.Panel,
-    onSurface = Neon.Text,
-    surfaceVariant = Neon.PanelHigh,
-    onSurfaceVariant = Neon.TextDim,
-    surfaceContainer = Neon.Panel,
-    surfaceContainerHigh = Neon.PanelHigh,
-    surfaceContainerHighest = Neon.PanelHigh,
+private fun Palette.scheme() = darkColorScheme(
+    primary = accent,
+    onPrimary = night,
+    secondary = highlight,
+    onSecondary = night,
+    tertiary = third,
+    background = night,
+    onBackground = text,
+    surface = panel,
+    onSurface = text,
+    surfaceVariant = panelHigh,
+    onSurfaceVariant = textDim,
+    surfaceContainer = panel,
+    surfaceContainerHigh = panelHigh,
+    surfaceContainerHighest = panelHigh,
     error = Neon.Error,
-    outline = Color(0xFF3B2A5C),
+    outline = outline,
 )
 
 private val Base = Typography()
@@ -62,7 +98,7 @@ private val AppTypography = Base.copy(
     labelLarge = Base.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
 )
 
-val CaptionStyle = TextStyle(fontSize = 12.sp, color = Neon.TextDim)
+val CaptionStyle get() = TextStyle(fontSize = 12.sp, color = Neon.TextDim)
 
 /** How much larger or smaller than usual text is, by the Text Size setting. */
 val LocalTextScale = staticCompositionLocalOf { 1f }
@@ -71,10 +107,13 @@ val LocalTextScale = staticCompositionLocalOf { 1f }
 val TextUnit.scaled: TextUnit @Composable get() = this * LocalTextScale.current
 
 @Composable
-fun BrekittTheme(textPercent: Int = 100, content: @Composable () -> Unit) {
+fun BrekittTheme(textPercent: Int = 100, theme: AppTheme = AppTheme.Navy, content: @Composable () -> Unit) {
+    val palette = theme.palette
+    if (Neon.palette !== palette) Neon.palette = palette
+    val scheme = remember(palette) { palette.scheme() }
     val factor = textPercent.coerceIn(70, 160) / 100f
     val typography = remember(textPercent) { AppTypography.scaled(factor) }
-    MaterialTheme(colorScheme = Scheme, typography = typography) {
+    MaterialTheme(colorScheme = scheme, typography = typography) {
         // Screens draw straight onto the night background, so text defaults to the light colour.
         CompositionLocalProvider(LocalContentColor provides Neon.Text, LocalTextScale provides factor, content = content)
     }

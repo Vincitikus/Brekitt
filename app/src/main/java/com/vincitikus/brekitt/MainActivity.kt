@@ -1,5 +1,8 @@
 package com.vincitikus.brekitt
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -113,7 +116,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by container.settings.settings.collectAsState()
-            BrekittTheme(settings.prefs.textPercent) {
+            BrekittTheme(settings.prefs.textPercent, settings.prefs.theme) {
+                val night = Neon.Night
+                // Behind everything the app draws, seen for a moment when the screen turns or a keyboard opens.
+                LaunchedEffect(night) { window.setBackgroundDrawable(night.toArgb().toDrawable()) }
                 CompositionLocalProvider(
                     LocalContainer provides container,
                     LocalControllerConnected provides controllerConnected.value,

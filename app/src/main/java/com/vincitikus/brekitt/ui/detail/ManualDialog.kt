@@ -258,7 +258,7 @@ private fun Manual(pages: ManualPages, onFailed: () -> Unit) {
                         dstSize = IntSize(now.page.width.roundToInt(), now.page.height.roundToInt()),
                     )
                 }
-            } else CircularProgressIndicator(Modifier.align(Alignment.Center), color = Neon.Cyan)
+            } else CircularProgressIndicator(Modifier.align(Alignment.Center), color = Neon.Accent)
             Text(
                 "${page + 1} / ${pages.count}", color = Neon.Text, style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).background(Neon.Night.copy(alpha = 0.7f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),

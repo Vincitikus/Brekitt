@@ -93,7 +93,7 @@ internal fun rememberEmulatorChoices(consoles: List<PlannedConsole>): List<Emula
 internal fun FindingConsoles(sync: SyncState, consoles: List<PlannedConsole>) {
     Text(str(R.string.setup_finding_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
     if (sync.running) {
-        LinearProgressIndicator(color = Neon.Cyan, trackColor = Neon.PanelHigh, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp))
+        LinearProgressIndicator(color = Neon.Accent, trackColor = Neon.PanelHigh, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp))
         Text(sync.current?.let { str(R.string.syncing_what, it) } ?: str(R.string.syncing), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
     }
     sync.errors.values.distinct().forEach { Text(it, color = Neon.Error, style = MaterialTheme.typography.bodyMedium) }
@@ -204,8 +204,8 @@ internal fun InstallQueuePopup(state: InstallQueueState, onDone: () -> Unit) {
             val bar = Modifier.fillMaxWidth().height(4.dp)
             val progress = installs[item.app.id]?.progress?.takeIf { item.step == InstallStep.Fetching }
             // Moving without an end while something else has to happen: the person or Android is at work.
-            if (progress != null) LinearProgressIndicator(progress = { progress }, color = Neon.Cyan, trackColor = Neon.PanelHigh, modifier = bar)
-            else LinearProgressIndicator(color = Neon.Cyan, trackColor = Neon.PanelHigh, modifier = bar)
+            if (progress != null) LinearProgressIndicator(progress = { progress }, color = Neon.Accent, trackColor = Neon.PanelHigh, modifier = bar)
+            else LinearProgressIndicator(color = Neon.Accent, trackColor = Neon.PanelHigh, modifier = bar)
         }
     }
 }

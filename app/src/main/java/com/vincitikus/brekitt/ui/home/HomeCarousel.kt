@@ -170,7 +170,7 @@ internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem
                             if (page == pager.currentPage) open(page) else scope.launch { pager.animateScrollToPage(page) }
                         }
                     },
-                color = system?.let { systemLook(it.slug, it.name).color } ?: Neon.Magenta,
+                color = system?.let { systemLook(it.slug, it.name).color } ?: Neon.Highlight,
                 ownColors = system != null,
             ) {
                 if (system == null) AllGamesFace(title, gamesCount(total), cardHeight)
@@ -246,15 +246,21 @@ private fun CardTexts(title: String?, detail: String?, games: String, color: Col
 /** A game: where it stands on its shelf, how big it is, its colour and how far it leans. */
 private class ShelfGame(val x: Float, val width: Float, val height: Float, val color: Color, val lean: Float = 0f)
 
+// The games look the same in every theme.
+private val ShelfCyan = Color(0xFF22E5FF)
+private val ShelfPink = Color(0xFFFF2BD6)
+private val ShelfViolet = Color(0xFF8B5CF6)
+private val ShelfGold = Color(0xFFFFC857)
+
 private val TopShelf = listOf(
-    ShelfGame(0.07f, 0.07f, 0.80f, Neon.Cyan), ShelfGame(0.15f, 0.09f, 0.92f, Neon.Magenta), ShelfGame(0.25f, 0.06f, 0.72f, Neon.Violet),
-    ShelfGame(0.32f, 0.08f, 0.86f, Color(0xFFFFC857)), ShelfGame(0.41f, 0.07f, 0.78f, Neon.Cyan), ShelfGame(0.52f, 0.08f, 0.84f, Neon.Magenta, lean = 14f),
-    ShelfGame(0.66f, 0.09f, 0.90f, Neon.Violet), ShelfGame(0.76f, 0.07f, 0.74f, Neon.Cyan), ShelfGame(0.84f, 0.08f, 0.88f, Neon.Magenta),
+    ShelfGame(0.07f, 0.07f, 0.80f, ShelfCyan), ShelfGame(0.15f, 0.09f, 0.92f, ShelfPink), ShelfGame(0.25f, 0.06f, 0.72f, ShelfViolet),
+    ShelfGame(0.32f, 0.08f, 0.86f, ShelfGold), ShelfGame(0.41f, 0.07f, 0.78f, ShelfCyan), ShelfGame(0.52f, 0.08f, 0.84f, ShelfPink, lean = 14f),
+    ShelfGame(0.66f, 0.09f, 0.90f, ShelfViolet), ShelfGame(0.76f, 0.07f, 0.74f, ShelfCyan), ShelfGame(0.84f, 0.08f, 0.88f, ShelfPink),
 )
 private val BottomShelf = listOf(
-    ShelfGame(0.07f, 0.09f, 0.88f, Neon.Magenta), ShelfGame(0.17f, 0.07f, 0.76f, Neon.Cyan), ShelfGame(0.25f, 0.08f, 0.92f, Neon.Violet),
-    ShelfGame(0.37f, 0.08f, 0.82f, Neon.Cyan, lean = -12f), ShelfGame(0.49f, 0.07f, 0.74f, Color(0xFFFFC857)), ShelfGame(0.57f, 0.09f, 0.90f, Neon.Magenta),
-    ShelfGame(0.67f, 0.06f, 0.70f, Neon.Cyan), ShelfGame(0.74f, 0.08f, 0.86f, Neon.Violet), ShelfGame(0.83f, 0.09f, 0.80f, Color(0xFFFFC857)),
+    ShelfGame(0.07f, 0.09f, 0.88f, ShelfPink), ShelfGame(0.17f, 0.07f, 0.76f, ShelfCyan), ShelfGame(0.25f, 0.08f, 0.92f, ShelfViolet),
+    ShelfGame(0.37f, 0.08f, 0.82f, ShelfCyan, lean = -12f), ShelfGame(0.49f, 0.07f, 0.74f, ShelfGold), ShelfGame(0.57f, 0.09f, 0.90f, ShelfPink),
+    ShelfGame(0.67f, 0.06f, 0.70f, ShelfCyan), ShelfGame(0.74f, 0.08f, 0.86f, ShelfViolet), ShelfGame(0.83f, 0.09f, 0.80f, ShelfGold),
 )
 
 /** The picture on the All Games card: two shelves full of game cases. */
@@ -285,7 +291,7 @@ private fun AllGamesFace(title: String, games: String, cardHeight: Dp) {
     val art = cardHeight * 0.46f
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         GameShelf(Modifier.size(art * 1.5f, art))
-        CardTexts(title, null, games, Neon.Magenta)
+        CardTexts(title, null, games, Neon.Highlight)
     }
 }
 

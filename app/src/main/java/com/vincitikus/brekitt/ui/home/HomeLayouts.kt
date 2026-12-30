@@ -149,7 +149,7 @@ private suspend fun isHere(container: AppContainer, game: LibraryGame): Boolean 
 private fun LogoCard(system: LibrarySystem?, modifier: Modifier, selected: Boolean = true, onFocused: () -> Unit = {}, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     val look = system?.let { systemLook(it.slug, it.name) }
-    val color = look?.color ?: Neon.Magenta
+    val color = look?.color ?: Neon.Highlight
     Box(
         modifier.onFocusChanged { if (it.hasFocus) onFocused() }.neonClickable(shape, glow = false, color = color, onClick = onClick)
             .background(Neon.Panel).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent))).padding(12.dp),
@@ -293,7 +293,7 @@ fun HomeSideList(
                     current?.name ?: str(R.string.library), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
                 )
-                Pill(gamesCount(games.size), current?.let { systemLook(it.slug, it.name).color } ?: Neon.Magenta)
+                Pill(gamesCount(games.size), current?.let { systemLook(it.slug, it.name).color } ?: Neon.Highlight)
             }
             if (games.isEmpty()) Text(
                 str(R.string.empty_games), color = Neon.TextDim, textAlign = TextAlign.Center,
