@@ -15,16 +15,16 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.vincitikus.emulationstore"
+    namespace = "com.vincitikus.brekitt"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "com.vincitikus.emulationstore"
+        applicationId = "com.vincitikus.brekitt"
         minSdk = 26
         targetSdk = 37
-        versionCode = 61
+        versionCode = 62
         versionName = "0.5.2"
         // The processors of phones, handhelds and Android TV boxes; the rar library is native code.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
