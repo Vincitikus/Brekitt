@@ -117,7 +117,8 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
         maxWidth = 600.dp,
     ) {
         PopupFocus(first, files.size)
-        Column(Modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Leaves room for the two lines about the folder below.
+        Column(Modifier.heightIn(max = 165.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             files.forEachIndexed { index, status ->
                 val isTicked = status.file.downloadKey in ticked
                 val shape = RoundedCornerShape(10.dp)

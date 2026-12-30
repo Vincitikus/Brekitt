@@ -208,7 +208,7 @@
     <string name="extras_add_folder">En %1$s, añade esta carpeta una vez: %2$s</string>
     <string name="extras_count">%1$s · %2$d</string>
     <string name="extras_dlc">DLC</string>
-    <string name="extras_handed_over">Brekitt se los entrega a %1$s al iniciar el juego. Para iniciar juegos desde otro launcher, añade esta carpeta una vez en %1$s: %2$s</string>
+    <string name="extras_handed_over">%1$s los recibe de Brekitt. Para otros launchers, añade esta carpeta una vez en %1$s: %2$s</string>
     <string name="extras_install">Instalar</string>
     <string name="extras_install_done">%s instaló los archivos</string>
     <string name="extras_install_failed">%s no instaló los archivos</string>

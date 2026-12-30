@@ -208,7 +208,7 @@
     <string name="extras_add_folder">在 %1$s 中添加一次此文件夹:%2$s</string>
     <string name="extras_count">%1$s · %2$d</string>
     <string name="extras_dlc">DLC</string>
-    <string name="extras_handed_over">启动游戏时，Brekitt 会将它们交给 %1$s。若要从其他启动器启动游戏，请在 %1$s 中添加一次此文件夹：%2$s</string>
+    <string name="extras_handed_over">Brekitt 会将它们交给 %1$s。使用其他启动器时，请在 %1$s 中添加一次此文件夹：%2$s</string>
     <string name="extras_install">安装</string>
     <string name="extras_install_done">%s 已安装这些文件</string>
     <string name="extras_install_failed">%s 没有安装这些文件</string>

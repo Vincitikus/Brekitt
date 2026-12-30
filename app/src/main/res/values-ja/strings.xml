@@ -208,7 +208,7 @@
     <string name="extras_add_folder">%1$s でこのフォルダーを一度追加してください: %2$s</string>
     <string name="extras_count">%1$s · %2$d</string>
     <string name="extras_dlc">DLC</string>
-    <string name="extras_handed_over">ゲームの起動時にBrekittが %1$s に渡します。別のランチャーから起動する場合は、%1$s でこのフォルダーを一度追加してください: %2$s</string>
+    <string name="extras_handed_over">%1$s にはBrekittが渡します。他のランチャーでは、%1$s でこのフォルダーを一度追加してください: %2$s</string>
     <string name="extras_install">インストール</string>
     <string name="extras_install_done">%s がファイルをインストールしました</string>
     <string name="extras_install_failed">%s はファイルをインストールしませんでした</string>
