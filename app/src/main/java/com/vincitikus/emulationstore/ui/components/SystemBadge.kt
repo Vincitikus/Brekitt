@@ -71,6 +71,17 @@ fun rememberSystemLogo(look: SystemLook, slug: String): Int {
     }
 }
 
+/** Consoles whose logo is a drawing, or is shared with another console, so it does not say the name. It is written out then. */
+internal val LogosWithoutName = setOf(
+        "wasm-4", "lutro", "vircon32", "uzebox", "symbian", "ngage2", "j2me", "palm-os", "ti-83", "amstrad-gx4000", "vc-4000",
+        "creativision", "epoch-cassette-vision", "epoch-super-cassette-vision", "game-dot-com", "playdia", "pocket-challenge-v2",
+        "pocketstation", "segacd32", "super-acan", "e-reader-slash-card-e-reader", "vmu", "bk", "enterprise", "galaksija", "p2000t",
+        "pc-8000", "pc-8800-series", "sc3000", "thomson-mo5", "thomson-to", "zx80", "zx81", "intel-8086", "pc-jr", "dice", "rpg-maker",
+        "vgmplay", "doom", "doom3", "quake", "quake2", "quake3", "ecwolf", "cavestory", "reminiscence", "openlara", "xrick", "mrboom",
+        "superbroswar", "dinothawr", "cannonball", "gong", "multivision", "hyper-neo-geo-64", "pokemon-mini", "sega-pico", "supervision",
+        "mega-duck-slash-cougar-boy", "arduboy", "pc-9800-series", "win3x", "win9x", "amiga-cd", "mame-advmame",
+)
+
 /**
  * A system's square icon: its console logo tinted in the system colour, or a neon badge with
  * the device shape and short name for systems without a bundled logo.

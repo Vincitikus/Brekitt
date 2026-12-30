@@ -72,6 +72,7 @@ import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.library.LibrarySystem
 import com.vincitikus.emulationstore.ui.components.Pill
 import com.vincitikus.emulationstore.ui.components.SystemIcon
+import com.vincitikus.emulationstore.ui.components.LogosWithoutName
 import com.vincitikus.emulationstore.ui.components.rememberSystemLogo
 import com.vincitikus.emulationstore.ui.components.systemLook
 import com.vincitikus.emulationstore.ui.components.systemBarHeight
@@ -301,7 +302,7 @@ private fun SystemFace(system: LibrarySystem, cardHeight: Dp) {
             )
         } else SystemIcon(look, system.slug, art)
         CardTexts(
-            system.name.takeIf { logo == 0 },
+            system.name.takeIf { logo == 0 || system.slug in LogosWithoutName },
             listOfNotNull(system.info?.maker, system.info?.year?.toString()).joinToString(" · ").ifEmpty { null },
             gamesCount(system.count),
             look.color,

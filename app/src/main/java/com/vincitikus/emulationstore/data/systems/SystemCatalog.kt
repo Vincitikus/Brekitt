@@ -32,6 +32,7 @@ object SystemCatalog {
     private val D = DeviceKind.Disc
     private val PC = DeviceKind.Computer
     private val A = DeviceKind.Arcade
+    private val O = DeviceKind.Other
 
     val systems: List<SystemInfo> = listOf(
         // Nintendo
@@ -130,6 +131,106 @@ object SystemCatalog {
         s("cps3", "CP System III", "CPS3", "Capcom", 1996, A, 0xFFC4B5FD, "FBNeo - Arcade Games"),
         s("atomiswave", "Atomiswave", "AW", "Sammy", 2003, A, 0xFFFDE047, "Sammy - Atomiswave"),
         s("daphne", "Laserdisc", "LD", "Various", 1983, A, 0xFFFCA5A5, null, "laserdisc", "hypseus"),
+        // Fantasy consoles and small home-made ones
+        s("pico", "PICO-8", "PICO8", "Lexaloffle", 2015, O, 0xFFFF4D6D, null, "pico8"),
+        s("tic-80", "TIC-80", "TIC80", "Nesbox", 2017, O, 0xFFFFB020, "TIC-80"),
+        s("wasm-4", "WASM-4", "WASM4", "Bruno Garcia", 2021, O, 0xFFA66BFF, "WASM-4"),
+        s("lowresnx", "LowRes NX", "LRNX", "Timo Kloss", 2017, O, 0xFF3DDC97, "LowRes NX"),
+        s("lutro", "Lutro", "LUTRO", "libretro", 2015, O, 0xFF7FE7FF, "Lutro"),
+        s("vircon32", "Vircon32", "V32", "Vircon", 2021, O, 0xFF22C9FF, "Vircon32"),
+        s("gametank", "GameTank", "GTANK", "Clydeware", 2022, C, 0xFFFF2BD6),
+        s("uzebox", "Uzebox", "UZE", "Belogic", 2008, C, 0xFF9BE15D),
+        // Phones, organizers and calculators
+        s("symbian", "Symbian", "SYMB", "Nokia", 2001, H, 0xFFFFD23F),
+        s("ngage", "N-Gage", "NGAGE", "Nokia", 2003, H, 0xFFB8C4FF),
+        s("ngage2", "N-Gage 2.0", "NGAG2", "Nokia", 2008, H, 0xFFFF5A7A),
+        s("j2me", "J2ME (Java Phones)", "J2ME", "Sun", 2000, H, 0xFFFFC857, null, "javame"),
+        s("palm-os", "Palm OS", "PALM", "Palm", 1996, H, 0xFF60A5FA, null, "palm"),
+        s("ti-83", "TI-83", "TI83", "Texas Instruments", 1996, H, 0xFFF59E0B),
+        // Consoles
+        s("amstrad-gx4000", "Amstrad GX4000", "GX4K", "Amstrad", 1990, C, 0xFFFF8BD0, "Amstrad - GX4000", "gx4000"),
+        s("arcadia-2001", "Arcadia 2001", "A2001", "Emerson", 1982, C, 0xFF84CC16, "Emerson - Arcadia 2001", "arcadia"),
+        s("vc-4000", "VC 4000", "VC4K", "Interton", 1978, C, 0xFF2DD4BF, null, "interton-vc-4000"),
+        s("creativision", "CreatiVision", "CRVIS", "VTech", 1981, C, 0xFFFDBA74, "VTech - CreatiVision", "crvision"),
+        s("epoch-cassette-vision", "Cassette Vision", "ECV", "Epoch", 1981, C, 0xFFA5B4FC, null, "cassettevision"),
+        s("epoch-super-cassette-vision", "Super Cassette Vision", "SCV", "Epoch", 1984, C, 0xFFF472B6, "Epoch - Super Cassette Vision", "scv", "supercassettevision"),
+        s("game-dot-com", "Game.com", "G.COM", "Tiger", 1997, H, 0xFFFF4D6D, "Tiger - Game.com", "gamecom"),
+        s("hyperscan", "HyperScan", "HYPER", "Mattel", 2006, D, 0xFFFFB020),
+        s("laseractive", "LaserActive", "LASER", "Pioneer", 1993, D, 0xFFA66BFF),
+        s("multivision", "Othello Multivision", "OMV", "Tsukuda", 1983, C, 0xFF3DDC97),
+        s("nuon", "Nuon", "NUON", "VM Labs", 2000, D, 0xFF7FE7FF),
+        s("playdia", "Playdia", "PDIA", "Bandai", 1994, D, 0xFF22C9FF),
+        s("pocket-challenge-v2", "Pocket Challenge V2", "PCV2", "Benesse", 2000, H, 0xFFFF2BD6),
+        s("pocketstation", "PocketStation", "PSTAT", "Sony", 1999, H, 0xFF9BE15D),
+        s("segacd32", "Sega CD 32X", "CD32X", "Sega", 1994, D, 0xFFFFD23F),
+        s("sufami-turbo", "Sufami Turbo", "SUFA", "Bandai", 1996, C, 0xFFB8C4FF, "Nintendo - Sufami Turbo", "sufami"),
+        s("super-acan", "Super A'Can", "ACAN", "Funtech", 1995, C, 0xFFFF5A7A, "Funtech - Super Acan", "supracan"),
+        s("e-reader-slash-card-e-reader", "e-Reader", "E-RDR", "Nintendo", 2001, H, 0xFFFFC857, null, "ereader"),
+        s("handheld-electronic-lcd", "LCD Handhelds", "LCD", "Various", 1980, H, 0xFF60A5FA, "Handheld Electronic Game", "lcdgames"),
+        s("vflash", "V.Flash", "VFLSH", "VTech", 2006, D, 0xFFF59E0B),
+        s("videopac-g7400", "Videopac+ G7400", "G7400", "Philips", 1983, C, 0xFFFF8BD0, "Philips - Videopac+", "videopacplus"),
+        s("vmu", "Dreamcast VMU", "VMU", "Sega", 1998, H, 0xFF84CC16, null, "vemulator"),
+        // Computers
+        s("bbcmicro", "BBC Micro", "BBC", "Acorn", 1981, PC, 0xFF2DD4BF, null, "bbc"),
+        s("bk", "Elektronika BK", "BK", "Elektronika", 1985, PC, 0xFFFDBA74, null, "bk-01"),
+        s("c-plus-4", "Commodore Plus/4", "PLUS4", "Commodore", 1984, PC, 0xFFA5B4FC, "Commodore - Plus-4", "cplus4"),
+        s("c16", "Commodore 16", "C16", "Commodore", 1984, PC, 0xFFF472B6, "Commodore - Plus-4", "commodore16"),
+        s("cpet", "Commodore PET", "PET", "Commodore", 1977, PC, 0xFFFF4D6D, "Commodore - PET"),
+        s("colecoadam", "Coleco Adam", "ADAM", "Coleco", 1983, PC, 0xFFFFB020),
+        s("commander-x16", "Commander X16", "X16", "8-Bit Productions", 2023, PC, 0xFFA66BFF),
+        s("amiga-cd", "Amiga CD", "AMICD", "Commodore", 1991, D, 0xFF3DDC97, "Commodore - Amiga"),
+        s("commodore-cdtv", "Commodore CDTV", "CDTV", "Commodore", 1991, D, 0xFF7FE7FF, "Commodore - CDTV", "amigacdtv"),
+        s("enterprise", "Enterprise", "EP128", "Enterprise", 1985, PC, 0xFF22C9FF),
+        s("galaksija", "Galaksija", "GAL", "Elektronika", 1983, PC, 0xFFFF2BD6),
+        s("mac", "Classic Mac OS", "MAC", "Apple", 1984, PC, 0xFF9BE15D, null, "macintosh"),
+        s("p2000t", "Philips P2000T", "P2000", "Philips", 1980, PC, 0xFFFFD23F),
+        s("pc-8000", "PC-80", "PC80", "NEC", 1979, PC, 0xFFB8C4FF, "NEC - PC-88"),
+        s("pc-8800-series", "PC-88", "PC88", "NEC", 1981, PC, 0xFFFF5A7A, "NEC - PC-88"),
+        s("sc3000", "SC-3000", "SC3K", "Sega", 1983, PC, 0xFFFFC857, "Sega - SG-1000"),
+        s("spectravideo", "Spectravideo", "SVI", "Spectravideo", 1983, PC, 0xFF60A5FA, "Spectravideo - SVI-318 - SVI-328"),
+        s("thomson-mo5", "Thomson MO5", "MO5", "Thomson", 1984, PC, 0xFFF59E0B, "Thomson - MOTO", "thomson"),
+        s("thomson-to", "Thomson TO", "TO8", "Thomson", 1986, PC, 0xFFFF8BD0, "Thomson - MOTO"),
+        s("x1", "Sharp X1", "X1", "Sharp", 1982, PC, 0xFF84CC16, "Sharp - X1", "sharp-x1"),
+        s("zx80", "ZX80", "ZX80", "Sinclair", 1980, PC, 0xFF2DD4BF),
+        s("zx81", "ZX81", "ZX81", "Sinclair", 1981, PC, 0xFFFDBA74, "Sinclair - ZX 81"),
+        s("intel-8086", "8086 PC", "8086", "Intel", 1981, PC, 0xFFA5B4FC),
+        s("pc-jr", "IBM PCjr", "PCJR", "IBM", 1984, PC, 0xFFF472B6),
+        s("win3x", "Windows 3.x", "WIN3", "Microsoft", 1990, PC, 0xFFFF4D6D, "DOS", "windows3x", "exowin3x"),
+        s("win9x", "Windows 9x", "WIN9", "Microsoft", 1995, PC, 0xFFFFB020, null, "windows9x", "exowin9x"),
+        // Arcade boards
+        s("chihiro", "Sega Chihiro", "CHIH", "Sega", 2002, D, 0xFFA66BFF),
+        s("triforce", "Triforce", "TRI", "Namco, Sega, Nintendo", 2002, D, 0xFF3DDC97),
+        s("namco2x6", "Namco System 246/256", "N246", "Namco", 2001, A, 0xFF7FE7FF),
+        s("stv", "Sega ST-V", "STV", "Sega", 1995, A, 0xFF22C9FF, null, "segastv"),
+        s("model2", "Sega Model 2", "MDL2", "Sega", 1993, A, 0xFFFF2BD6, "MAME"),
+        s("model3", "Sega Model 3", "MDL3", "Sega", 1996, A, 0xFF9BE15D, "MAME"),
+        s("gaelco", "Gaelco", "GAELC", "Gaelco", 1985, A, 0xFFFFD23F, "MAME"),
+        s("hyper-neo-geo-64", "Hyper Neo Geo 64", "HNG64", "SNK", 1997, A, 0xFFB8C4FF, "MAME", "neogeo64"),
+        s("mame-advmame", "AdvanceMAME", "ADVM", "Various", 1997, A, 0xFFFF5A7A, "MAME"),
+        s("zinc", "ZiNc", "ZINC", "Various", 1997, A, 0xFFFFC857, "MAME"),
+        s("dice", "DICE", "DICE", "Various", 1972, A, 0xFF60A5FA),
+        // Game engines and the games made for them
+        s("bennugd", "BennuGD", "BENNU", "BennuGD", 2010, PC, 0xFFF59E0B),
+        s("openbor", "OpenBOR", "OBOR", "OpenBOR", 2004, PC, 0xFFFF8BD0),
+        s("rpg-maker", "RPG Maker", "RPGM", "ASCII", 2000, PC, 0xFF84CC16, "RPG Maker"),
+        s("z-machine", "Z-Machine", "ZMACH", "Infocom", 1979, PC, 0xFF2DD4BF),
+        s("vgmplay", "Game Music", "VGM", "Various", 1980, O, 0xFFFDBA74),
+        s("doom", "Doom", "DOOM", "id Software", 1993, PC, 0xFFA5B4FC, "DOOM", "gzdoom", "uzdoom", "prboom"),
+        s("doom3", "Doom 3", "DOOM3", "id Software", 2004, PC, 0xFFF472B6),
+        s("quake", "Quake", "QUAKE", "id Software", 1996, PC, 0xFFFF4D6D, "Quake"),
+        s("quake2", "Quake II", "QKE2", "id Software", 1997, PC, 0xFFFFB020, "Quake II"),
+        s("quake3", "Quake III Arena", "QKE3", "id Software", 1999, PC, 0xFFA66BFF, "Quake III"),
+        s("ecwolf", "Wolfenstein 3D", "WOLF", "id Software", 1992, PC, 0xFF3DDC97, "Wolfenstein 3D", "wolfenstein3d"),
+        s("eduke32", "Duke Nukem 3D", "DUKE", "3D Realms", 1996, PC, 0xFF7FE7FF),
+        s("cavestory", "Cave Story", "CAVE", "Studio Pixel", 2004, PC, 0xFF22C9FF, "Cave Story", "nxengine"),
+        s("reminiscence", "Flashback", "FLASH", "Delphine", 1992, PC, 0xFFFF2BD6, "Flashback"),
+        s("openlara", "Tomb Raider", "TOMB", "Core Design", 1996, PC, 0xFF9BE15D, "Tomb Raider"),
+        s("xrick", "Rick Dangerous", "RICK", "Core Design", 1989, PC, 0xFFFFD23F, "Rick Dangerous"),
+        s("mrboom", "Mr. Boom", "BOOM", "Remdy Software", 1997, PC, 0xFFB8C4FF, "MrBoom"),
+        s("superbroswar", "Super Bros War", "SBW", "72dpiarmy", 2004, PC, 0xFFFF5A7A),
+        s("dinothawr", "Dinothawr", "DINO", "Agnes Heyer", 2013, PC, 0xFFFFC857, "Dinothawr"),
+        s("cannonball", "OutRun", "OUTRN", "Sega", 1986, PC, 0xFF60A5FA, "Cannonball"),
+        s("gong", "Gong", "GONG", "libretro", 2021, PC, 0xFFF59E0B),
         // Other
         s("android", "Android", "APK", "Google", 2008, DeviceKind.Other, 0xFF3DDC84),
         s("ports", "Ports", "PORTS", "Various", 1990, PC, 0xFFA3A3A3),
@@ -137,10 +238,13 @@ object SystemCatalog {
 
     private val bySlug: Map<String, SystemInfo> = systems.associateBy { it.slug }
 
-    /** Every slug, alias and name in a punctuation-free form, for forgiving folder matching. */
+    /**
+     * Every slug, alias and name in a punctuation-free form, for forgiving folder matching. Slugs come first and
+     * short labels last: RomM's "pico" is PICO-8, though "PICO" is also what the Sega Pico's badge says.
+     */
     private val byLooseName: Map<String, SystemInfo> = buildMap {
-        systems.forEach { info ->
-            (listOf(info.slug, info.name, info.short) + info.aliases).forEach { putIfAbsent(loose(it), info) }
+        listOf<(SystemInfo) -> List<String>>({ listOf(it.slug) }, { it.aliases }, { listOf(it.name) }, { listOf(it.short) }).forEach { names ->
+            systems.forEach { info -> names(info).forEach { putIfAbsent(loose(it), info) } }
         }
     }
 
@@ -148,11 +252,15 @@ object SystemCatalog {
 
     /**
      * Whether a system's emulators need its games out of the zip. Disc and newer handheld games
-     * do, Android installs no zips, and a ScummVM game is a folder of files. Cartridge and arcade emulators read zips, and a Vita game is installed from its zip.
+     * do, Android installs no zips, and a ScummVM game or one made for an engine like Quake's is a folder of files. Cartridge and arcade emulators read zips, and a Vita game is installed from its zip.
      */
-    fun unzipByDefault(slug: String): Boolean = get(slug)?.kind == DeviceKind.Disc || slug in UnzippedHandhelds
+    fun unzipByDefault(slug: String): Boolean = get(slug)?.kind == DeviceKind.Disc || slug in Unzipped
 
-    private val UnzippedHandhelds = setOf("3ds", "switch", "switch-2", "psp", "android", "scummvm")
+    private val Unzipped = setOf(
+        "3ds", "switch", "switch-2", "psp", "android", "scummvm", "symbian", "ngage", "ngage2", "j2me",
+        "openbor", "bennugd", "rpg-maker", "doom", "doom3", "quake", "quake2", "quake3", "ecwolf", "eduke32", "cavestory", "reminiscence", "openlara",
+        "superbroswar", "dinothawr", "cannonball",
+    )
 
     /**
      * Finds a system from any of the given names (RomM slug, folder name, display name).

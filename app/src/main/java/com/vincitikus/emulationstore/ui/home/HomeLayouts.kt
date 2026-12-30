@@ -77,6 +77,7 @@ import com.vincitikus.emulationstore.ui.components.Pill
 import com.vincitikus.emulationstore.ui.components.SectionTitle
 import com.vincitikus.emulationstore.ui.components.SystemIcon
 import com.vincitikus.emulationstore.ui.components.neonClickable
+import com.vincitikus.emulationstore.ui.components.LogosWithoutName
 import com.vincitikus.emulationstore.ui.components.rememberSystemLogo
 import com.vincitikus.emulationstore.ui.components.systemBarHeight
 import com.vincitikus.emulationstore.ui.components.systemLook
@@ -119,7 +120,7 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
     }
     val with = emulatorOf(container, context, game) ?: return false
     val file = withContext(Dispatchers.IO) {
-        game.fileHere(container.settings.current)?.let(EmulatorCatalog::playFile)
+        game.fileHere(container.settings.current)?.let { EmulatorCatalog.playFile(it, game.system) }
     } ?: return false
     if (container.missingCore(with, game.system, file) != null) return false
     return runCatching { with.start(context, file, game.system) }
@@ -158,10 +159,13 @@ private fun LogoCard(system: LibrarySystem?, modifier: Modifier, selected: Boole
             Text(str(R.string.library), maxLines = 1, style = MaterialTheme.typography.titleSmall, modifier = Modifier.alpha(if (selected) 1f else 0.6f))
         } else {
             val logo = rememberSystemLogo(look, system.slug)
-            if (logo != 0) Image(
-                painterResource(logo), system.name, colorFilter = ColorFilter.tint(Color.White.copy(alpha = if (selected) 0.94f else 0.55f)),
-                contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(),
-            ) else SystemIcon(look, system.slug, 30.dp)
+            if (logo != 0) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    painterResource(logo), system.name, colorFilter = ColorFilter.tint(Color.White.copy(alpha = if (selected) 0.94f else 0.55f)),
+                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().weight(1f),
+                )
+                if (system.slug in LogosWithoutName) Text(system.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+            } else SystemIcon(look, system.slug, 30.dp)
         }
     }
 }

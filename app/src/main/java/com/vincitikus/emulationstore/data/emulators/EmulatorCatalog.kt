@@ -96,6 +96,24 @@ object EmulatorCatalog {
         "dos" to "dosbox_pure", "scummvm" to "scummvm", "arcade" to "fbneo", "cps1" to "fbneo", "cps2" to "fbneo", "cps3" to "fbneo",
         "sega-pico" to "genesis_plus_gx", "atari-jaguar-cd" to "virtualjaguar", "atari800" to "atari800", "vic-20" to "vice_xvic", "amiga-cd32" to "puae",
         "daphne" to "daphne", "mega-duck-slash-cougar-boy" to "sameduck", "arduboy" to "ardens", "fm-towns" to "geartowns", "appleii" to "applewin",
+        "pico" to "retro8", "tic-80" to "tic80", "wasm-4" to "wasm4", "lowresnx" to "lowresnx", "lutro" to "lutro", "vircon32" to "vircon32",
+        "gametank" to "gametank", "uzebox" to "uzem", "symbian" to "eka2l1", "ngage" to "eka2l1", "ngage2" to "eka2l1",
+        "palm-os" to "mu", "ti-83" to "numero", "amstrad-gx4000" to "cap32", "arcadia-2001" to "amiarcadia", "vc-4000" to "amiarcadia",
+        "creativision" to "jollycv", "epoch-cassette-vision" to "pd777", "epoch-super-cassette-vision" to "emuscv", "game-dot-com" to "cubspielecom",
+        "hyperscan" to "hyperscanemu", "laseractive" to "geargrafx", "multivision" to "genesis_plus_gx", "nuon" to "nuance",
+        "playdia" to "playdiaemu", "pocket-challenge-v2" to "mednafen_wswan", "pocketstation" to "pokket", "segacd32" to "picodrive",
+        "sufami-turbo" to "snes9x", "super-acan" to "funacan", "e-reader-slash-card-e-reader" to "mgba", "handheld-electronic-lcd" to "gw",
+        "vflash" to "flashem", "videopac-g7400" to "o2em", "vmu" to "vemulator", "bbcmicro" to "b2", "bk" to "bk", "c-plus-4" to "vice_xplus4",
+        "c16" to "vice_xplus4", "cpet" to "vice_xpet", "colecoadam" to "gearcoleco", "commander-x16" to "x16emu", "amiga-cd" to "puae",
+        "commodore-cdtv" to "puae", "enterprise" to "ep128emu_core", "galaksija" to "galaksija", "mac" to "minivmac", "p2000t" to "m2000",
+        "pc-8000" to "quasi88", "pc-8800-series" to "quasi88", "sc3000" to "gearsystem", "spectravideo" to "bluemsx", "thomson-mo5" to "theodore",
+        "thomson-to" to "theodore", "x1" to "x1", "zx81" to "81", "intel-8086" to "virtualxt", "pc-jr" to "virtualxt",
+        "win3x" to "dosbox_pure", "win9x" to "dosbox_pure", "chihiro" to "xemu", "stv" to "mednafen_saturn", "model2" to "mame",
+        "model3" to "supermodel", "gaelco" to "mame", "hyper-neo-geo-64" to "mame", "mame-advmame" to "mame", "zinc" to "mame", "dice" to "dice",
+        "bennugd" to "bennugd", "rpg-maker" to "easyrpg", "z-machine" to "mojozork", "vgmplay" to "gme", "doom" to "prboom", "doom3" to "boom3",
+        "quake" to "tyrquake", "quake2" to "vitaquake2", "quake3" to "vitaquake3", "ecwolf" to "ecwolf", "eduke32" to "eduke32",
+        "cavestory" to "nxengine", "reminiscence" to "reminiscence", "openlara" to "openlara", "xrick" to "xrick", "mrboom" to "mrboom",
+        "superbroswar" to "superbroswar", "dinothawr" to "dinothawr", "cannonball" to "cannonball", "gong" to "gong",
     )
 
     /**
@@ -165,7 +183,7 @@ object EmulatorCatalog {
         Emulator("armsx2", "ARMSX2", listOf("com.armsx2"), setOf("ps2")) { view(it, "com.armsx2.Main") },
         Emulator("nethersx2", "NetherSX2", listOf("xyz.aethersx2.android"), setOf("ps2")) { extra(it, "xyz.aethersx2.android.EmulationActivity", "bootPath") },
         Emulator("ppsspp", "PPSSPP", listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"), setOf("psp")) { view(it, "org.ppsspp.ppsspp.PpssppActivity") },
-        Emulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii")) { extra(it, "org.dolphinemu.dolphinemu.ui.main.MainActivity", "AutoStartFile") },
+        Emulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii", "triforce")) { extra(it, "org.dolphinemu.dolphinemu.ui.main.MainActivity", "AutoStartFile") },
         // Its activities keep the name of the project, not of the package it is installed as.
         Emulator("dufolium", "Dufolium", listOf("io.github.vincitikus.dufolium"), setOf("switch-2")) { start ->
             val activity = "io.github.dufolium.activities.EmulationActivity"
@@ -203,6 +221,11 @@ object EmulatorCatalog {
                     .putExtra("AppStartParameters", arrayOf("-r", it))
             }
         },
+        Emulator("j2meloader", "J2ME Loader", listOf("ru.playsoftware.j2meloader"), setOf("j2me")) { view(it).setDataAndType(it.uri, "application/java-archive") },
+        // It plays what is in its own folder and takes no games from other apps.
+        Emulator("openbor", "OpenBOR", listOf("org.openbor.engine"), setOf("openbor")) { null },
+        // Its RetroArch core leaves out the arcade games, which the app itself lists from its own folder.
+        Emulator("play", "Play!", listOf("com.virtualapplications.play"), setOf("namco2x6")) { null },
         // It takes no games from other apps.
         Emulator("rpcsx", "RPCSX", listOf("net.rpcsx"), setOf("ps4")) { null },
         Emulator("hakux", "HakuX", listOf("com.rfandango.haku_x"), setOf("xbox")) { view(it, "com.rfandango.haku_x.LauncherActivity") },
@@ -237,10 +260,10 @@ object EmulatorCatalog {
     fun preferred(system: String): Emulator? = all.filter { system in it.systems }.minByOrNull { (it.id == "retroarch") != (system == "scummvm") }
 
     /**
-     * The file an emulator is given for a game on this device: the game's file, or for a game
+     * The file an emulator is given for a game of [system] on this device: the game's file, or for a game
      * kept as a folder its playlist, its cue sheet, its program, else its largest game file.
      */
-    fun playFile(game: File): File? {
+    fun playFile(game: File, system: String? = null): File? {
         if (game.isFile) return game
         // Unpacked Switch and PS3 games are known by their folders. Looking there first also
         // keeps the thousands of files such a game can hold from being walked.
@@ -248,8 +271,8 @@ object EmulatorCatalog {
             for (path in listOf("exefs/main", "PS3_GAME/USRDIR/EBOOT.BIN")) File(folder, path).takeIf { it.isFile }?.let { return it }
         }
         val files = game.walkTopDown().maxDepth(3).filter { it.isFile }.toList()
-        for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx", "scummvm", "dirksimple", "ogv")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
+        for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx", "scummvm", "dirksimple", "ogv", "ldb", "dcb")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
         files.firstOrNull { it.name.equals("EBOOT.PBP", ignoreCase = true) || it.name.equals("EBOOT.BIN", ignoreCase = true) }?.let { return it }
-        return files.filter { GameFiles.isGameFile(it.name) }.maxByOrNull { it.length() }
+        return files.filter { GameFiles.isGameFile(it.name, system) }.maxByOrNull { it.length() }
     }
 }

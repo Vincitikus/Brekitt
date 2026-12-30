@@ -3,7 +3,7 @@
     <string name="about_art">Jaquettes</string>
     <string name="about_art_detail">Les jaquettes viennent de votre serveur RomM ou, pour les autres sources, du projet libretro thumbnails.</string>
     <string name="about_logos">Logos des consoles</string>
-    <string name="about_logos_detail">Monochrome Gaming Logos par HVR88 (github.com/HVR88/Monochrome-Gaming-Logos).</string>
+    <string name="about_logos_detail">Monochrome Gaming Logos par HVR88 (github.com/HVR88/Monochrome-Gaming-Logos). RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">Version %1$s</string>
     <string name="action_back">Retour</string>
     <string name="action_cancel">Annuler</string>

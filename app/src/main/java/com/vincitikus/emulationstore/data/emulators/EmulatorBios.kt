@@ -38,6 +38,16 @@ object EmulatorBios {
         "dc", "dreamcast", "naomi", "naomi2", "atomiswave" -> "dc"
         "ps2" -> "pcsx2/bios"
         "fm-towns" -> "geartowns"
+        "symbian", "ngage", "ngage2" -> "eka2l1/firmware"
+        "pc-8000", "pc-8800-series" -> "quasi88"
+        "commander-x16" -> "x16"
+        "x1" -> "xmil"
+        "super-acan" -> "funacan"
+        "enterprise" -> "ep128emu/roms"
+        "vflash" -> "flashem"
+        "chihiro" -> "xemu"
+        "nuon" -> "nuance"
+        "bk", "galaksija" -> system
         else -> ""
     }
 
@@ -45,6 +55,28 @@ object EmulatorBios {
     fun retroArchNeeds(system: String): List<String> = when (system) {
         "amiga-cd32" -> listOf("kick40060.CD32", "kick40060.CD32.ext")
         "fm-towns" -> listOf("FMT_SYS.ROM", "FMT_DOS.ROM", "FMT_FNT.ROM", "FMT_DIC.ROM")
+        // A disc whose name does not say CDTV is started as one of the later CD32.
+        "commodore-cdtv" -> listOf("kick34005.A500", "kick34005.CDTV", "kick40060.CD32", "kick40060.CD32.ext")
+        "amiga-cd" -> listOf("kick40060.CD32", "kick40060.CD32.ext")
+        "palm-os" -> listOf("palmos41-en-m515.rom")
+        "mac" -> listOf("MacII.ROM")
+        "ti-83" -> listOf("ti83se.rom")
+        "pc-8000", "pc-8800-series" -> listOf("n88.rom", "n88_0.rom")
+        "commander-x16" -> listOf("rom.bin")
+        "colecoadam" -> listOf("colecovision.rom", "eos.rom", "writer.rom")
+        "creativision" -> listOf("bioscv.rom")
+        "videopac-g7400" -> listOf("g7400.bin")
+        "epoch-super-cassette-vision" -> listOf("upd7801g.s01")
+        "super-acan" -> listOf("internal_68k.bin", "internal_6502_1.bin", "internal_6502_2.bin", "umc6650.bin")
+        "nuon" -> listOf("bios.cof", "minibios.cof", "minibiosX.cof")
+        "vflash" -> listOf("vflash_us.bin")
+        "chihiro" -> listOf("mcpx_1.0.bin", "Complex_4627v1.03.bin")
+        "laseractive" -> listOf("pac-n1.bin")
+        "stv" -> listOf("stvbios.zip")
+        "hyperscan" -> listOf("spg290.bin", "hyperscan.bin")
+        "x1" -> listOf("IPLROM.X1")
+        "bk" -> listOf("MONIT10.ROM", "BASIC10.ROM")
+        "enterprise" -> listOf("exos21.rom", "basic21.rom")
         else -> emptyList()
     }
 

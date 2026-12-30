@@ -3,6 +3,8 @@ package com.vincitikus.emulationstore.data.systems
 /** Tells game files apart from the artwork, saves and notes that sit next to them. */
 object GameFiles {
     private val Archives = setOf("zip", "7z", "rar")
+    private val CommodoreDisks = setOf("d71", "d80", "d81", "d82", "p00")
+    private val ThomsonGames = setOf("fd", "sap", "k7", "m7", "m5")
 
     /** An Android app, alone or as a package of several parts. */
     val AndroidApps = setOf("apk", "xapk", "apks", "apkm")
@@ -29,14 +31,40 @@ object GameFiles {
         "cue", "bin", "img", "ccd", "sub", "mdx", "nrg", "m3u", "toc", "cdr", "dat",
     )
 
+    /**
+     * Endings that mean a game for one console only. Elsewhere they are something else: a picture, a
+     * library, a memory card, a note, or the data of a Windows game.
+     */
+    private val OfSystem: Map<String, Set<String>> = mapOf(
+        "wii" to setOf("dol", "elf"), "ngc" to setOf("dol", "elf"),
+        "lutro" to setOf("lutro", "love", "lua"), "vircon32" to setOf("v32"), "gametank" to setOf("gtr"), "uzebox" to setOf("uze"),
+        "symbian" to setOf("sis", "sisx"), "ngage" to setOf("n-gage", "sis", "sisx"), "ngage2" to setOf("n-gage", "sis", "sisx"),
+        "j2me" to setOf("jar", "jad", "kjx"), "palm-os" to setOf("prc", "pqa"), "ti-83" to setOf("8xp", "8xk", "8xg"),
+        "game-dot-com" to setOf("tgc"), "epoch-cassette-vision" to setOf("bin777", "ptn777"), "epoch-super-cassette-vision" to setOf("cart", "0"),
+        "arcadia-2001" to setOf("tvc"), "vc-4000" to setOf("tvc"), "creativision" to setOf("myv"), "laseractive" to setOf("mmi"),
+        "nuon" to setOf("nuon", "run"), "pocket-challenge-v2" to setOf("pc2", "pcv2"), "pocketstation" to setOf("gme", "mcd", "mcr", "mcs", "pss"),
+        "handheld-electronic-lcd" to setOf("mgw"), "g-and-w" to setOf("mgw"), "vmu" to setOf("vms", "dci"), "amstrad-gx4000" to setOf("cpr"),
+        "c-plus-4" to CommodoreDisks, "c16" to CommodoreDisks, "cpet" to CommodoreDisks, "colecoadam" to setOf("ddp"), "commander-x16" to setOf("bas"),
+        "enterprise" to setOf("dtf", "trn", "128", "bas", "cdt", "wav", "tvcwav"), "galaksija" to setOf("gal"), "mac" to setOf("hvf"),
+        "pc-8000" to setOf("u88"), "pc-8800-series" to setOf("u88"), "spectravideo" to setOf("ri"),
+        "thomson-mo5" to ThomsonGames, "thomson-to" to ThomsonGames, "x1" to setOf("dx1", "2d", "2hd", "tfd", "88d", "dup", "cmd"),
+        "zx80" to setOf("p", "t81"), "zx81" to setOf("p", "t81"), "win3x" to setOf("vhd"), "win9x" to setOf("vhd"),
+        "bennugd" to setOf("dcb"), "openbor" to setOf("pak"), "rpg-maker" to setOf("easyrpg", "ldb", "lzh"), "z-machine" to setOf("z1", "z3", "dat"),
+        "vgmplay" to setOf("ay", "gbs", "gym", "hes", "kss", "nsf", "nsfe", "sap", "spc", "vgm", "vgz"),
+        "doom" to setOf("iwad", "pwad", "pk3"), "doom3" to setOf("pk4"), "quake" to setOf("pak"), "quake2" to setOf("pak"), "quake3" to setOf("pk3"),
+        "ecwolf" to setOf("wl6", "wl1", "n3d", "sod", "sdm", "pk3"), "eduke32" to setOf("grp", "pk3"),
+        "reminiscence" to setOf("map", "aba", "seq", "lev"), "openlara" to setOf("phd", "psx", "tr2"),
+        "mrboom" to setOf("desktop"), "superbroswar" to setOf("game"), "dinothawr" to setOf("game"), "cannonball" to setOf("game", "88"),
+    )
+
     private val All: Set<String> = Archives + Roms - setOf("dat", "bat", "conf")
 
-    /** [system] is the console the file belongs to, when known: an app file is a game only among Android games. */
+    /** [system] is the console the file belongs to, when known: an app file is a game only among Android games, and a PICO-8 game may be a picture. */
     fun isGameFile(name: String, system: String? = null): Boolean {
         if (name.startsWith(".")) return false
         if (system == "android" && FileNameTags.extension(name) in AndroidApps) return true
-        // A program made at home for the Wii or GameCube; elsewhere these endings are not games.
-        if ((system == "wii" || system == "ngc") && FileNameTags.extension(name) in setOf("dol", "elf")) return true
+        if (system == "pico" && name.endsWith(".p8.png", ignoreCase = true)) return true
+        if (FileNameTags.extension(name) in OfSystem[system].orEmpty()) return true
         return FileNameTags.extension(name) in All
     }
 

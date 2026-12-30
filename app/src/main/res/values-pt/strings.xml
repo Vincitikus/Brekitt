@@ -3,7 +3,7 @@
     <string name="about_art">Capas</string>
     <string name="about_art_detail">As capas vêm do seu servidor RomM ou, para outras fontes, do projeto libretro thumbnails.</string>
     <string name="about_logos">Logotipos dos consoles</string>
-    <string name="about_logos_detail">Monochrome Gaming Logos por HVR88 (github.com/HVR88/Monochrome-Gaming-Logos).</string>
+    <string name="about_logos_detail">Monochrome Gaming Logos por HVR88 (github.com/HVR88/Monochrome-Gaming-Logos). RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">Versão %1$s</string>
     <string name="action_back">Voltar</string>
     <string name="action_cancel">Cancelar</string>

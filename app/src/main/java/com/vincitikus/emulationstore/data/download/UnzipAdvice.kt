@@ -37,7 +37,7 @@ object UnzipAdvice {
     private class Standalone(val name: String, val packages: List<String>, val systems: Set<String>)
 
     private val NeedFiles = listOf(
-        Standalone("Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii")),
+        Standalone("Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii", "triforce")),
         Standalone("DuckStation", listOf("com.github.stenzek.duckstation"), setOf("psx")),
         Standalone("NetherSX2", listOf("xyz.aethersx2.android"), setOf("ps2")),
         Standalone("PPSSPP", listOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"), setOf("psp")),

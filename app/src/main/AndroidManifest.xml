@@ -64,6 +64,9 @@
         <package android:name="org.devmiyax.yabasanshioro2" />
         <package android:name="org.devmiyax.yabasanshioro2.pro" />
         <package android:name="io.github.vincitikus.dufolium" />
+        <package android:name="ru.playsoftware.j2meloader" />
+        <package android:name="org.openbor.engine" />
+        <package android:name="com.virtualapplications.play" />
         <intent>
             <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
         </intent>

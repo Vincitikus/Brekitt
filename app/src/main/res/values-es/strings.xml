@@ -3,7 +3,7 @@
     <string name="about_art">Carátulas</string>
     <string name="about_art_detail">Las carátulas vienen de tu servidor RomM o, para otras fuentes, del proyecto libretro thumbnails.</string>
     <string name="about_logos">Logotipos de consolas</string>
-    <string name="about_logos_detail">Monochrome Gaming Logos de HVR88 (github.com/HVR88/Monochrome-Gaming-Logos).</string>
+    <string name="about_logos_detail">Monochrome Gaming Logos de HVR88 (github.com/HVR88/Monochrome-Gaming-Logos). RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">Versión %1$s</string>
     <string name="action_back">Atrás</string>
     <string name="action_cancel">Cancelar</string>

@@ -3,7 +3,7 @@
     <string name="about_art">封面图</string>
     <string name="about_art_detail">封面来自你的 RomM 服务器；其他来源则来自 libretro thumbnails 项目。</string>
     <string name="about_logos">主机标志</string>
-    <string name="about_logos_detail">HVR88 的 Monochrome Gaming Logos (github.com/HVR88/Monochrome-Gaming-Logos)。</string>
+    <string name="about_logos_detail">HVR88 的 Monochrome Gaming Logos (github.com/HVR88/Monochrome-Gaming-Logos)。 RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">版本 %1$s</string>
     <string name="action_back">返回</string>
     <string name="action_cancel">取消</string>
