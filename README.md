@@ -61,33 +61,24 @@ Network sources (RomM, FTP, Network Share (NAS/SMB), or Web Server) and local fo
 ```
 Root Folder
   ↳ roms/
-      ↳ <console>/
-          ↳ <game folder>/
+      ↳ console/
+          ↳ gameFolder/
               ↳ <game files>
-              ↳ <updates and dlc>/ #the updates and dlc folders can also be separate
-                  ↳ <update and dlc files>
+              ↳ update/
+                  ↳ <update files>
+              ↳ dlc/
+                  ↳ <dlc files>
   ↳ bios/
-      ↳ <console>/
+      ↳ console/
           ↳ <bios files>
 ```
 
 ### Verify your download
 
-Every release lists the SHA-256 checksum of its APK. Compare it with your download:
-
-```sh
-sha256sum Brekitt-<version>.apk        # Linux, macOS: shasum -a 256
-certutil -hashfile Brekitt-<version>.apk SHA256   # Windows
-```
-
-All releases since 0.5.2 are signed with the same key. Its certificate SHA-256 fingerprint is:
-
+SHA-256 fingerprint is:
 ```
 BF:E0:3E:91:FC:2F:0E:01:16:76:BA:01:34:2F:40:64:E4:59:E0:08:6E:79:0C:EB:80:E9:02:5F:D9:EF:A9:32
 ```
-
-Check the signature of an APK with `apksigner verify --print-certs Brekitt-<version>.apk`. Android itself refuses an update signed with a different key.
-
 ## Credits
 
 Console logos are from [Monochrome Gaming Logos](https://github.com/HVR88/Monochrome-Gaming-Logos) by HVR88. Consoles without one there use icons from [RetroArch Assets](https://github.com/libretro/retroarch-assets) by libretro ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cropped and resized, or their name in the [Inter](https://rsms.me/inter/) typeface. Console names and logos are trademarks of their owners and are used only to identify systems. Box art for games without their own artwork comes from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) project. Controller button pictures and controller shapes are from [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (CC0). Archives are unpacked with [Apache Commons Compress](https://commons.apache.org/proper/commons-compress/), [XZ for Java](https://tukaani.org/xz/java.html) and [libarchive](https://www.libarchive.org/) through [libarchive-android](https://github.com/zhanghai/libarchive-android). Achievement data comes from [RetroAchievements](https://retroachievements.org) with your own account.
