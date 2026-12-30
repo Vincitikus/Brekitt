@@ -14,8 +14,7 @@ import kotlinx.serialization.json.Json
 /** The app's setup as one JSON document, for moving to another device. */
 @Serializable
 data class ConfigDocument(
-    /** The name the app had first; kept, so files from before the new name still open. */
-    val app: String = "emulation-store",
+    val app: String = "brekitt",
     val version: Int = 1,
     val prefs: UserPrefs = UserPrefs(),
     val sources: List<Source> = emptyList(),
@@ -55,7 +54,7 @@ class ConfigBackup(
     /** Replaces the current setup with [json]. Throws when the text isn't a config file. */
     suspend fun import(json: String) {
         val document = Codec.decodeFromString(ConfigDocument.serializer(), json)
-        require(document.app == "emulation-store") { "Not a Brekitt config file." }
+        require(document.app in Names) { "Not a Brekitt config file." }
         settings.updatePrefs { document.prefs.copy(onboarded = true, lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", steamId = "", installQueue = emptyList()) }
         settings.updateSources { document.sources }
         database.favorites().clear()
@@ -65,6 +64,8 @@ class ConfigBackup(
     }
 
     private companion object {
+        /** The second is what files saved before 0.5.2 say. */
+        val Names = setOf("brekitt", "emulation-store")
         val Codec = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
     }
 }

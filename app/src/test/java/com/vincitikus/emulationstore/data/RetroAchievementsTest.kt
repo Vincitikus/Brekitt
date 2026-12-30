@@ -80,6 +80,16 @@ class RetroAchievementsTest {
         assertTrue(asked.isEmpty())
     }
 
+    @Test fun aConfigFileFromBeforeTheNewNameStillOpens() = runBlocking {
+        val file = container.backup.export(withSecrets = false)
+        val now = "\"app\": \"brekitt\""
+        assertTrue(now in file)
+        container.backup.import(file)
+        container.backup.import(file.replace(now, "\"app\": \"emulation-store\""))
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { container.backup.import(file.replace(now, "\"app\": \"other\"")) } }
+        Unit
+    }
+
     @Test fun anAccountShowsAGamesBadgesEarnedOnesFirst() = runBlocking {
         container.retro.signIn(" player ", "key123")
         awaitUser("Player")

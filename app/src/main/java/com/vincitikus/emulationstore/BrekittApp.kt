@@ -16,7 +16,7 @@ import com.vincitikus.emulationstore.data.library.LibrarySyncWorker
 import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.data.util.CrashLog
 
-class EmulationStoreApp : Application(), SingletonImageLoader.Factory {
+class BrekittApp : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
         private set
 

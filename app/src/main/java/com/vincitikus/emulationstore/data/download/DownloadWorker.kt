@@ -8,7 +8,7 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
-import com.vincitikus.emulationstore.EmulationStoreApp
+import com.vincitikus.emulationstore.BrekittApp
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    private val container = (context.applicationContext as EmulationStoreApp).container
+    private val container = (context.applicationContext as BrekittApp).container
     private val dao = container.database.downloads()
 
     private val runner = DownloadRunner(applicationContext, container) { keepRunning() }
@@ -100,7 +100,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private fun notification(title: String, done: Long, total: Long): Notification =
-        NotificationCompat.Builder(applicationContext, EmulationStoreApp.DownloadChannel)
+        NotificationCompat.Builder(applicationContext, BrekittApp.DownloadChannel)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
             .setContentText(if (total > 0) "${formatBytes(done)} / ${formatBytes(total)}" else applicationContext.getString(R.string.app_name))

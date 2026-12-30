@@ -6,7 +6,7 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.vincitikus.emulationstore.AppContainer
-import com.vincitikus.emulationstore.EmulationStoreApp
+import com.vincitikus.emulationstore.BrekittApp
 import com.vincitikus.emulationstore.data.bios.BiosFile
 import com.vincitikus.emulationstore.data.bios.BiosStorage
 import com.vincitikus.emulationstore.data.db.DownloadEntity
@@ -628,7 +628,7 @@ class KnownBugsTest {
 
 /** The download queue's own worker, which needs the app's Application. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = EmulationStoreApp::class)
+@Config(sdk = [35], application = BrekittApp::class)
 class KnownQueueBugTest {
     @get:Rule val temp = TemporaryFolder()
     private val server = MockWebServer()
@@ -641,12 +641,12 @@ class KnownQueueBugTest {
                 MockResponse.Builder().code(200).body(Buffer().write(ByteArray(1_200_000))).throttleBody(20_000, 100, TimeUnit.MILLISECONDS).build()
         }
         server.start()
-        val app = ApplicationProvider.getApplicationContext<EmulationStoreApp>()
+        val app = ApplicationProvider.getApplicationContext<BrekittApp>()
         val container = AppContainer(app, object : SecretCodec {
             override fun encrypt(plain: String) = plain
             override fun decrypt(encoded: String): String? = encoded
         })
-        EmulationStoreApp::class.java.getDeclaredField("container").apply { isAccessible = true }.set(app, container)
+        BrekittApp::class.java.getDeclaredField("container").apply { isAccessible = true }.set(app, container)
         container.settings.updatePrefs { UserPrefs(romRoot = temp.root.absolutePath, simultaneousDownloads = 2) }
         container.settings.updateSources { listOf(Source("web", "Web", SourceType.Web, endpoints = listOf(server.url("/").toString()))) }
         withTimeout(10_000) { container.settings.settings.first { it.sources.size == 1 && it.prefs.simultaneousDownloads == 2 } }

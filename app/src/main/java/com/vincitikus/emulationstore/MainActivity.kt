@@ -45,7 +45,7 @@ import com.vincitikus.emulationstore.ui.components.LocalPadKeys
 import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.PadKeys
 import com.vincitikus.emulationstore.ui.components.leaveTouchMode
-import com.vincitikus.emulationstore.ui.theme.EmulationStoreTheme
+import com.vincitikus.emulationstore.ui.theme.BrekittTheme
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val container get() = (application as EmulationStoreApp).container
+    private val container get() = (application as BrekittApp).container
     private val controllerConnected = mutableStateOf(false)
     private val pad = MutableSharedFlow<PadButton>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        val language = (newBase.applicationContext as EmulationStoreApp).container.settings.current.prefs.language
+        val language = (newBase.applicationContext as BrekittApp).container.settings.current.prefs.language
         super.attachBaseContext(AppLocale.wrap(newBase, language))
     }
 
@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by container.settings.settings.collectAsState()
-            EmulationStoreTheme(settings.prefs.textPercent) {
+            BrekittTheme(settings.prefs.textPercent) {
                 CompositionLocalProvider(
                     LocalContainer provides container,
                     LocalControllerConnected provides controllerConnected.value,

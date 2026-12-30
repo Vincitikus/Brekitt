@@ -104,7 +104,7 @@ object AppLog {
     private fun echo(level: LogLevel, tag: String, text: String) {
         runCatching {
             val priority = when (level) { LogLevel.Info -> Log.INFO; LogLevel.Warning -> Log.WARN; LogLevel.Error -> Log.ERROR }
-            Log.println(priority, "EmuStore/$tag", text.trimEnd('\n'))
+            Log.println(priority, "Brekitt/$tag", text.trimEnd('\n'))
         }
     }
 

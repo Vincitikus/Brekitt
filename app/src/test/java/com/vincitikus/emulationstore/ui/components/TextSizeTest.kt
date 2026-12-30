@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
-import com.vincitikus.emulationstore.ui.theme.EmulationStoreTheme
+import com.vincitikus.emulationstore.ui.theme.BrekittTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +25,7 @@ class TextSizeTest {
 
     @Test fun theConfirmAndBackLegendFollowsTheTextSize() {
         var percent by mutableIntStateOf(100)
-        compose.setContent { EmulationStoreTheme(percent) { ConfirmBackLegend(ControllerStyle.Xbox) } }
+        compose.setContent { BrekittTheme(percent) { ConfirmBackLegend(ControllerStyle.Xbox) } }
         val label = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>().getString(com.vincitikus.emulationstore.R.string.controller_confirms)
         fun width() = compose.onNodeWithText(label).getUnclippedBoundsInRoot().width
         val normal = width()

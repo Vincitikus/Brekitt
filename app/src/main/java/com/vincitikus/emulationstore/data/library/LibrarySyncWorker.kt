@@ -8,7 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.vincitikus.emulationstore.EmulationStoreApp
+import com.vincitikus.emulationstore.BrekittApp
 import com.vincitikus.emulationstore.data.util.AppLog
 import java.util.concurrent.TimeUnit
 
@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 class LibrarySyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val container = (applicationContext as EmulationStoreApp).container
+        val container = (applicationContext as BrekittApp).container
         val current = container.settings.current
         if (current.prefs.autoSyncMinutes <= 0 || current.enabledSources.isEmpty()) return Result.success()
         // Opening the app syncs too; a sync within the last day makes this one pointless.

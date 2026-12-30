@@ -9,7 +9,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.vincitikus.emulationstore.EmulationStoreApp
+import com.vincitikus.emulationstore.BrekittApp
 import com.vincitikus.emulationstore.MainActivity
 import com.vincitikus.emulationstore.R
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +28,7 @@ class InstallWatchService : Service() {
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val queue = (application as EmulationStoreApp).container.installQueue
+        val queue = (application as BrekittApp).container.installQueue
         show(queue.state.value)
         scope.launch { queue.state.collect { if (it != null && !it.finished) show(it) } }
         return START_NOT_STICKY
@@ -37,7 +37,7 @@ class InstallWatchService : Service() {
     private fun show(state: InstallQueueState?) {
         val title = state?.let { getString(R.string.queue_title, it.index + 1, it.items.size) } ?: getString(R.string.emulators_title)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(this, EmulationStoreApp.DownloadChannel)
+        val notification = NotificationCompat.Builder(this, BrekittApp.DownloadChannel)
             .setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle(title).setContentText(state?.current?.app?.name)
             .setContentIntent(open).setOngoing(true).setSilent(true).build()
         runCatching {
@@ -60,7 +60,7 @@ class InstallWatchService : Service() {
         /** Asks the person to come back, for a device on which the app cannot bring itself to the front. */
         fun askBack(context: Context, name: String) {
             val open = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            val notification = NotificationCompat.Builder(context, EmulationStoreApp.InstallChannel)
+            val notification = NotificationCompat.Builder(context, BrekittApp.InstallChannel)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle(context.getString(R.string.emulators_title))
                 .setContentText(context.getString(R.string.queue_tap, name)).setContentIntent(open).setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH).build()

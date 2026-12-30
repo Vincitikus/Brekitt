@@ -55,7 +55,7 @@ import com.vincitikus.emulationstore.ui.settings.SettingsScreen
 import com.vincitikus.emulationstore.ui.shelves.ShelfEditScreen
 import com.vincitikus.emulationstore.ui.sources.SourceEditScreen
 import com.vincitikus.emulationstore.ui.sources.SourcesScreen
-import com.vincitikus.emulationstore.ui.theme.EmulationStoreTheme
+import com.vincitikus.emulationstore.ui.theme.BrekittTheme
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -191,7 +191,7 @@ class ScreenshotTest {
 
     private fun shoot(name: String, waitFor: String, content: @Composable () -> Unit) {
         compose.setContent {
-            EmulationStoreTheme {
+            BrekittTheme {
                 CompositionLocalProvider(
                     LocalContainer provides container,
                     LocalControllerConnected provides true,
@@ -318,7 +318,7 @@ class ScreenshotTest {
         val items = listOf(queued("melonds", com.vincitikus.emulationstore.data.updates.InstallStep.Installed), queued("ppsspp", com.vincitikus.emulationstore.data.updates.InstallStep.Store))
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            EmulationStoreTheme {
+            BrekittTheme {
                 CompositionLocalProvider(LocalContainer provides container, LocalControllerStyle provides ControllerStyle.Xbox) {
                     com.vincitikus.emulationstore.ui.onboarding.InstallQueuePopup(com.vincitikus.emulationstore.data.updates.InstallQueueState(items, 1)) {}
                 }
@@ -506,7 +506,7 @@ class ScreenshotTest {
 
     @Test fun homeExitDialog() {
         compose.setContent {
-            EmulationStoreTheme {
+            BrekittTheme {
                 CompositionLocalProvider(LocalContainer provides container) { com.vincitikus.emulationstore.ui.ExitDialog({}, {}) }
             }
         }
@@ -628,7 +628,7 @@ class ScreenshotTest {
     @Test fun biosOffer() {
         val files = List(3) { com.vincitikus.emulationstore.data.bios.BiosFile("romm", "psx", "scph$it.bin", "$it") }
         compose.setContent {
-            EmulationStoreTheme {
+            BrekittTheme {
                 com.vincitikus.emulationstore.ui.bios.BiosOfferDialog(com.vincitikus.emulationstore.ui.bios.BiosOffer("psx", "PlayStation", files), {}, {})
             }
         }
@@ -1229,7 +1229,7 @@ class ScreenshotTest {
                 log.format(com.vincitikus.emulationstore.data.util.LogLevel.Error, "Download", "Download failed: \"Advance Wars (USA).gba\" (3.5 MB) after 5 retries", null, at)
             ).trimEnd().lines().take(16)
         compose.setContent {
-            EmulationStoreTheme {
+            BrekittTheme {
                 CompositionLocalProvider(LocalContainer provides container) {
                     com.vincitikus.emulationstore.ui.settings.AppLogDialog(lines, {}, {}, {})
                 }
@@ -1334,7 +1334,7 @@ class ScreenshotTest {
 
     @Test fun largeText() {
         compose.setContent {
-            EmulationStoreTheme(textPercent = 130) {
+            BrekittTheme(textPercent = 130) {
                 CompositionLocalProvider(LocalContainer provides container, LocalControllerConnected provides true, LocalControllerStyle provides ControllerStyle.Xbox) {
                     Box(Modifier.fillMaxSize().background(Neon.Night)) { SettingsScreen({}, {}, {}, {}) }
                 }
@@ -1416,7 +1416,7 @@ class ScreenshotTest {
         // With a gamepad nothing is in touch mode, and the focused item shows its glow.
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         if (content != null) compose.setContent {
-            EmulationStoreTheme {
+            BrekittTheme {
                 CompositionLocalProvider(
                     LocalContainer provides container,
                     LocalControllerStyle provides container.settings.current.prefs.controllerStyle,

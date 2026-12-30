@@ -78,7 +78,7 @@
     </queries>
 
     <application
-        android:name=".EmulationStoreApp"
+        android:name=".BrekittApp"
         android:allowBackup="false"
         android:banner="@drawable/app_logo"
         android:icon="@mipmap/ic_launcher"
@@ -88,7 +88,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.EmulationStore">
+        android:theme="@style/Theme.Brekitt">
 
         <activity
             android:name=".MainActivity"

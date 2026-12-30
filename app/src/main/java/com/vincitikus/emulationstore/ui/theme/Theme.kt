@@ -71,7 +71,7 @@ val LocalTextScale = staticCompositionLocalOf { 1f }
 val TextUnit.scaled: TextUnit @Composable get() = this * LocalTextScale.current
 
 @Composable
-fun EmulationStoreTheme(textPercent: Int = 100, content: @Composable () -> Unit) {
+fun BrekittTheme(textPercent: Int = 100, content: @Composable () -> Unit) {
     val factor = textPercent.coerceIn(70, 160) / 100f
     val typography = remember(textPercent) { AppTypography.scaled(factor) }
     MaterialTheme(colorScheme = Scheme, typography = typography) {
