@@ -2,9 +2,7 @@
 
 <p align="center"><img src="docs/logo.png" width="180" alt="Brekitt logo"></p>
 
-*Until version 0.5.0 this app was called Emulation Store.*
-
-A controller-first Android store front for your game collection. Connect a self-hosted [RomM](https://github.com/rommapp/romm) server, a network share, an FTP or web server, then browse every console, look through covers and game details, and download games straight into your ROM folders.
+A controller-first Android frontend for your game collection. Connect a self-hosted [RomM server](https://github.com/rommapp/romm), a network share, an FTP or web server, then browse every console, look through covers and game details, and download games straight into your ROM folders.
 
 ## Screenshots
 
