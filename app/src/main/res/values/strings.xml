@@ -93,7 +93,7 @@
     <string name="console_auto_extract_short">Unzip</string>
     <string name="console_bios_default">Use Default BIOS Folder</string>
     <string name="console_emulator">Emulator</string>
-    <string name="console_extras_default">Back Beside The Games Folder</string>
+    <string name="console_extras_default">Back Into Each Game\'s Folder</string>
     <string name="console_extras_folder">Updates And DLC Folder</string>
     <string name="console_folder">Folder name</string>
     <string name="console_games_default">Back Inside The ROM Folder</string>
@@ -105,6 +105,7 @@
     <string name="controller_goes_back">Goes Back</string>
     <string name="controller_pick">Pick Your Preferred Controller Layout</string>
     <string name="delete_text">\"%1$s\" will be deleted from your ROM folder. You can download it again later.</string>
+    <string name="delete_text_extras">Its updates and DLC in the game\'s folder are deleted too.</string>
     <string name="update_game_title">Update %1$s?</string>
     <string name="update_game_here">On this device: %1$s</string>
     <string name="update_game_new">New: %1$s</string>
@@ -208,6 +209,7 @@
     <string name="extras_add_folder">In %1$s, add this folder once: %2$s</string>
     <string name="extras_count">%1$s · %2$d</string>
     <string name="extras_dlc">DLC</string>
+    <string name="extras_handed_over">Brekitt hands these to %1$s when it starts the game. To start games from another launcher, add this folder in %1$s once: %2$s</string>
     <string name="extras_install">Install</string>
     <string name="extras_install_done">%s installed the files</string>
     <string name="extras_install_failed">%s did not install the files</string>

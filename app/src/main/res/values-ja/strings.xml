@@ -92,7 +92,7 @@
     <string name="console_auto_extract_short">展開</string>
     <string name="console_bios_default">既定のBIOSフォルダーを使う</string>
     <string name="console_emulator">エミュレーター</string>
-    <string name="console_extras_default">ゲームフォルダーの隣に戻す</string>
+    <string name="console_extras_default">各ゲームのフォルダーに戻す</string>
     <string name="console_extras_folder">アップデートとDLCのフォルダー</string>
     <string name="console_folder">フォルダー名</string>
     <string name="console_games_default">ROMフォルダー内に戻す</string>
@@ -104,6 +104,7 @@
     <string name="controller_goes_back">戻る</string>
     <string name="controller_pick">お好みのコントローラー配置を選んでください</string>
     <string name="delete_text">「%1$s」をROMフォルダーから削除します。あとで再ダウンロードできます。</string>
+    <string name="delete_text_extras">ゲームのフォルダー内のアップデートとDLCも削除されます。</string>
     <string name="update_game_title">%1$sを更新しますか？</string>
     <string name="update_game_here">この端末: %1$s</string>
     <string name="update_game_new">新しい版: %1$s</string>
@@ -207,6 +208,7 @@
     <string name="extras_add_folder">%1$s でこのフォルダーを一度追加してください: %2$s</string>
     <string name="extras_count">%1$s · %2$d</string>
     <string name="extras_dlc">DLC</string>
+    <string name="extras_handed_over">ゲームの起動時にBrekittが %1$s に渡します。別のランチャーから起動する場合は、%1$s でこのフォルダーを一度追加してください: %2$s</string>
     <string name="extras_install">インストール</string>
     <string name="extras_install_done">%s がファイルをインストールしました</string>
     <string name="extras_install_failed">%s はファイルをインストールしませんでした</string>

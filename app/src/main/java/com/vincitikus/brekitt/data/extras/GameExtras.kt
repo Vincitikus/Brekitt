@@ -21,9 +21,11 @@ import com.vincitikus.brekitt.data.systems.GameName
 import com.vincitikus.brekitt.data.source.SourceGateway
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -32,9 +34,9 @@ import okhttp3.Request
 import java.io.File
 import java.io.Reader
 
-/** What a game's extra file is. [folder] is where it is kept below the game's own folder of extras. */
+/** What a game's extra file is. [folder] is where it is kept inside the game's folder, called what RomM calls it. */
 enum class ExtraKind(val folder: String) {
-    Update("updates"), Dlc("dlc");
+    Update("update"), Dlc("dlc");
 
     companion object {
         /**
@@ -49,6 +51,9 @@ enum class ExtraKind(val folder: String) {
             "dlc" -> Dlc
             null, "", "game" -> folders.firstOrNull()?.lowercase().orEmpty().let { first ->
                 when {
+                    // One folder for both, "updates and dlc": the file itself or the next folder has to tell.
+                    "update" in first && "dlc" in first ->
+                        byId(name) ?: folders.getOrNull(1)?.let(ExtraFolders::kindOf) ?: if (DlcWord.containsMatchIn(name)) Dlc else Update
                     UpdateFolder.containsMatchIn(first) -> Update
                     DlcFolder.containsMatchIn(first) -> Dlc
                     else -> byId(name)
@@ -59,6 +64,7 @@ enum class ExtraKind(val folder: String) {
 
         private val UpdateFolder = Regex("^updates?\\b")
         private val DlcFolder = Regex("^dlcs?\\b")
+        private val DlcWord = Regex("\\bdlc\\b", RegexOption.IGNORE_CASE)
         private val SwitchFiles = setOf("nsp", "nsz", "nup")
 
         /** Switch IDs end in 000 for a game, in 800 for its update and in anything else for DLC. */
@@ -93,7 +99,7 @@ data class ExtraFile(
     val cover: String?,
     /** What it is called here: its [name], or with a number when another file of the game has the same one. */
     val savedAs: String? = null,
-    /** Where it lies inside the game's folder, for a piece of unpacked software. Everything else is kept beside the games. */
+    /** Where it lies inside the game's folder, for a piece of unpacked software. Everything else lies straight in the folder of its [kind]. */
     val inside: String? = null,
     /** The pieces of an unpacked update or DLC, which is listed and fetched as one. */
     val pieces: List<ExtraFile> = emptyList(),
@@ -113,18 +119,17 @@ data class ExtraStatus(val file: ExtraFile, val state: ExtraState, val download:
     val newer: File? = null)
 
 /**
- * Where updates and DLC are kept: beside the games, never among them, so that no launcher lists
- * them as games and an emulator needs one folder added once.
+ * Where updates and DLC are kept: in the game's own folder, the way RomM keeps them (see
+ * [ExtraFolders]), so that a library looks the same on the server and on the device.
  *
- *     <root>/roms/<console>/...
- *     <root>/updates and dlc/<console>/<Game>/updates/<file>
- *     <root>/updates and dlc/<console>/<Game>/dlc/<file>
+ *     <root>/roms/<console>/<Game>/update/<file>
+ *     <root>/roms/<console>/<Game>/dlc/<file>
  *
- * A console whose games have a folder of their own keeps its extras next to that folder, on the
- * same storage. The user can pick any other folder per console.
+ * The user can pick another folder per console, which then holds one folder for each game.
+ * Until 0.5.2 the app kept them in "updates and dlc" beside the games: what is there still counts.
  */
 object ExtraStorage {
-    const val Folder = "updates and dlc"
+    private const val OldFolder = "updates and dlc"
 
     /** Files of one kind that share a name, from different folders on the server, get a number so that each has its place. */
     fun withOwnNames(files: List<ExtraFile>): List<ExtraFile> {
@@ -138,19 +143,28 @@ object ExtraStorage {
         return files.map { it.copy(savedAs = names.getValue(it.fileId)) }
     }
 
-    /** The folder of [system]'s updates and DLC: the user's pick, else the one beside its games. */
+    /** The folder with the folders of [system]'s games in which updates and DLC are kept: the user's pick, else that of the games. */
     fun systemDir(settings: AppSettings, system: String): File =
-        settings.options(system).extrasFolder?.takeIf { it.isNotBlank() }?.let(::File) ?: defaultDir(settings, system)
+        settings.options(system).extrasFolder?.takeIf { it.isNotBlank() }?.let(::File) ?: RomStorage.systemDir(settings, system)
 
-    fun defaultDir(settings: AppSettings, system: String): File {
+    /** Where the app kept [system]'s updates and DLC until 0.5.2, with one folder for each game. */
+    private fun oldDir(settings: AppSettings, system: String): File {
         val games = RomStorage.ownDir(settings, system) ?: File(settings.romRoot.path)
-        return File(File(settings.besideOf(games), Folder), RomStorage.safeName(RomStorage.folderName(settings, system)))
+        return File(File(settings.besideOf(games), OldFolder), RomStorage.safeName(RomStorage.folderName(settings, system)))
+    }
+
+    /** The folder that holds the update and DLC folders of [game], a folder name on the server. */
+    private fun home(settings: AppSettings, system: String, game: String): File {
+        val picked = settings.options(system).extrasFolder?.takeIf { it.isNotBlank() }
+        val own = File(systemDir(settings, system), RomStorage.safeName(game))
+        if (picked != null) return own
+        return RomStorage.findInstalled(settings, system, game)?.let(ExtraFolders::home) ?: own
     }
 
     /** Where [file] ends up. The file sits three folders below [systemDir] at most, which is as deep as Eden looks. */
     fun target(settings: AppSettings, file: ExtraFile): File =
         if (file.inside != null) inGame(gameFolder(settings, file) ?: RomStorage.target(settings, file.system, file.game), file.inside)
-        else File(File(File(systemDir(settings, file.system), RomStorage.safeName(file.game)), file.kind.folder), RomStorage.safeName(file.savedAs ?: file.name))
+        else inGame(home(settings, file.system, file.game), file.kind.folder + "/" + RomStorage.safeName(file.savedAs ?: file.name))
 
     /**
      * The place of [inside] in the game's folder [game]. What the server keeps in "update" can
@@ -158,13 +172,11 @@ object ExtraStorage {
      */
     fun inGame(game: File, inside: String): File {
         val top = inside.substringBefore('/')
-        val same = SameFolder.firstOrNull { top.lowercase() in it }
-        if (same == null || File(game, top).isDirectory) return File(game, inside)
-        val here = game.listFiles()?.firstOrNull { it.isDirectory && it.name.lowercase() in same } ?: return File(game, inside)
+        val kind = ExtraFolders.kindOf(top)
+        if (kind == null || File(game, top).isDirectory) return File(game, inside)
+        val here = ExtraFolders.of(game).firstOrNull { ExtraFolders.kindOf(it.name) == kind } ?: return File(game, inside)
         return File(here, inside.substringAfter('/'))
     }
-
-    private val SameFolder = listOf(setOf("update", "updates"), setOf("dlc", "dlcs"))
 
     /** The folder of [file]'s game on this device. */
     fun gameFolder(settings: AppSettings, file: ExtraFile): File? =
@@ -176,9 +188,10 @@ object ExtraStorage {
     }
 
     /**
-     * The files in which an update or DLC of [system] that the user put there can be: the
-     * app's own folder, folders called "updates" and "dlc" beside the games with one folder for
-     * each console, and the console's games folder with what lies in [game]'s own.
+     * The files in which an update or DLC of [system] can be: the update and DLC folders of
+     * [game], the console's games folder itself, the folder the user picked, the one the app used
+     * until 0.5.2, and folders called "updates" and "dlc" beside the games with one folder for
+     * each console.
      */
     fun candidates(settings: AppSettings, system: String, game: String): List<File> {
         val games = RomStorage.systemDir(settings, system)
@@ -186,9 +199,11 @@ object ExtraStorage {
         val console = games.name
         val shared = beside.listFiles()?.filter { it.isDirectory && it.name.lowercase() in SharedFolders }.orEmpty()
         val own = shared.flatMap { it.listFiles()?.filter { one -> one.isDirectory && one.name.equals(console, ignoreCase = true) }.orEmpty() }
-        val inGame = RomStorage.findInstalled(settings, system, game)?.takeIf { it.isDirectory }
-            ?.listFiles()?.filter { it.isDirectory && ExtraKind.of(null, listOf(it.name)) != null }.orEmpty()
-        val deep = (own + inGame + systemDir(settings, system)).distinctBy { it.path }.flatMap { root ->
+        val homes = listOfNotNull(RomStorage.findInstalled(settings, system, game)?.let(ExtraFolders::home), RomStorage.target(settings, system, game)).distinct()
+        val inGame = homes.flatMap { it.listFiles()?.toList().orEmpty() }
+            .filter { it.isDirectory && ExtraKind.of(null, listOf(it.name)) != null }
+        val picked = systemDir(settings, system).takeIf { it != games }
+        val deep = (own + inGame + listOfNotNull(picked, oldDir(settings, system))).distinctBy { it.path }.flatMap { root ->
             root.walkTopDown().maxDepth(4).onEnter { !ExtraKind.isUnpacked(listOf(it.name)) }.filter { it.isFile }.toList()
         }
         return (deep + (shared + games).flatMap { it.listFiles()?.filter(File::isFile).orEmpty() })
@@ -429,11 +444,11 @@ class GameExtras(
 
     /** [files] with their state, kept current while downloads run. */
     fun observe(files: List<ExtraFile>): Flow<List<ExtraStatus>> {
-        var looked: Pair<Pair<AppSettings, Int>, Map<Pair<String, String>, Pair<File?, List<File>>>>? = null
-        return combine(downloads.all, settings.settings) { queue, current ->
+        var looked: Pair<Triple<AppSettings, Int, Int>, Map<Pair<String, String>, Pair<File?, List<File>>>>? = null
+        return combine(downloads.all, settings.settings, deleted) { queue, current, gone ->
             val queued = queue.associateBy { it.gameKey }
-            // The folders are looked through again only when something arrived, not at every step of a download.
-            val now = current to queue.count { it.status == DownloadStatus.Completed }
+            // The folders are looked through again only when something arrived or was deleted, not at every step of a download.
+            val now = Triple(current, queue.count { it.status == DownloadStatus.Completed }, gone)
             if (looked?.first != now) looked = now to files.distinctBy { it.system to it.game }.associate { (it.system to it.game) to (ExtraStorage.gameFolder(current, it) to ExtraStorage.candidates(current, it.system, it.game)) }
             fun status(file: ExtraFile): ExtraStatus {
                 if (file.pieces.isNotEmpty()) return whole(file, file.pieces.map(::status))
@@ -450,6 +465,11 @@ class GameExtras(
             files.map(::status)
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
     }
+
+    /** Says that a game was deleted, whose updates and DLC may have gone with it. */
+    fun gameDeleted() = deleted.update { it + 1 }
+
+    private val deleted = MutableStateFlow(0)
 
     /** The state of an unpacked update or DLC, from those of its pieces. */
     private fun whole(file: ExtraFile, pieces: List<ExtraStatus>): ExtraStatus {

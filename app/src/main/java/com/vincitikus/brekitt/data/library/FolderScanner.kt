@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.data.library
 
+import com.vincitikus.brekitt.data.extras.ExtraFolders
 import com.vincitikus.brekitt.data.source.FileSource
 import com.vincitikus.brekitt.data.source.RemoteEntry
 import com.vincitikus.brekitt.data.systems.GameFiles
@@ -11,7 +12,8 @@ import com.vincitikus.brekitt.data.systems.FileNameTags
  * Game files directly in the folder are games. Sub-folders are searched a few levels deep: a
  * folder holding a single game file counts as that file, and a folder holding several (a disc
  * image in parts, a multi-disc game) counts as one game that is downloaded as a folder. So does
- * a folder that holds an unpacked game: a program file with its data beside it.
+ * a folder that holds an unpacked game: a program file with its data beside it, and a folder
+ * with "update" or "dlc" folders beside the game, which are never games themselves.
  */
 object FolderScanner {
     const val MaxDepth = 3
@@ -40,11 +42,16 @@ object FolderScanner {
             val entries = listed.filter { isSafeName(it.name) && !isJunk(it.name) }
             val gameFiles = entries.filter { !it.isDirectory && GameFiles.isGameFile(it.name, system) }
             val folder = path.substringAfterLast('/')
+            val extras = if (depth == 0) emptyList() else entries.filter { it.isDirectory && ExtraFolders.kindOf(it.name) != null }
             fun asFolder() = RemoteEntry(folder, path, true, gameFiles.sumOf { it.size })
             when {
                 depth == 0 -> games += gameFiles
                 // An unpacked game is its whole folder, whatever is found inside it.
                 isUnpackedGame(entries, gameFiles) -> {
+                    games += asFolder()
+                    return
+                }
+                gameFiles.isNotEmpty() && extras.isNotEmpty() -> {
                     games += asFolder()
                     return
                 }
@@ -57,7 +64,7 @@ object FolderScanner {
             if (depth >= MaxDepth) return
             // A folder that is itself a multi-file game is not searched further.
             if (depth > 0 && gameFiles.size > 1) return
-            entries.filter { it.isDirectory && !it.name.startsWith(".") }.forEach { walk(it.path, depth + 1) }
+            (entries - extras.toSet()).filter { it.isDirectory && !it.name.startsWith(".") }.forEach { walk(it.path, depth + 1) }
         }
 
         walk(root, 0)

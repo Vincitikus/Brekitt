@@ -92,7 +92,7 @@
     <string name="console_auto_extract_short">Décompresser</string>
     <string name="console_bios_default">Utiliser le dossier BIOS par défaut</string>
     <string name="console_emulator">Émulateur</string>
-    <string name="console_extras_default">Revenir à côté du dossier des jeux</string>
+    <string name="console_extras_default">Revenir dans le dossier de chaque jeu</string>
     <string name="console_extras_folder">Dossier des mises à jour et DLC</string>
     <string name="console_folder">Nom du dossier</string>
     <string name="console_games_default">Revenir dans le dossier des ROM</string>
@@ -104,6 +104,7 @@
     <string name="controller_goes_back">Revient</string>
     <string name="controller_pick">Choisissez votre disposition de manette préférée</string>
     <string name="delete_text">« %1$s » sera supprimé de votre dossier de ROM. Vous pourrez le retélécharger plus tard.</string>
+    <string name="delete_text_extras">Les mises à jour et DLC du dossier du jeu seront aussi supprimés.</string>
     <string name="update_game_title">Mettre à jour %1$s ?</string>
     <string name="update_game_here">Sur cet appareil : %1$s</string>
     <string name="update_game_new">Nouvelle : %1$s</string>
@@ -207,6 +208,7 @@
     <string name="extras_add_folder">Dans %1$s, ajoutez ce dossier une fois : %2$s</string>
     <string name="extras_count">%1$s · %2$d</string>
     <string name="extras_dlc">DLC</string>
+    <string name="extras_handed_over">Brekitt les transmet à %1$s au lancement du jeu. Pour lancer vos jeux depuis un autre launcher, ajoutez ce dossier une fois dans %1$s : %2$s</string>
     <string name="extras_install">Installer</string>
     <string name="extras_install_done">%s a installé les fichiers</string>
     <string name="extras_install_failed">%s n\'a pas installé les fichiers</string>

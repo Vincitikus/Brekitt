@@ -1,6 +1,7 @@
 package com.vincitikus.brekitt.data.emulators
 
 import com.vincitikus.brekitt.data.download.RomStorage
+import com.vincitikus.brekitt.data.extras.ExtraFolders
 import com.vincitikus.brekitt.data.systems.FileNameTags
 import java.io.File
 import java.io.RandomAccessFile
@@ -117,7 +118,7 @@ object IisuShortcuts {
 
     /** [folder], or the one folder level inside it, whichever holds a folder called [name]. */
     private fun withFolder(folder: File, name: String): File? =
-        (listOf(folder) + folder.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }).firstOrNull { File(it, name).isDirectory }
+        (listOf(folder) + folder.listFiles().orEmpty().filter { it.isDirectory && ExtraFolders.kindOf(it.name) == null }.sortedBy { it.name }).firstOrNull { File(it, name).isDirectory }
 
     /** Only paths into this very folder are judged: a card that is not in the device is not a deleted game. */
     private fun isGone(path: String, dir: File): Boolean = path.startsWith(dir.absolutePath + File.separator) && !File(path).exists()

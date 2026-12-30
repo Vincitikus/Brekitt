@@ -56,7 +56,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.vincitikus.brekitt.data.bios.BiosStorage
-import com.vincitikus.brekitt.data.extras.ExtraStorage
 import androidx.compose.material.icons.filled.Extension
 import com.vincitikus.brekitt.data.download.RomStorage
 import com.vincitikus.brekitt.data.library.Library
@@ -163,7 +162,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 // Shown where the folder would be with the games folder as it is picked in this popup.
-                val extrasDefault = ExtraStorage.defaultDir(settings.copy(prefs = settings.prefs.copy(systems = settings.prefs.systems + (system.slug to options.copy(gamesFolder = gamesFolder)))), system.slug).path
+                val extrasDefault = RomStorage.systemDir(settings.copy(prefs = settings.prefs.copy(systems = settings.prefs.systems + (system.slug to options.copy(gamesFolder = gamesFolder)))), system.slug).path
                 FolderRow(Icons.Filled.FolderOpen, str(R.string.console_games_folder), gamesFolder, File(settings.romRoot, RomStorage.safeName(folder.trim().ifEmpty { system.slug })).path, str(R.string.console_games_default), { runCatching { gamesPicker.launch(null) } }, Modifier.focusRequester(focus)) { gamesFolder = null }
                 FolderRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder, defaultBiosFolder, str(R.string.console_bios_default), { runCatching { biosPicker.launch(null) } }) { biosFolder = null }
                 FolderRow(Icons.Filled.Extension, str(R.string.console_extras_folder), extrasFolder, extrasDefault, str(R.string.console_extras_default), { runCatching { extrasPicker.launch(null) } }) { extrasFolder = null }
