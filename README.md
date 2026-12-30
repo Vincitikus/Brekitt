@@ -44,13 +44,9 @@ A controller-first Android frontend for your game collection. Connect a self-hos
 
 Requires Android 8.0 or newer.
 
-### Moving from 0.5.1 or older
-
-Since 0.5.2 Brekitt has a new app ID and signing key, so it installs beside an older version, not over it. In the old app, open Settings > Advanced > Export settings and choose "With passwords and tokens". Import that file in the new app, then uninstall the old one. Downloaded games stay where they are. Play time and the RetroAchievements and Steam sign-ins do not move over.
-
 ### Updates with Obtainium
 
-[Obtainium](https://github.com/ImranR98/Obtainium) can install the app and keep it up to date straight from the releases here. In Obtainium choose **Add App**, paste this address and tap **Add**:
+[Obtainium](https://github.com/ImranR98/Obtainium) can install the app and keep it up to date straight from the releases here. In Obtainium choose **Add App**, paste this address and tap **Add** or the **+** sign:
 
 ```
 https://github.com/Vincitikus/Brekitt
