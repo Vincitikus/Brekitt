@@ -219,6 +219,14 @@ class ArtStoreTest {
         assertEquals(2, asked.size)
     }
 
+    @Test fun limitIsFiveGigabytesAndLessOnASmallDevice() {
+        val gb = 1024L * 1024 * 1024
+        assertEquals(5 * gb, ArtStore.limitOf(1000 * gb))
+        assertEquals(5 * gb, ArtStore.limitOf(100 * gb))
+        assertEquals(2 * gb, ArtStore.limitOf(40 * gb))
+        assertEquals(gb / 4, ArtStore.limitOf(0))
+    }
+
     @Test fun picturesOfOtherSitesKeepTheirWholeAddress() {
         val store = store()
         assertEquals("https://x.example/a.png?ts=1", store.keyOf("https://x.example/a.png?ts=1"))

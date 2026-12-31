@@ -198,8 +198,10 @@ class ArtStore(
         private const val MaxDownloadBytes = 40L * 1024 * 1024
         private const val MB = 1024L * 1024
 
-        /** A fiftieth of the device's storage: at least 256 MB, at most 1 GB. */
-        fun limitFor(directory: File): Long =
-            (generateSequence(directory) { it.parentFile }.firstOrNull { it.exists() }?.totalSpace ?: 0L).div(50).coerceIn(256 * MB, 1024 * MB)
+        private fun limitFor(directory: File): Long =
+            limitOf(generateSequence(directory) { it.parentFile }.firstOrNull { it.exists() }?.totalSpace ?: 0L)
+
+        /** 5 GB, or on a device with less than 100 GB of storage a twentieth of it. */
+        fun limitOf(storage: Long): Long = (storage / 20).coerceIn(256 * MB, 5 * 1024 * MB)
     }
 }
