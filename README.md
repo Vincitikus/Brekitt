@@ -2,23 +2,19 @@
 
 <p align="center"><img src="docs/logo.png" width="180" alt="Brekitt logo"></p>
 
-A controller-first Android frontend for your game collection. Connect a self-hosted [RomM server](https://github.com/rommapp/romm), a network share, an FTP or web server, then browse every console, look through covers and game details, and download files straight into your ROM, updates, dlc and bios folders. Save features to come in a future update.
+A work-in-progress controller-first Android frontend for your game collection. Connect a self-hosted [RomM server](https://github.com/rommapp/romm), a network share, an FTP or web server, then browse every console, look through covers and game details, and download files straight into your ROM, updates, dlc and bios folders. 
 
-## Screenshots
+## Planned features
 
-| | |
-| --- | --- |
-| ![Setup: file access](docs/screenshots/startup-1.png) | ![Setup: controller layout](docs/screenshots/startup-2.png) |
-| ![Setup: ROM folder](docs/screenshots/startup-3.png) | ![Setup: BIOS folder](docs/screenshots/startup-4.png) |
-| ![Setup: sources](docs/screenshots/startup-5.png) | ![Home carousel](docs/screenshots/carousel.png) |
-| ![Quick menu](docs/screenshots/quick-menu.png) | ![Game list](docs/screenshots/gamelist.png) |
+- **Saves Sync:** Save your game or emulator state for quick resume across different devices
+- **Controllers Management:** Connect controllers while in the Brekitt app to relay those settings over to an emulator so you only have to manage player assignments for your controllers once, without having to tinker with each emulator. Set it once and Brekitt will handle configuring the emulators for you. Some emulators already support this (including: ) but it has not been released in any build yet; while others do not have a way for Brekitt to handle the controllers yet, this includes: HakuX (Xbox), Xendroid+ (Xbox 360), ARMSX2 (PS2), ARMSX3 (PS3), Flycast (Dreamcast), M64Plus FZ (N64). An issue was raised for each of the non-supported emulators in their github pages to request access to this feature.
 
-## Features
+## Current Features
 
 - **Sources:** RomM servers (scan a QR code, type a pairing code, or use an API token or login), SMB shares, FTP/FTPS servers, web folders and local folders. Add as many as you like; they merge into one library, and the same game on several sources shows as one card with source badges.
 - **Fallback addresses:** give a server a home address and an internet address, and the first one that answers is used. File servers on your network can be found automatically.
-- **Offline library:** the game list is kept on the device and synced in the background, so browsing and searching work without a connection. Pictures are kept on the device in a small format, so they show at once and without a connection, and your library's covers are fetched ahead on Wi-Fi.
-- **Home:** every console as a neon carousel or a grid, with empty consoles hidden if you like.
+- **Offline library:** the game list is kept on the device and synced in the background, so browsing and searching work without a connection. Pictures are kept on the device in a small format, so they show at once and without a connection, and your library's covers are fetched ahead of time when connected to Wi-Fi.
+- **Home:** every console as a carousel or a grid, with empty consoles hidden if you like.
 - **Game lists:** All / Installed / Favorites tabs plus your own shelves, search, sort, five cover sizes, and filters for region, language and source in All Games.
 - **Shelves:** your own collections, filled by rules ("title contains mario", "everything on GBA") and by hand, in the order you choose.
 - **Game pages:** cover, description, genres, release date, developer, regions, size, screenshots, other versions, and which sources have the game.
@@ -35,6 +31,15 @@ A controller-first Android frontend for your game collection. Connect a self-hos
 - **Controller first:** everything works with a gamepad. On-screen button hints for Nintendo, Xbox or PlayStation layouts, shoulder buttons to switch tabs, triggers to change the cover size, one-press popups, a quick menu on Start, plus menu sounds, background music and vibration. Touch works everywhere too.
 - **Seven languages:** English, German, Spanish, French, Japanese, Portuguese and Chinese, following the device language or picked in Settings.
 - **Backup:** export and import your sources, shelves, favorites and settings; view and export the app log; reset the app.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Setup: file access](docs/screenshots/startup-1.png) | ![Setup: controller layout](docs/screenshots/startup-2.png) |
+| ![Setup: ROM folder](docs/screenshots/startup-3.png) | ![Setup: BIOS folder](docs/screenshots/startup-4.png) |
+| ![Setup: sources](docs/screenshots/startup-5.png) | ![Home carousel](docs/screenshots/carousel.png) |
+| ![Quick menu](docs/screenshots/quick-menu.png) | ![Game list](docs/screenshots/gamelist.png) |
 
 ## Install
 
