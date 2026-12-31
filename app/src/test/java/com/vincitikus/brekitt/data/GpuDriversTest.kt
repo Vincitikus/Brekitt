@@ -107,6 +107,40 @@ class GpuDriversTest {
         assertEquals(listOf(30, 31, 33, 36), listOf(11, 12, 13, 16).map(DriverCatalog::apiOf))
     }
 
+    /** Releases of the collection Xendroid+ starts with, as they were on 2026-12-31. */
+    @Test fun theOldCollectionIsSortedTheSameWay() {
+        val project = DriverCatalog.Projects.single { it.owner == "K11MCH1" }
+        fun release(title: String, body: String, vararg files: String) = """{"name":"$title","body":"$body","draft":false,"prerelease":false,"published_at":"2026-01-08T00:00:00Z","assets":[${
+            files.joinToString { """{"name":"$it","size":5,"browser_download_url":"https://github.com/K11MCH1/AdrenoToolsDrivers/$it"}""" }}]}"""
+        val ui = "May work on 6xx, broken on 7/8 gen 2. Can load, but will break whole Android user interface while game is running."
+        val all = DriverCatalog.parse(listOf(
+            release("v26.0.0 - Revision 8 + super beta 8xx support", "Added working a8xx Turnip.", "turnip_a8xx.zip", "Turnip_v26.0.0_R8.zip", "Turnip_v26.0.0_R8_Gmem.zip"),
+            release("07042025", "# Mesa Turnip driver v25.2.0 - Revision 12\\r\\nExpose Vulkan 1.4 on a7xx", "Turnip_v25.2.0_R12.zip", "Turnip_v25.2.0_R12_Gmem.zip"),
+            release(" v25.3.0 - Revision 11", "For a710 and 720 support", "Turnip_v25.3.0_R11.zip"),
+            release("Qualcomm Driver v840", "- For a7xx. Maybe a6xx.", "Qualcomm_840_adpkg.zip"),
+            release("Qualcomm Driver v849", "extracted from iQoo 15.", "Qualcomm_849_adpkg.zip"),
+            release("Qualcomm v819.2", "extracted from Meta Quest 3.", "8Elite2-842.6.zip", "Qualcomm_819.2_adpkg.zip"),
+            release("05272025", "# Qualcomm Driver v819.1", "v819.zip"),
+            release("0972024", "# Qualcomm driver v676.41", "adreno-676.41-adpkg.zip"),
+            release("Qualcomm driver v768", ui, "vulkan-786-adpkg.zip"),
+            release("03252025", "# Mesa Turnip driver v25.1.0 - Revision 4 (Still broken)", "turnip_v25.1.0_R4.zip"),
+            release("Mesa Turnip driver v24.1.0 - Revision 17", "", "turnip-24.1.0.adpkg_a750.zip", "turnip-24.1.0.adpkg_R17-v2.zip"),
+            release("Mesa Turnip drivers Adreno A32 Special Edition", "", "turnip_24.2.0_a32.zip"),
+            release("Mesa Turnip driver v24.0.0 - Revision 15", "Initial support for a750", "Mesa.Turnip.driver.v24.0.0.-.Revision.15.zip"),
+            release("Adrenotools Drivers Downloader v1.2", "", "adrenotools_driver_downloader.apk"),
+        ).joinToString(",", "[", "]"), project, "AYN")
+        assertEquals(
+            listOf(
+                "Turnip a8xx [8] 0", "Turnip v26.0.0 R8 [6, 7] 0", "Turnip v26.0.0 R8 Gmem [6, 7] 0", "Turnip v25.2.0 R12 [6, 7] 0", "Turnip v25.2.0 R12 Gmem [6, 7] 0",
+                "Turnip v25.3.0 R11 [6, 7] 0", "Qualcomm Driver v840 [6, 7] 35", "Qualcomm Driver v849 [8] 35", "Qualcomm 8Elite2-842.6 [8] 35", "Qualcomm 819.2 [7] 27", "Qualcomm V819 [6] 27",
+                "Turnip 24.1.0 R17-v2 [6, 7] 0", "Turnip v24.0.0 R15 [6, 7] 0",
+            ),
+            all.map { "${it.name} ${it.families.sorted()} ${it.minApi}" },
+        )
+        assertEquals(listOf("K11MCH1", "Qualcomm"), all.map { it.author }.distinct())
+        assertEquals(5, all.count { it.isSet })
+    }
+
     @Test fun theListStartsWithTheRecommendedDriverAndSurvivesALostConnection() = runBlocking {
         install("dev.eden.eden_emulator", ".user")
         install("info.cemu.cemu", ".provider")
@@ -158,7 +192,7 @@ class GpuDriversTest {
             assertEquals("[Core]\nuse_multi_core=true\n[GpuDriver]\ndriver_path\\default=false\ndriver_path=$path\n[UI]\na=b\n", config.readText())
             assertTrue(File(folder, "gpu_drivers/T.zip").readBytes().contentEquals(bytes))
             assertEquals(DriverInUse("T"), drivers.inUse(dufolium))
-            assertTrue(drivers.isDownloaded(driver))
+            assertEquals(setOf("T.zip"), drivers.downloaded())
 
             drivers.use(dufolium, null)
             assertEquals("[Core]\nuse_multi_core=true\n[GpuDriver]\ndriver_path\\default=true\ndriver_path=\n[UI]\na=b\n", config.readText())

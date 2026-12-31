@@ -89,7 +89,8 @@ class GpuDrivers(
         }.onFailure { AppLog.warn("Drivers", "The driver of ${emulator.name} could not be read", it) }.getOrNull()
     }
 
-    fun isDownloaded(driver: GpuDriver): Boolean = File(dir, driver.file).isFile
+    /** The files of the drivers that need no download. */
+    suspend fun downloaded(): Set<String> = withContext(Dispatchers.IO) { dir.list().orEmpty().filter { it.endsWith(".zip", ignoreCase = true) }.toSet() }
 
     /** The drivers known from earlier, for a start without waiting. */
     private fun remembered(): List<GpuDriver> = runCatching { Json.decodeFromString<List<GpuDriver>>(known.readText()) }.getOrDefault(emptyList())
@@ -108,7 +109,7 @@ class GpuDrivers(
             val answers = DriverCatalog.Projects.map { project ->
                 async {
                     runCatching {
-                        client.newCall(Request.Builder().url("$site/repos/${project.owner}/${project.name}/releases?per_page=8").build()).execute().use { answer ->
+                        client.newCall(Request.Builder().url("$site/repos/${project.owner}/${project.name}/releases?per_page=${project.releases}").build()).execute().use { answer ->
                             if (!answer.isSuccessful) throw IOException("HTTP ${answer.code}")
                             DriverCatalog.parse(answer.body.string(), project, Build.MANUFACTURER.orEmpty())
                         }

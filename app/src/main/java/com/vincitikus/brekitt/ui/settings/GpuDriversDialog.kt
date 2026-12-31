@@ -98,6 +98,7 @@ private fun DriverPicker(emulator: DriverEmulator, chip: GpuChip, onDismiss: () 
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf<List<GpuDriver>?>(null) }
     var now by remember { mutableStateOf<DriverInUse?>(null) }
+    var kept by remember { mutableStateOf(emptySet<String>()) }
     var busy by remember { mutableStateOf<Pair<GpuDriver?, Float>?>(null) }
     var note by remember { mutableStateOf<Said?>(null) }
     val system = str(R.string.drivers_system)
@@ -107,6 +108,7 @@ private fun DriverPicker(emulator: DriverEmulator, chip: GpuChip, onDismiss: () 
 
     LaunchedEffect(emulator) {
         now = drivers.inUse(emulator)
+        kept = drivers.downloaded()
         list = drivers.list(emulator, chip)
     }
 
@@ -125,6 +127,7 @@ private fun DriverPicker(emulator: DriverEmulator, chip: GpuChip, onDismiss: () 
                 if (e is NeedsNewerAndroid) Said(R.string.drivers_too_new, true, DriverCatalog.androidOf(e.api)) else Said(R.string.drivers_failed, true)
             }
             now = drivers.inUse(emulator)
+            kept = drivers.downloaded()
             busy = null
         }
     }
@@ -138,7 +141,7 @@ private fun DriverPicker(emulator: DriverEmulator, chip: GpuChip, onDismiss: () 
             DriverRow(
                 driver?.name ?: system,
                 if (driver == null) str(R.string.drivers_system_detail)
-                else listOfNotNull(str(R.string.drivers_by, driver.author), downloaded.takeIf { drivers.isDownloaded(driver) }).joinToString(" · "),
+                else listOfNotNull(str(R.string.drivers_by, driver.author), downloaded.takeIf { driver.file in kept }).joinToString(" · "),
                 listOfNotNull(
                     (recommended to false).takeIf { driver != null && driver.file == emulator.recommended },
                     working?.let { "${(it.second * 100).toInt()}%" to false }?.takeIf { driver != null },
