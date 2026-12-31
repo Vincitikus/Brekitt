@@ -71,7 +71,6 @@ import com.vincitikus.brekitt.ui.bios.BiosFilesDialog
 import com.vincitikus.brekitt.ui.bios.BiosPlaceDialog
 import com.vincitikus.brekitt.ui.bios.BiosOfferDialog
 import com.vincitikus.brekitt.ui.components.ChoiceDialog
-import com.vincitikus.brekitt.ui.components.ConfirmDialog
 import com.vincitikus.brekitt.ui.components.ControllerHints
 import com.vincitikus.brekitt.ui.components.GameCard
 import com.vincitikus.brekitt.ui.components.Hint
@@ -300,12 +299,11 @@ fun LibraryScreen(
         hint = str(R.string.shelf_hint),
     )
     if (downloadAll) {
-        val count = ui.games.count { it.downloadable && !ui.badges.isInstalled(it) }
-        ConfirmDialog(
-            str(R.string.download_all),
-            pluralStringResource(R.plurals.download_all_confirm, count, count),
-            str(R.string.action_download),
-            onConfirm = { downloadAll = false; vm.downloadAll() },
+        DownloadAllDialog(
+            count = ui.games.count { it.downloadable && !ui.badges.isInstalled(it) },
+            // Favorites and shelves are the user's own picks, so one question is enough there.
+            wholeList = ui.tab == LibraryViewModel.TabAll,
+            onDownload = { downloadAll = false; vm.downloadAll() },
             onDismiss = { downloadAll = false },
         )
     }

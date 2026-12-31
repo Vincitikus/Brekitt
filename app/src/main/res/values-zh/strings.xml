@@ -129,6 +129,7 @@
     <string name="detail_reviews">评价</string>
     <string name="detail_screenshots">截图</string>
     <string name="download_all">全部下载</string>
+    <string name="download_all_sure">确定要下载来源中的所有游戏吗？</string>
     <string name="download_covers">下载全部封面</string>
     <string name="download_covers_detail">将封面保存到此设备，以便离线浏览。</string>
     <string name="download_covers_progress">封面 %1$d / %2$d</string>

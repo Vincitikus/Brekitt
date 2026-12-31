@@ -129,6 +129,7 @@
     <string name="detail_reviews">Avaliações</string>
     <string name="detail_screenshots">Capturas de tela</string>
     <string name="download_all">Baixar tudo</string>
+    <string name="download_all_sure">Tem certeza de que deseja baixar todos os jogos das suas fontes?</string>
     <string name="download_covers">Baixar todas as capas</string>
     <string name="download_covers_detail">Mantém as capas neste dispositivo para navegar offline.</string>
     <string name="download_covers_progress">%1$d de %2$d capas</string>
