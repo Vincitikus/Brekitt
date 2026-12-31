@@ -171,7 +171,7 @@ class DownloadRulesTest {
         assertEquals("true RarNeedsUnpacking null", advise("snes", "Game.rar", "com.retroarch"))
         // Disc games are unpacked, and an installed emulator that needs it is the reason given.
         assertEquals("true ConsoleNeedsFiles null", advise("psx", "Game.zip", "com.retroarch"))
-        assertEquals("true EmulatorNeedsFiles DuckStation", advise("psx", "Game.zip", "com.github.stenzek.duckstation", "com.retroarch"))
+        assertEquals("true EmulatorNeedsFiles PPSSPP", advise("psp", "Game.zip", "org.ppsspp.ppsspp", "com.retroarch"))
         assertEquals("true EmulatorNeedsFiles Eden", advise("switch-2", "Game.zip", "dev.eden.eden_emulator"))
         // An arcade set is never unpacked, whatever it is packed with.
         assertEquals("false ArcadeSet null", advise("arcade", "pacman.zip", "com.retroarch"))

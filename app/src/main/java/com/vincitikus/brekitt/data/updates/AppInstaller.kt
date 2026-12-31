@@ -273,8 +273,6 @@ class AppInstaller(
             known("dufolium", "Vincitikus", "Dufolium"),
             known("melonds", "rafaelvcaetano", "melonDS-android"),
             known("azahar", "azahar-emu", "azahar"),
-            // Its site has beta builds only, with advice to read before installing one.
-            store("duckstation", "com.github.stenzek.duckstation", website = "https://downloads.duckstation.org/android-testing/"),
             known("armsx2", "ARMSX2", "ARMSX2"),
             known("armsx3", "ARMSX2", "ARMSX3"),
             known("rpcsx", "RPCSX", "rpcsx-ui-android"),

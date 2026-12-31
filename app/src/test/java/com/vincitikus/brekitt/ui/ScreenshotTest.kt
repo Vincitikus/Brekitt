@@ -302,9 +302,9 @@ class ScreenshotTest {
         installPackage("com.android.vending")
         installedApp("com.flycast.emulator")
         shoot("01-onboarding-6-emulators", "Emulators For Your Consoles") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
-        compose.onNodeWithText("Install 3 Emulators").assertExists()
-        compose.onNodeWithText("DuckStation").performClick()
         compose.onNodeWithText("Install 2 Emulators").assertExists()
+        compose.onNodeWithText("Dolphin").performClick()
+        compose.onNodeWithText("Install 3 Emulators").assertExists()
     }
 
     @Test fun onboardingEmulatorsSmallGerman() {
@@ -1047,16 +1047,16 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals("market://details?id=org.ppsspp.ppsspp", startedApp()?.dataString)
     }
 
-    /** DuckStation's site has pages of builds instead of one installer: the backup opens it. */
+    /** J2ME Loader's website is a page instead of an installer: the backup opens it. */
     @Test fun anEmulatorWithOnlyAPageHasItAsTheBackup() {
         installPackage("com.android.vending")
-        shootPopup("07-install-offer-page", "Install DuckStation?") {
-            com.vincitikus.brekitt.ui.detail.InstallOffer(com.vincitikus.brekitt.data.updates.AppInstaller.forSystem("psx")!!, "psx", "PlayStation", null, {}, {})
+        shootPopup("07-install-offer-page", "Install J2ME Loader?") {
+            com.vincitikus.brekitt.ui.detail.InstallOffer(com.vincitikus.brekitt.data.updates.AppInstaller.forSystem("j2me")!!, "j2me", "J2ME", null, {}, {})
         }
         while (startedApp() != null) Unit
         compose.onNodeWithText("Website").performClick()
         compose.waitForIdle()
-        org.junit.Assert.assertEquals("https://downloads.duckstation.org/android-testing/", startedApp()?.dataString)
+        org.junit.Assert.assertEquals("https://f-droid.org/packages/ru.playsoftware.j2meloader/", startedApp()?.dataString)
     }
 
     @Test fun aDownloadThatFailsSaysSoOnTheEmulatorsPage() {
@@ -1444,10 +1444,10 @@ class ScreenshotTest {
     }
 
     @Test fun unzipQuestion() {
-        shootPopup("07-unzip-question", "Unpack PlayStation Games?") {
+        shootPopup("07-unzip-question", "Unpack PlayStation Portable Games?") {
             com.vincitikus.brekitt.ui.detail.UnzipQuestionDialog(
-                "PlayStation",
-                com.vincitikus.brekitt.data.download.UnzipAdvice.Advice(true, com.vincitikus.brekitt.data.download.UnzipAdvice.Reason.EmulatorNeedsFiles, "DuckStation"),
+                "PlayStation Portable",
+                com.vincitikus.brekitt.data.download.UnzipAdvice.Advice(true, com.vincitikus.brekitt.data.download.UnzipAdvice.Reason.EmulatorNeedsFiles, "PPSSPP"),
             ) {}
         }
     }

@@ -119,21 +119,21 @@ class InstallQueueTest {
     }
 
     @Test fun eachArrivedEmulatorMovesOnToTheNextWhereverItComesFrom() {
-        queue.start(listOf(app("melonds"), app("duckstation"), app("azahar")))
+        queue.start(listOf(app("melonds"), app("scummvm"), app("azahar")))
         at("melonds", InstallStep.Confirm)
         assertTrue(device.awake)
         device.answer("melonds").complete(Outcome.Installed)
 
         // Google Play is a page on top of the app; nothing tells the app how it went there.
-        at("duckstation", InstallStep.Store)
+        at("scummvm", InstallStep.Store)
         runBlocking { withTimeout(5_000) { while (seen.isEmpty()) kotlinx.coroutines.delay(10) } }
         queue.inFront.value = false
         runBlocking { withTimeout(5_000) { while (seen.isEmpty()) kotlinx.coroutines.delay(10) } }
         val open = seen.last() as InstallRequest.Open
-        assertEquals("duckstation", open.pages.single().getStringExtra("id"))
+        assertEquals("scummvm", open.pages.single().getStringExtra("id"))
         // The next installer arrives meanwhile.
         runBlocking { withTimeout(5_000) { while ("azahar/app.apk" !in device.fetched) kotlinx.coroutines.delay(10) } }
-        here += "duckstation"
+        here += "scummvm"
         until { it.items[1].step == InstallStep.Installed }
         runBlocking { withTimeout(5_000) { while (seen.last() !is InstallRequest.ComeBack) kotlinx.coroutines.delay(10) } }
         // Android's question for the next one waits until the app is in front again.
@@ -167,8 +167,8 @@ class InstallQueueTest {
     }
 
     @Test fun skippingLeavesTheStoreAndGoesOn() {
-        queue.start(listOf(app("duckstation"), app("melonds")))
-        at("duckstation", InstallStep.Store)
+        queue.start(listOf(app("scummvm"), app("melonds")))
+        at("scummvm", InstallStep.Store)
         queue.skip()
         at("melonds", InstallStep.Confirm)
         assertEquals(InstallStep.Skipped, until { true }.items[0].step)
@@ -215,7 +215,7 @@ class InstallQueueTest {
         val consoles = listOf("nds", "n64", "snes", "psx", "wii", "ngc", "windows").map { PlannedConsole(it, it) }
         val states = (listOf(AppInstaller.Self) + AppInstaller.Known).map { InstallState(it, installed = if (it.id == "dolphin") "1.0" else null) }
         val plan = EmulatorPlan.of(consoles, states) { it.slug == "wii" || it.slug == "ngc" }
-        assertEquals(setOf("melonds", "m64plus", "retroarch", "duckstation"), plan.filter { it.recommended }.map { it.state.app.id }.toSet())
+        assertEquals(setOf("melonds", "m64plus", "retroarch"), plan.filter { it.recommended }.map { it.state.app.id }.toSet())
         assertEquals(listOf("ngc", "wii"), plan.first { it.state.app.id == "dolphin" }.consoles.map { it.slug }.sorted())
         assertTrue(plan.none { it.state.app.id == AppInstaller.Self.id })
         assertTrue("those for the consoles come first", plan.dropWhile { it.consoles.isNotEmpty() }.all { it.consoles.isEmpty() })

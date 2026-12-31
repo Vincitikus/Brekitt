@@ -197,9 +197,7 @@ object EmulatorCatalog {
 
     val all: List<Emulator> = listOf(
         retroArch,
-        Emulator("duckstation", "DuckStation", listOf("com.github.stenzek.duckstation"), setOf("psx")) { extra(it, "com.github.stenzek.duckstation.EmulationActivity", "bootPath") },
         Emulator("armsx2", "ARMSX2", listOf("com.armsx2"), setOf("ps2")) { view(it, "com.armsx2.Main") },
-        Emulator("nethersx2", "NetherSX2", listOf("xyz.aethersx2.android"), setOf("ps2")) { extra(it, "xyz.aethersx2.android.EmulationActivity", "bootPath") },
         Emulator("ppsspp", "PPSSPP", listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"), setOf("psp")) { view(it, "org.ppsspp.ppsspp.PpssppActivity") },
         Emulator("dolphin", "Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii", "triforce")) { extra(it, "org.dolphinemu.dolphinemu.ui.main.MainActivity", "AutoStartFile") },
         // Its activities keep the name of the project, not of the package it is installed as.

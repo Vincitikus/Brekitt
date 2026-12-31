@@ -69,10 +69,9 @@ class UpdatesTest {
     @Test fun everyEmulatorTheAppStartsGamesInCanBeInstalledFromThePage() {
         val offered = com.vincitikus.brekitt.data.updates.AppInstaller.Known
         val ids = offered.map { it.id }.toSet()
-        // NetherSX2 is the one exception: it is not published anywhere the app could fetch it from.
-        assertEquals(setOf("nethersx2"), com.vincitikus.brekitt.data.emulators.EmulatorCatalog.all.map { it.id }.toSet() - ids)
+        assertEquals(emptySet<String>(), com.vincitikus.brekitt.data.emulators.EmulatorCatalog.all.map { it.id }.toSet() - ids)
         assertTrue(offered.all { it.source != null || it.store != null })
-        val onPlay = setOf("ppsspp", "duckstation", "dolphin", "flycast", "gamenative", "scummvm", "m64plus", "yabasanshiro", "j2meloader", "play")
+        val onPlay = setOf("ppsspp", "dolphin", "flycast", "gamenative", "scummvm", "m64plus", "yabasanshiro", "j2meloader", "play")
         assertEquals(onPlay, offered.filter { it.store != null }.map { it.id }.toSet())
     }
 
