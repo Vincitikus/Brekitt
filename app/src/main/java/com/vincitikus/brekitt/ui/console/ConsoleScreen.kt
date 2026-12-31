@@ -168,7 +168,7 @@ fun ConsoleScreen(
                     val onMenu = { chosen = key; menu = target(key) }
                     val onClick = { chosen = key; open(key) }
                     when {
-                        one == null -> ShopCard(onClick, modifier, onLongClick = onMenu) { chosen = key }
+                        one == null -> ShopCard(onClick, modifier, onLongClick = onMenu, aspect = if (view == GameView.Cartridges) cardShape(Cartridge.of(system)) else 0.72f) { chosen = key }
                         view == GameView.Cartridges -> CartridgeCard(one, onClick, modifier, onMenu) { chosen = key }
                         else -> GameCard(one, badges, showSystem = false, onClick = onClick, modifier = modifier.roomForGlow(), onFocused = { chosen = key }, onLongClick = onMenu)
                     }
@@ -265,28 +265,4 @@ private fun holdFocus(focus: FocusRequester): Modifier {
         }
     }
     return Modifier.onFocusChanged { inside = it.hasFocus }
-}
-
-/** A game as its cartridge or disc. A game without such a picture shows its cover. */
-@Composable
-private fun CartridgeCard(game: LibraryGame, onClick: () -> Unit, modifier: Modifier, onMenu: () -> Unit, onFocused: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    val picture = rememberGameArt(game, ArtKind.Cartridge)
-    Column(
-        modifier.aspectRatio(0.72f).onFocusChanged { if (it.isFocused) onFocused() }.neonClickable(shape, onLongClick = onMenu, onClick = onClick)
-            .background(Neon.Panel.copy(alpha = 0.72f), shape).padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (picture == null) CoverImage(game.coverUrl, "", Modifier.fillMaxSize(), ContentScale.Fit)
-            else SubcomposeAsyncImage(
-                picture, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(),
-                error = { CoverImage(game.coverUrl, "", Modifier.fillMaxSize(), ContentScale.Fit) },
-            )
-        }
-        Text(
-            game.title, color = Neon.Text, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp),
-        )
-    }
 }

@@ -58,11 +58,11 @@ private val RightBracket = path("M712,277H847V747H712")
 
 /** The first card among a console's games: it opens the shop with everything the user's sources have for that console. */
 @Composable
-fun ShopCard(onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onFocused: () -> Unit = {}) {
+fun ShopCard(onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, aspect: Float = 0.72f, onFocused: () -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     ShopPicture(
         focused,
-        modifier.aspectRatio(0.72f).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
+        modifier.aspectRatio(aspect).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .neonClickable(RoundedCornerShape(14.dpValue), onLongClick = onLongClick, onClick = onClick),
     )
 }
