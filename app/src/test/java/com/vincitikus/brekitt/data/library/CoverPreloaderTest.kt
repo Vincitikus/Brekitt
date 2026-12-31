@@ -63,7 +63,7 @@ class CoverPreloaderTest {
 
     @Test fun fetchesEveryCoverOnce() = runBlocking {
         val art = store()
-        val covers = CoverPreloader({ (1..20).map(::url) }, { art }, scope)
+        val covers = CoverPreloader({ (1..20).map(::url).map(::Wanted) }, { art }, scope)
         covers.fill()
         assertEquals(CoverProgress(running = false, done = 20, total = 20), covers.progress.value)
         covers.fill()
@@ -74,14 +74,14 @@ class CoverPreloaderTest {
         val art = store()
         val library = CopyOnWriteArrayList(listOf(url(1), url(2)))
         onAsked = { if (it == "/2.png") library.addIfAbsent(url(3)) }
-        CoverPreloader({ library }, { art }, scope).fill()
+        CoverPreloader({ library.map(::Wanted) }, { art }, scope).fill()
         assertEquals(setOf("/1.png", "/2.png", "/3.png"), asked.toSet())
     }
 
     @Test fun givesUpSoonWhenTheServerIsNotThere() = runBlocking {
         status = 503
         val art = store()
-        val covers = CoverPreloader({ (1..500).map(::url) }, { art }, scope)
+        val covers = CoverPreloader({ (1..500).map(::url).map(::Wanted) }, { art }, scope)
         covers.fill()
         assertTrue("asked ${asked.size} times", asked.size < 40)
         assertFalse(covers.progress.value.running)
@@ -91,14 +91,14 @@ class CoverPreloaderTest {
         status = 404
         val art = store()
         onAsked = { if (it == "/60.png") status = 200 }
-        CoverPreloader({ (1..80).map(::url) }, { art }, scope).fill()
+        CoverPreloader({ (1..80).map(::url).map(::Wanted) }, { art }, scope).fill()
         assertEquals(80, asked.size)
     }
 
     /** Going on would throw out the first ones for the last, and fetch them all again next time. */
     @Test fun stopsWhenTheRoomIsUsedUp() = runBlocking {
         val art = store(maxBytes = picture.size * 20L)
-        CoverPreloader({ (1..200).map(::url) }, { art }, scope).fill()
+        CoverPreloader({ (1..200).map(::url).map(::Wanted) }, { art }, scope).fill()
         assertTrue("asked ${asked.size} times", asked.size in 5..30)
     }
 

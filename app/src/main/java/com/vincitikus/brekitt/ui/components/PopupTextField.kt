@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -44,6 +46,8 @@ fun PopupTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     /** False on a page that is only there to be typed in: the keyboard then opens with the focus, as usual. */
     waitForSelect: Boolean = true,
+    /** For passwords. */
+    hidden: Boolean = false,
 ) {
     var typing by remember { mutableStateOf(!waitForSelect) }
     var confirmDown by remember { mutableStateOf(false) }
@@ -62,7 +66,7 @@ fun PopupTextField(
         }
     }
     OutlinedTextField(
-        value, onValueChange, singleLine = true, readOnly = !typing, label = { Text(label) },
+        value, onValueChange, singleLine = true, visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None, readOnly = !typing, label = { Text(label) },
         keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, interactionSource = interaction,
         modifier = if (!waitForSelect) modifier.leftWithDpad() else modifier.leftWithDpad()
             .onFocusChanged {

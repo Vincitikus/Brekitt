@@ -43,11 +43,10 @@ class BrekittApp : Application(), SingletonImageLoader.Factory {
         container.appScope.launch(Dispatchers.IO) { cacheDir.resolve("covers").deleteRecursively() }
         // At every start with a library, after every sync, and when the user switches it on.
         container.appScope.launch {
-            combine(container.settings.settings, container.sync.state) { settings, sync ->
-                Triple(settings.prefs.autoCovers, settings.prefs.lastSyncAt, sync.running)
-            }.distinctUntilChanged().collect { (wanted, syncedAt, syncing) ->
-                if (wanted && syncedAt > 0 && !syncing) CoverWorker.schedule(this@BrekittApp)
-            }
+            combine(container.settings.settings, container.sync.state, container.library.library) { settings, sync, library ->
+                // Also with every console a sync finds, so that much of the art is there when setup ends.
+                listOf(settings.prefs.autoCovers && !library?.games.isNullOrEmpty(), settings.prefs.lastSyncAt, sync.running, library?.systems?.size)
+            }.distinctUntilChanged().collect { if (it.first() == true) CoverWorker.schedule(this@BrekittApp) }
         }
         AppLog.info("App", "App ready")
     }

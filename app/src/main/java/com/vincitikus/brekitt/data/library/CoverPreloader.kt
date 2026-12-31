@@ -15,10 +15,16 @@ import kotlinx.coroutines.sync.Mutex
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 
+/** A picture that should be on the device. [fetch] puts it there, wherever it has to look for it; [id] tells it from others. */
+class Wanted(val id: String, val fetch: suspend (ArtStore) -> Kept = { it.keep(id) })
+
 data class CoverProgress(val running: Boolean = false, val done: Int = 0, val failed: Int = 0, val total: Int = 0)
 
-/** Puts every game's cover on the device, so all of them show at once and without a connection. Those already there are passed over. */
-class CoverPreloader(private val urls: suspend () -> List<String>, private val art: () -> ArtStore, private val scope: CoroutineScope) {
+/**
+ * Puts the art of every game on the device, so all of it shows at once and without a connection. What is already there is passed over.
+ * [between] runs now and then while it goes on, and at the end.
+ */
+class CoverPreloader(private val wanted: suspend () -> List<Wanted>, private val art: () -> ArtStore, private val scope: CoroutineScope, private val between: suspend () -> Unit = {}) {
     private val _progress = MutableStateFlow(CoverProgress())
     val progress: StateFlow<CoverProgress> = _progress.asStateFlow()
     private val lock = Mutex()
@@ -34,6 +40,7 @@ class CoverPreloader(private val urls: suspend () -> List<String>, private val a
         try {
             _progress.value = CoverProgress(running = true)
             coroutineScope { job = launch { fetchAll() } }
+            between()
         } finally {
             job = null
             _progress.update { it.copy(running = false) }
@@ -48,24 +55,26 @@ class CoverPreloader(private val urls: suspend () -> List<String>, private val a
     private suspend fun fetchAll() {
         val seen = HashSet<String>()
         val failuresInARow = AtomicInteger()
+        val count = AtomicInteger()
         while (true) {
             // Asked again after each round: a sync may have brought in more games meanwhile.
-            val queue = ConcurrentLinkedQueue(urls().filter(seen::add))
+            val queue = ConcurrentLinkedQueue(wanted().filter { seen.add(it.id) })
             if (queue.isEmpty()) return
             _progress.update { it.copy(total = it.total + queue.size) }
             coroutineScope {
                 repeat(Parallel) {
                     launch {
                         while (failuresInARow.get() < GiveUpAfter && art().hasRoom) {
-                            val kept = art().keep(queue.poll() ?: break)
+                            val kept = (queue.poll() ?: break).fetch(art())
                             if (kept == Kept.Failed) failuresInARow.incrementAndGet() else failuresInARow.set(0)
+                            if (count.incrementAndGet() % 100 == 0) between()
                             _progress.update { if (kept == Kept.Saved) it.copy(done = it.done + 1) else it.copy(failed = it.failed + 1) }
                         }
                     }
                 }
             }
             if (queue.isNotEmpty()) {
-                AppLog.info("Art", "Stopped fetching covers with ${queue.size} to go: " + if (art().hasRoom) "the server does not answer" else "the room for pictures is used up")
+                AppLog.info("Art", "Stopped fetching art with ${queue.size} to go: " + if (art().hasRoom) "the server does not answer" else "the room for pictures is used up")
                 return
             }
         }

@@ -117,6 +117,17 @@ class ArtStoreTest {
         assertEquals(255, Color.alpha(bitmap.getPixel(700, 400)))
     }
 
+    /** Makers of cut-out pictures leave all kinds of room around them. */
+    @Test fun anEmptyEdgeIsCutOff() {
+        val noise = Random(1)
+        val bitmap = Bitmap.createBitmap(600, 500, Bitmap.Config.ARGB_8888)
+        for (x in 100 until 400) for (y in 50 until 250) bitmap.setPixel(x, y, noise.nextInt() or 0xFF000000.toInt())
+        val raw = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val small = ArtShrinker.shrink(raw)!!
+        val size = android.graphics.BitmapFactory.decodeByteArray(small, 0, small.size)
+        assertEquals(300 to 200, size.width to size.height)
+    }
+
     @Test fun smallPictureIsKeptAsItCame() = runBlocking {
         picture = art(60, 60)
         assertArrayEquals(picture, store().load(cover()))

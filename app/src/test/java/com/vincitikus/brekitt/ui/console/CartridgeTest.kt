@@ -13,13 +13,13 @@ class CartridgeTest {
         assertEquals(named.distinct(), named)
     }
 
-    /** A console never borrows the picture of another one. These have none of their own yet, and show covers. */
+    /** A console never borrows the drawing of another one. These have none of their own, and show covers where LaunchBox has no picture. */
     @Test fun consolesWithoutOne() {
         val without = SystemCatalog.systems.filter { it.kind == DeviceKind.Console || it.kind == DeviceKind.Disc }.filter { Cartridge.of(it.slug) == null }.map { it.slug }.toSet()
         assertEquals(
             setOf(
-                "genesis", "sega32", "sega-pico", "atari7800", "intellivision", "arcadia-2001", "vc-4000", "creativision", "multivision", "amstrad-gx4000",
-                "epoch-cassette-vision", "epoch-super-cassette-vision", "sufami-turbo", "super-acan", "uzebox", "gametank", "laseractive", "vflash",
+                "fds", "sega-pico", "gametank", "uzebox", "amstrad-gx4000", "vc-4000", "epoch-cassette-vision", "epoch-super-cassette-vision", "laseractive", "multivision",
+                "sufami-turbo", "vflash",
             ), without,
         )
     }

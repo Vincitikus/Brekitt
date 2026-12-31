@@ -106,6 +106,7 @@ import com.vincitikus.brekitt.ui.detail.GameDetailScreen
 import com.vincitikus.brekitt.ui.downloads.DownloadsScreen
 import com.vincitikus.brekitt.ui.home.HomeScreen
 import com.vincitikus.brekitt.ui.library.LibraryScreen
+import com.vincitikus.brekitt.ui.onboarding.ArtPage
 import com.vincitikus.brekitt.ui.onboarding.EmulatorsPage
 import com.vincitikus.brekitt.ui.onboarding.OnboardingScreen
 import com.vincitikus.brekitt.ui.onboarding.RetroSetupScreen
@@ -291,7 +292,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                     type = runCatching { SourceType.valueOf(route.type) }.getOrDefault(SourceType.RomM),
                     startScanning = route.scan,
                     onBack = { goBack(entry) },
-                    onSaved = { if (route.firstRun) { setupPage = EmulatorsPage; nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } } else goBack(entry) },
+                    onSaved = { if (route.firstRun) { setupPage = ArtPage; nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } } else goBack(entry) },
                 )
             }
             composable<ShelfEditRoute> { entry ->

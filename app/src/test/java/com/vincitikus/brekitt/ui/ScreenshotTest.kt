@@ -155,7 +155,7 @@ class ScreenshotTest {
                 Source("nas", "NAS", SourceType.Smb, endpoints = listOf("nas.local"), share = "roms", priority = 1),
             )
         }
-        container.settings.updatePrefs { it.copy(onboarded = true, controllerStyle = ControllerStyle.Xbox, homeLayout = HomeLayout.Carousel, raUser = "", raKeySealed = "", playerSettings = null, playerSettingsSeen = emptySet(), trustedCores = emptySet()) }
+        container.settings.updatePrefs { it.copy(onboarded = true, controllerStyle = ControllerStyle.Xbox, homeLayout = HomeLayout.Carousel, raUser = "", raKeySealed = "", launchBox = true, playerSettings = null, playerSettingsSeen = emptySet(), trustedCores = emptySet()) }
         val files = mapOf(
             "snes" to listOf("Super Mario World (USA).sfc", "Super Mario World (Europe).sfc", "Chrono Trigger (USA).sfc", "Super Metroid (Japan, USA) (En,Ja).sfc", "Donkey Kong Country (USA) (Rev 2).sfc"),
             "n64" to listOf("Super Mario 64 (USA).z64", "Mario Kart 64 (Europe).z64"),
@@ -303,7 +303,7 @@ class ScreenshotTest {
     @Test fun onboardingEmulators() {
         installPackage("com.android.vending")
         installedApp("com.flycast.emulator")
-        shoot("01-onboarding-6-emulators", "Emulators For Your Consoles") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
+        shoot("01-onboarding-7-emulators", "Emulators For Your Consoles") { OnboardingScreen({ _, _ -> }, {}, startPage = 6) }
         compose.onNodeWithText("Install 2 Emulators").assertExists()
         compose.onNodeWithText("Dolphin").performClick()
         compose.onNodeWithText("Install 3 Emulators").assertExists()
@@ -311,11 +311,11 @@ class ScreenshotTest {
 
     @Test fun onboardingEmulatorsSmallGerman() {
         org.robolectric.RuntimeEnvironment.setQualifiers("+de-w640dp-h320dp")
-        shoot("01-onboarding-6-emulators-small-de", "Emulatoren für deine Konsolen") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
+        shoot("01-onboarding-7-emulators-small-de", "Emulatoren für deine Konsolen") { OnboardingScreen({ _, _ -> }, {}, startPage = 6) }
     }
 
     @Test fun onboardingFindsConsoles() {
-        shoot("01-onboarding-6-finding", "Dreamcast") {
+        shoot("01-onboarding-7-finding", "Dreamcast") {
             androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 com.vincitikus.brekitt.ui.onboarding.FindingConsoles(
                     com.vincitikus.brekitt.data.library.SyncState(running = false, errors = mapOf("nas" to "Could not connect")), com.vincitikus.brekitt.ui.onboarding.rememberFoundConsoles(),
@@ -343,14 +343,14 @@ class ScreenshotTest {
         listOf("Google Play", "Website", "Skip", "Stop").forEach { compose.onNodeWithText(it).assertExists() }
         System.getenv("SCREENSHOT_DIR")?.let { dir ->
             val bitmap = compose.onAllNodes(androidx.compose.ui.test.isDialog()).onLast().captureToImage().asAndroidBitmap()
-            File(dir, "01-onboarding-7-play.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(dir, "01-onboarding-8-play.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 
     @Test fun installedInARow() {
         val step = com.vincitikus.brekitt.data.updates.InstallStep.Installed
         val items = listOf(queued("melonds", step), queued("ppsspp", step), queued("azahar", com.vincitikus.brekitt.data.updates.InstallStep.Skipped, "Cancelled"), queued("cemu", com.vincitikus.brekitt.data.updates.InstallStep.Failed, "Could not connect. Is the server on and the address right?"))
-        shootPopup("01-onboarding-7-summary", "Some Emulators Are Missing") {
+        shootPopup("01-onboarding-8-summary", "Some Emulators Are Missing") {
             com.vincitikus.brekitt.ui.onboarding.InstallQueuePopup(com.vincitikus.brekitt.data.updates.InstallQueueState(items, 3, finished = true)) {}
         }
         compose.onNodeWithText("Retry").assertExists()
@@ -361,6 +361,9 @@ class ScreenshotTest {
         runBlocking { container.settings.updatePrefs { it.copy(onboarded = false) } }
         var done = false
         shoot("01-onboarding-5-sources", "Where Your Games Come From") { OnboardingScreen({ _, _ -> }, { done = true }, startPage = 4) }
+        compose.onNodeWithText("Next").performClick()
+        // Where art comes from is asked while the consoles are being found.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Art For Your Games").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Next").performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("Next").fetchSemanticsNodes().isNotEmpty() }
         org.junit.Assert.assertFalse(done)
@@ -373,6 +376,18 @@ class ScreenshotTest {
         compose.onNodeWithText("Skip").performClick()
         compose.waitUntil(10_000) { done }
         org.junit.Assert.assertTrue(container.settings.current.prefs.onboarded)
+    }
+
+    @Test fun onboardingArt() {
+        shoot("01-onboarding-6-art", "Art For Your Games") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
+        compose.onNodeWithText("LaunchBox").performClick()
+        compose.waitUntil(5_000) { !container.settings.current.prefs.launchBox }
+        compose.onNodeWithText("ScreenScraper").assertDoesNotExist()
+    }
+
+    @Test fun onboardingArtSmallGerman() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+de-w640dp-h320dp")
+        shoot("01-onboarding-6-art-small-de", "Bilder für deine Spiele") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
     }
 
     @Test fun onboardingSources() = shoot("01-onboarding-5-sources", "Where Your Games Come From") { OnboardingScreen({ _, _ -> }, {}, startPage = 4) }
@@ -1834,14 +1849,12 @@ class ScreenshotTest {
     /** Every built-in cartridge, card, disc, disk and tape with art on it. */
     @Test fun everyCartridge() {
         val art = picture("hills")
-        shoot("37-every-cartridge", "Nes") {
+        shoot("37-every-cartridge", "Lynx") {
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(12)) {
                 items(com.vincitikus.brekitt.ui.console.Cartridge.entries.size) { at ->
                     val one = com.vincitikus.brekitt.ui.console.Cartridge.entries[at]
-                    com.vincitikus.brekitt.ui.console.CartridgeCard(
-                        com.vincitikus.brekitt.data.library.LibraryGame(one.name, one.consoles.first(), "", one.name, one.name, "a.bin", art, 0, emptyList(), emptyList(), null, false, emptyList(), false),
-                        {}, Modifier, {}, {},
-                    )
+                    val game = com.vincitikus.brekitt.data.library.LibraryGame(one.name, "", "", one.name, one.name, "a.bin", art, 0, emptyList(), emptyList(), null, false, emptyList(), false)
+                    com.vincitikus.brekitt.ui.console.CartridgePicture(one, game, Modifier.padding(8.dp))
                 }
             }
         }
@@ -1893,9 +1906,12 @@ class ScreenshotTest {
         compose.onNode(inPopup("Add To Favorites")).performClick()
         compose.waitUntil(5_000) { chronoKey in container.library.favorites.value }
         compose.onNode(inPopup("Edit Art")).performClick()
-        shootPopup("36-game-art", "Get Missing Art")
+        shootPopup("36-game-art", "LaunchBox")
+        compose.onNode(inPopup("ScreenScraper")).assertDoesNotExist()
+        compose.onNode(inPopup("Get Art")).performClick()
+        shootPopup("36-game-get-art", "A Folder On This Device")
         press(com.vincitikus.brekitt.ui.components.PadButton.R1)
-        compose.onNode(inPopup("Get Missing Art")).performClick()
+        compose.onNode(inPopup("SteamGridDB")).performClick()
         // There is no key yet, so it is asked for first.
         compose.waitUntil(5_000) { compose.onAllNodesWithText("steamgriddb.com/profile", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }

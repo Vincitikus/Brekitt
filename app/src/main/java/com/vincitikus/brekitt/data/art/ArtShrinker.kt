@@ -39,10 +39,37 @@ object ArtShrinker {
         return smaller?.takeIf { it.size < bytes.size } ?: bytes
     }
 
+    /** Cuts off an empty edge, so that a logo or a cartridge is as large as the others whatever its maker left around it. */
+    private fun withoutMargin(picture: Bitmap): Bitmap {
+        if (!picture.hasAlpha()) return picture
+        val width = picture.width
+        val height = picture.height
+        val row = IntArray(width)
+        var left = width
+        var right = -1
+        var top = height
+        var bottom = -1
+        for (y in 0 until height) {
+            picture.getPixels(row, 0, width, 0, y, width, 1)
+            val first = row.indexOfFirst(::shows)
+            if (first < 0) continue
+            left = minOf(left, first)
+            right = maxOf(right, row.indexOfLast(::shows))
+            top = minOf(top, y)
+            bottom = y
+        }
+        if (right < left || (right - left + 1 == width && bottom - top + 1 == height)) return picture
+        return Bitmap.createBitmap(picture, left, top, right - left + 1, bottom - top + 1)
+    }
+
+    private fun shows(color: Int) = color ushr 24 > 12
+
     private fun encode(bytes: ByteArray, width: Int, height: Int, shrink: Double): ByteArray? {
         // Reading in at half or a quarter of the size saves memory; it never goes below the wanted size.
         val sample = Integer.highestOneBit(shrink.toInt().coerceAtLeast(1))
-        val read = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val whole = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val read = withoutMargin(whole)
+        if (read !== whole) whole.recycle()
         val sized = if (shrink <= 1) read else read.scale((width / shrink).roundToInt().coerceAtLeast(1), (height / shrink).roundToInt().coerceAtLeast(1))
         val out = ByteArrayOutputStream()
         @Suppress("DEPRECATION")

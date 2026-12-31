@@ -120,6 +120,7 @@ suspend fun resetApp(container: AppContainer) {
         container.certificates.clear()
         container.playTimes.clear()
         container.artPicks.clear()
+        container.foundArt.clear()
         container.bios.retainSources(emptyList())
         container.steam.save(emptyList())
         container.shelves.forgetMirrors()
@@ -297,10 +298,8 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                             Icons.Filled.VerifiedUser, str(R.string.certificates),
                             if (certificates.count > 0) str(R.string.certificates_count, certificates.count) else str(R.string.certificates_detail),
                         ) { dialog = "certificates" }
-                        SwitchRow(Icons.Filled.Wifi, str(R.string.auto_covers), str(R.string.auto_covers_detail), prefs.autoCovers) { v ->
-                            if (!v) { CoverWorker.cancel(context); container.covers.cancel() }
-                            update { it.copy(autoCovers = v) }
-                        }
+                        SectionTitle(str(R.string.setup_art))
+                        ArtSourceRows()
                         SettingRow(
                             Icons.Filled.Image, str(R.string.download_covers),
                             if (covers.running || covers.total > 0) str(R.string.download_covers_progress, covers.done + covers.failed, covers.total)
@@ -311,7 +310,6 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                         ) { if (artBytes > 0) dialog = "pictures" }
                         SettingRow(Icons.Filled.EmojiEvents, str(R.string.retro_title), prefs.raUser.ifBlank { str(R.string.retro_not_set) }) { dialog = "retro" }
                         SettingRow(Icons.Filled.Cloud, str(R.string.steam_title), steamGames.size.takeIf { prefs.steamId.isNotBlank() }?.let { gamesCount(it) } ?: str(R.string.retro_not_set)) { dialog = "steam" }
-                        SettingRow(Icons.Filled.Image, "SteamGridDB", str(if (prefs.sgdbKeySealed.isEmpty()) R.string.art_key_missing else R.string.art_key_added)) { dialog = "art" }
                         SectionTitle(str(R.string.settings_updates))
                         SwitchRow(Icons.Filled.Tune, str(R.string.player_settings), str(R.string.player_settings_detail), prefs.playerSettings == true) { v -> update { it.copy(playerSettings = v) } }
                         SwitchRow(Icons.Filled.Update, str(R.string.update_checks), str(R.string.update_checks_detail), prefs.updateChecks) { v -> update { it.copy(updateChecks = v) } }
@@ -387,7 +385,6 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
         )
         "retro" -> RetroAccountDialog(::close)
         "steam" -> SteamAccountDialog(::close)
-        "art" -> ArtKeyDialog(onSaved = ::close, onDismiss = ::close)
         "certificates" -> CertificatesDialog(container.certificates, ::close)
         "clearLog" -> ConfirmDialog(
             str(R.string.clear_app_log), str(R.string.clear_app_log_confirm), str(R.string.action_clear),

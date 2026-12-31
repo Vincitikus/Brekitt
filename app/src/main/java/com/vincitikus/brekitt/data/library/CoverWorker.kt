@@ -12,7 +12,7 @@ import androidx.work.WorkerParameters
 import com.vincitikus.brekitt.BrekittApp
 
 /**
- * Fetches the covers that are not on the device yet, on Wi-Fi only, since a large library's come
+ * Finds and fetches the art that is not on the device yet, on Wi-Fi only, since a large library's comes
  * to gigabytes. Android stops it when the Wi-Fi goes and starts it again later.
  */
 class CoverWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

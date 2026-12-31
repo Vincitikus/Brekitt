@@ -5,200 +5,129 @@ import androidx.compose.ui.geometry.Rect
 import com.vincitikus.brekitt.R
 
 /**
- * What the games of each console came on: a photo of a real one, and where on it the label is, for a game's own art.
- * A console only has the picture of its own kind, never of one that merely looks alike.
- * Where the photos come from is in docs/CARTRIDGES.md.
+ * What the games of each console came on, drawn, and where on it the label is, for a game's own art.
+ * It stands in for games of which no picture of the real thing is found, see [com.vincitikus.brekitt.data.art.CartridgeList].
+ * Where the drawings come from is in docs/CARTRIDGES.md.
  */
 enum class Cartridge(
     @param:DrawableRes val picture: Int,
-    /** Width to height of the photo. */
+    /** Width to height of the drawing. */
     val aspect: Float,
-    /** The label, in parts of the photo's width and height. */
+    /** The label, in parts of the drawing's width and height. */
     val label: Rect,
-    /** How round the label's corners are, in parts of the photo's width. */
+    /** How round the label's corners are, in parts of the drawing's width. */
     val corner: Float,
-    /** Discs are printed on, around a hole of this radius, in parts of the label's width. 0 for everything else, which has a label. */
+    /** Discs are printed on, around a hole of this radius, in parts of the label's width. 0 for everything else. */
     val hole: Float,
     /** The [consoles] this is for, by their names in the catalog. */
     vararg val consoles: String,
 ) {
-    /** NES game pak. */
-    Nes(
-        R.drawable.cart_nes, 0.8942f, Rect(0.4058f, 0.0054f, 0.8661f, 0.6772f), 0.03f, 0f,
-        "nes",
-    ),
-    /** Famicom disk card. */
-    FamicomDisk(
-        R.drawable.cart_fds, 0.8519f, Rect(0.1583f, 0.6277f, 0.8583f, 0.8564f), 0.02f, 0f,
-        "fds",
-    ),
-    /** Super Famicom cassette, the shape used everywhere but in North America. */
-    Snes(
-        R.drawable.cart_snes, 1.4247f, Rect(0.0925f, 0.0682f, 0.9256f, 0.4818f), 0.05f, 0f,
-        "snes",
-    ),
-    /** Nintendo 64 game pak. */
-    N64(
-        R.drawable.cart_n64, 1.4404f, Rect(0.2306f, 0.0488f, 0.6984f, 0.8302f), 0.04f, 0f,
-        "n64",
-    ),
-    /** Game Boy game pak. */
-    GameBoy(
-        R.drawable.cart_gb, 0.8865f, Rect(0.1289f, 0.2747f, 0.8902f, 0.8565f), 0.04f, 0f,
-        "gb",
-    ),
-    /** Game Boy Color game pak. */
-    GameBoyColor(
-        R.drawable.cart_gbc, 0.8731f, Rect(0.1274f, 0.3068f, 0.8726f, 0.8902f), 0.03f, 0f,
-        "gbc",
-    ),
-    /** Game Boy Advance game pak. */
-    GameBoyAdvance(
-        R.drawable.cart_gba, 1.6404f, Rect(0.1269f, 0.2137f, 0.8564f, 0.8466f), 0.02f, 0f,
-        "gba",
-    ),
-    /** Nintendo DS game card. */
-    Ds(
-        R.drawable.cart_ds, 0.9558f, Rect(0.0791f, 0.2284f, 0.8964f, 0.9047f), 0.01f, 0f,
-        "nds",
-    ),
-    /** Nintendo 3DS game card. */
-    ThreeDs(
-        R.drawable.cart_3ds, 0.9962f, Rect(0.0768f, 0.2368f, 0.8464f, 0.9162f), 0.01f, 0f,
-        "3ds",
-    ),
-    /** Nintendo Switch game card. */
-    Switch(
-        R.drawable.cart_switch, 0.6769f, Rect(0.0406f, 0.2779f, 0.8974f, 0.8837f), 0.03f, 0f,
-        "switch",
-    ),
-    /** Nintendo Switch 2 game card. */
-    Switch2(
-        R.drawable.cart_switch2, 0.6923f, Rect(0.0585f, 0.2901f, 0.918f, 0.765f), 0.03f, 0f,
-        "switch-2",
-    ),
-    /** SG-1000 cartridge, which the SC-3000 uses too. */
-    Sg1000(
-        R.drawable.cart_sg1000, 0.7769f, Rect(0.0572f, 0.0018f, 0.9886f, 0.6075f), 0.01f, 0f,
-        "sg1000", "sc3000",
-    ),
-    /** Master System cartridge. */
-    MasterSystem(
-        R.drawable.cart_sms, 1.5339f, Rect(0.0108f, 0.0f, 0.9874f, 0.2204f), 0.01f, 0f,
-        "sms",
-    ),
-    /** Game Gear cartridge. */
-    GameGear(
-        R.drawable.cart_gamegear, 0.9904f, Rect(0.0738f, 0.1654f, 0.9262f, 0.7731f), 0.02f, 0f,
-        "gamegear",
-    ),
-    /** Neo Geo AES cartridge. */
-    NeoGeo(
-        R.drawable.cart_aes, 1.2968f, Rect(0.2549f, 0.0f, 0.7343f, 0.4336f), 0.01f, 0f,
-        "neogeoaes",
-    ),
-    /** Neo Geo Pocket cartridge. */
-    NeoGeoPocket(
-        R.drawable.cart_ngp, 1.0412f, Rect(0.0653f, 0.2804f, 0.901f, 0.767f), 0.03f, 0f,
-        "neo-geo-pocket", "neo-geo-pocket-color",
-    ),
-    /** HuCard of the PC Engine and TurboGrafx-16. */
-    HuCard(
-        R.drawable.cart_hucard, 0.6288f, Rect(0.0321f, 0.4063f, 0.9703f, 0.9813f), 0.03f, 0f,
-        "tg16",
-    ),
-    /** Atari 2600 cartridge. */
-    Atari2600(
-        R.drawable.cart_atari2600, 0.8288f, Rect(0.0755f, 0.0645f, 0.9359f, 0.9431f), 0.03f, 0f,
-        "atari2600",
-    ),
-    /** Atari 5200 cartridge. */
-    Atari5200(
-        R.drawable.cart_atari5200, 0.9077f, Rect(0.1058f, 0.0778f, 0.8485f, 0.7368f), 0.03f, 0f,
-        "atari5200",
-    ),
-    /** Atari Jaguar cartridge. */
-    Jaguar(
-        R.drawable.cart_jaguar, 1.1429f, Rect(0.0596f, 0.2906f, 0.9123f, 0.7715f), 0.02f, 0f,
-        "jaguar",
-    ),
-    /** ColecoVision cartridge, which the Adam uses too. */
-    ColecoVision(
-        R.drawable.cart_coleco, 0.8500f, Rect(0.2026f, 0.022f, 0.8995f, 0.7934f), 0.02f, 0f,
-        "colecovision", "colecoadam",
-    ),
-    /** Vectrex cartridge. */
-    Vectrex(
-        R.drawable.cart_vectrex, 1.0995f, Rect(0.0235f, 0.4444f, 0.9882f, 0.969f), 0.02f, 0f,
-        "vectrex",
-    ),
-    /** Videopac cartridge, with its handle. */
-    Videopac(
-        R.drawable.cart_videopac, 0.6538f, Rect(0.0391f, 0.2926f, 0.8739f, 0.8409f), 0.02f, 0f,
-        "odyssey-2", "videopac-g7400",
-    ),
-    /** Channel F videocart. */
-    ChannelF(
-        R.drawable.cart_channelf, 0.7269f, Rect(0.0939f, 0.1102f, 0.892f, 0.7933f), 0.03f, 0f,
-        "fairchild-channel-f",
-    ),
-    /** Game.com cartridge. */
-    GameCom(
-        R.drawable.cart_gamecom, 1.0840f, Rect(0.031f, 0.1155f, 0.9593f, 0.6113f), 0.02f, 0f,
-        "game-dot-com",
-    ),
-    /** Supervision cartridge. */
-    Supervision(
-        R.drawable.cart_supervision, 1.0849f, Rect(0.0391f, 0.244f, 0.9633f, 0.8912f), 0.03f, 0f,
-        "supervision",
-    ),
+    /** Nintendo Entertainment System. */
+    Nes(R.drawable.cart_nes, 0.9138f, Rect(0.2873f, 0.0901f, 0.9014f, 0.7203f), 0.0118f, 0.000f, "nes"),
+    /** Famicom, for the Japanese games of the NES. */
+    Famicom(R.drawable.cart_famicom, 1.5733f, Rect(0.1818f, 0.0593f, 0.8182f, 0.754f), 0.0106f, 0.000f),
+    /** Super Nintendo, the North American shape. */
+    Snes(R.drawable.cart_snes, 1.3409f, Rect(0.2157f, 0.0392f, 0.7843f, 0.6767f), 0.0106f, 0.000f, "snes"),
+    /** Super Famicom and the European Super Nintendo. */
+    SuperFamicom(R.drawable.cart_super_famicom, 1.3409f, Rect(0.2072f, 0.0392f, 0.7928f, 0.5972f), 0.0106f, 0.000f),
+    /** Nintendo 64. */
+    N64(R.drawable.cart_n64, 1.2083f, Rect(0.1677f, 0.2443f, 0.8323f, 0.787f), 0.0108f, 0.000f, "n64"),
+    /** Virtual Boy. */
+    VirtualBoy(R.drawable.cart_virtual_boy, 1.0182f, Rect(0.1379f, 0.0859f, 0.8621f, 0.7414f), 0.0112f, 0.000f, "virtualboy"),
+    /** Game Boy. */
+    GameBoy(R.drawable.cart_game_boy, 0.8571f, Rect(0.1193f, 0.3522f, 0.8807f, 0.8531f), 0.0130f, 0.000f, "gb"),
+    /** Game Boy Color. */
+    GameBoyColor(R.drawable.cart_game_boy_color, 0.9057f, Rect(0.1193f, 0.3344f, 0.8807f, 0.8354f), 0.0130f, 0.000f, "gbc"),
+    /** Game Boy Advance. */
+    GameBoyAdvance(R.drawable.cart_game_boy_advance, 1.5128f, Rect(0.1903f, 0.3135f, 0.8097f, 0.866f), 0.0106f, 0.000f, "gba"),
+    /** Pokémon Mini. */
+    PokemonMini(R.drawable.cart_pokemon_mini, 1.0474f, Rect(0.0703f, 0.2969f, 0.9297f, 0.8118f), 0.0118f, 0.000f, "pokemon-mini"),
+    /** Nintendo DS. */
+    Ds(R.drawable.cart_ds, 0.7500f, Rect(0.1125f, 0.1558f, 0.8875f, 0.7906f), 0.0149f, 0.000f, "nds"),
+    /** Nintendo 3DS. */
+    ThreeDs(R.drawable.cart_3ds, 0.8571f, Rect(0.088f, 0.1558f, 0.7661f, 0.7906f), 0.0130f, 0.000f, "3ds"),
+    /** Switch. */
+    Switch(R.drawable.cart_switch, 0.6724f, Rect(0.1083f, 0.1159f, 0.8917f, 0.8151f), 0.0160f, 0.000f, "switch"),
+    /** SG-1000 and SC-3000. */
+    Sg1000(R.drawable.cart_sg_1000, 0.7586f, Rect(0.1187f, 0.047f, 0.8812f, 0.6254f), 0.0142f, 0.000f, "sg1000", "sc3000"),
+    /** Master System. */
+    MasterSystem(R.drawable.cart_master_system, 1.2727f, Rect(0.0665f, 0.0619f, 0.9335f, 0.5858f), 0.0112f, 0.000f, "sms"),
+    /** Mega Drive / Genesis. */
+    MegaDrive(R.drawable.cart_genesis, 1.2903f, Rect(0.1871f, 0.0586f, 0.8129f, 0.6081f), 0.0104f, 0.000f, "genesis"),
+    /** 32X. */
+    Sega32X(R.drawable.cart_32x, 1.2780f, Rect(0.1618f, 0.0947f, 0.8382f, 0.7573f), 0.0110f, 0.000f, "sega32"),
+    /** Game Gear. */
+    GameGear(R.drawable.cart_game_gear, 1.0303f, Rect(0.1613f, 0.3278f, 0.8387f, 0.8237f), 0.0123f, 0.000f, "gamegear"),
+    /** Neo Geo AES. */
+    NeoGeo(R.drawable.cart_neo_geo_aes, 1.2391f, Rect(0.3197f, 0.0484f, 0.6803f, 0.419f), 0.0110f, 0.000f, "neogeoaes"),
+    /** Neo Geo Pocket. */
+    NeoGeoPocket(R.drawable.cart_neo_geo_pocket, 1.2043f, Rect(0.1022f, 0.2522f, 0.8978f, 0.7801f), 0.0112f, 0.000f, "neo-geo-pocket"),
+    /** Neo Geo Pocket Color. */
+    NeoGeoPocketColor(R.drawable.cart_neo_geo_pocket_color, 1.2043f, Rect(0.1022f, 0.2522f, 0.8978f, 0.7801f), 0.0112f, 0.000f, "neo-geo-pocket-color"),
+    /** HuCard of the PC Engine / TurboGrafx-16. */
+    HuCard(R.drawable.cart_hucard, 0.6379f, Rect(0.0872f, 0.4004f, 0.9128f, 0.9013f), 0.0169f, 0.000f, "tg16"),
+    /** Atari 2600. */
+    Atari2600(R.drawable.cart_atari_2600, 0.7241f, Rect(0.1244f, 0.2022f, 0.8756f, 0.7375f), 0.0149f, 0.000f, "atari2600"),
+    /** Atari 5200. */
+    Atari5200(R.drawable.cart_atari_5200, 1.0000f, Rect(0.1586f, 0.1314f, 0.8414f, 0.7777f), 0.0114f, 0.000f, "atari5200"),
+    /** Atari 7800. */
+    Atari7800(R.drawable.cart_atari_7800, 0.9821f, Rect(0.1132f, 0.1558f, 0.8868f, 0.9067f), 0.0114f, 0.000f, "atari7800"),
+    /** Jaguar. */
+    Jaguar(R.drawable.cart_jaguar, 1.1600f, Rect(0.1246f, 0.2645f, 0.8754f, 0.7955f), 0.0108f, 0.000f, "jaguar"),
+    /** Lynx. */
+    Lynx(R.drawable.cart_lynx, 1.0286f, Rect(0.069f, 0.2043f, 0.931f, 0.7957f), 0.0116f, 0.000f, "lynx"),
+    /** Intellivision. */
+    Intellivision(R.drawable.cart_intellivision, 0.7895f, Rect(0.0828f, 0.7759f, 0.9172f, 0.9346f), 0.0139f, 0.000f, "intellivision"),
+    /** ColecoVision and Coleco Adam. */
+    ColecoVision(R.drawable.cart_colecovision, 0.8070f, Rect(0.081f, 0.0741f, 0.919f, 0.6627f), 0.0136f, 0.000f, "colecovision", "colecoadam"),
+    /** Odyssey 2 / Videopac. */
+    Odyssey2(R.drawable.cart_odyssey_2, 0.6325f, Rect(0.0872f, 0.3201f, 0.9128f, 0.7996f), 0.0169f, 0.000f, "odyssey-2", "videopac-g7400"),
+    /** Vectrex. */
+    Vectrex(R.drawable.cart_vectrex, 1.0722f, Rect(0.0813f, 0.4686f, 0.9187f, 0.9232f), 0.0120f, 0.000f, "vectrex"),
+    /** Channel F. */
+    ChannelF(R.drawable.cart_channel_f, 0.8276f, Rect(0.0984f, 0.1159f, 0.9016f, 0.6427f), 0.0130f, 0.000f, "fairchild-channel-f"),
+    /** Arcadia 2001. */
+    Arcadia2001(R.drawable.cart_arcadia_2001, 1.0784f, Rect(0.0768f, 0.2005f, 0.9232f, 0.9368f), 0.0114f, 0.000f, "arcadia-2001"),
+    /** CreatiVision. */
+    CreatiVision(R.drawable.cart_creativision, 0.7321f, Rect(0.1396f, 0.0487f, 0.8604f, 0.2996f), 0.0152f, 0.000f, "creativision"),
+    /** Super A'Can. */
+    SuperACan(R.drawable.cart_super_acan, 1.3659f, Rect(0.0933f, 0.1152f, 0.9067f, 0.6043f), 0.0112f, 0.000f, "super-acan"),
+    /** Commodore 64. */
+    Commodore64(R.drawable.cart_c64gs, 0.7434f, Rect(0.1363f, 0.0659f, 0.8637f, 0.5978f), 0.0149f, 0.000f, "c64"),
+    /** WonderSwan. */
+    WonderSwan(R.drawable.cart_wonderswan, 1.5135f, Rect(0.0576f, 0.1682f, 0.9424f, 0.7507f), 0.0112f, 0.000f, "wonderswan"),
+    /** WonderSwan Color. */
+    WonderSwanColor(R.drawable.cart_wonderswan_color, 1.5135f, Rect(0.0576f, 0.1682f, 0.9424f, 0.7507f), 0.0112f, 0.000f, "wonderswan-color"),
+    /** Game.com. */
+    GameCom(R.drawable.cart_game_com, 0.9659f, Rect(0.0828f, 0.1236f, 0.9172f, 0.6738f), 0.0123f, 0.000f, "game-dot-com"),
+    /** Supervision. */
+    Supervision(R.drawable.cart_supervision, 1.0291f, Rect(0.0703f, 0.2471f, 0.9297f, 0.685f), 0.0118f, 0.000f, "supervision"),
+    /** Mega Duck. */
+    MegaDuck(R.drawable.cart_mega_duck, 0.9358f, Rect(0.073f, 0.1784f, 0.927f, 0.7573f), 0.0123f, 0.000f, "mega-duck-slash-cougar-boy"),
+    /** N-Gage. */
+    NGage(R.drawable.cart_n_gage, 0.7193f, Rect(0.103f, 0.2057f, 0.897f, 0.8908f), 0.0152f, 0.000f, "ngage"),
+    /** PlayStation Vita. */
+    Vita(R.drawable.cart_ps_vita, 0.7304f, Rect(0.1363f, 0.1691f, 0.8637f, 0.77f), 0.0149f, 0.000f, "psvita"),
     /** UMD of the PSP. */
-    Umd(
-        R.drawable.cart_umd, 0.9769f, Rect(0.0235f, 0.0276f, 0.9592f, 0.9417f), 0.5f, 0f,
-        "psp",
-    ),
-    /** PS Vita game card. */
-    Vita(
-        R.drawable.cart_vita, 0.7077f, Rect(0.0959f, 0.2128f, 0.8834f, 0.8385f), 0.03f, 0f,
-        "psvita",
-    ),
-    /** A 12 cm disc, printed all over. */
-    Disc(
-        R.drawable.cart_disc, 1.0020f, Rect(0.0075f, 0.0065f, 0.9905f, 0.9915f), 0.5f, 0.109f,
-        "psx", "ps2", "ps3", "ps4", "wii", "wiiu", "xbox", "xbox360", "dc", "saturn", "segacd", "segacd32", "3do", "philips-cd-i", "amiga-cd", "amiga-cd32", "commodore-cdtv", "atari-jaguar-cd", "turbografx-cd", "pc-fx", "neo-geo-cd", "nuon", "playdia", "hyperscan", "chihiro", "triforce", "fm-towns", "win9x",
-    ),
-    /** The 8 cm disc of the GameCube. */
-    GameCubeDisc(
-        R.drawable.cart_gcdisc, 1.0000f, Rect(0.0075f, 0.0075f, 0.9914f, 0.9914f), 0.5f, 0.161f,
-        "ngc",
-    ),
-    /** Commodore 64 cartridge. */
-    Commodore(
-        R.drawable.cart_c64, 0.7865f, Rect(0.0874f, 0.1537f, 0.9057f, 0.3128f), 0.03f, 0f,
-        "c64",
-    ),
+    Umd(R.drawable.cart_psp_umd, 0.9859f, Rect(0.0893f, 0.088f, 0.9107f, 0.8979f), 0.0000f, 0.246f, "psp"),
+    /** A disc. */
+    Disc(R.drawable.cart_disc, 1.0000f, Rect(0.0431f, 0.0431f, 0.9569f, 0.9569f), 0.0000f, 0.228f, "psx", "ps2", "ps3", "ps4", "ngc", "wii", "wiiu", "xbox", "xbox360", "dc", "saturn", "segacd", "segacd32", "3do", "philips-cd-i", "amiga-cd", "amiga-cd32", "commodore-cdtv", "atari-jaguar-cd", "turbografx-cd", "pc-fx", "neo-geo-cd", "nuon", "playdia", "hyperscan", "chihiro", "triforce", "fm-towns", "win9x"),
     /** 3.5 inch disk. */
-    Floppy(
-        R.drawable.cart_floppy, 0.9500f, Rect(0.092f, 0.4165f, 0.9031f, 0.9719f), 0.03f, 0f,
-        "amiga", "atari-st", "dos", "mac", "win3x",
-    ),
-    /** 5.25 inch disk. */
-    OldFloppy(
-        R.drawable.cart_floppy5, 0.9923f, Rect(0.0294f, 0.0229f, 0.3694f, 0.2656f), 0.012f, 0f,
-        "appleii", "atari800", "bbcmicro", "cpet", "pc-8000", "pc-8800-series", "pc-9800-series", "pc-jr", "intel-8086", "x1", "x68000",
-    ),
-    /** Cassette tape of the home computers. */
-    Cassette(
-        R.drawable.cart_cassette, 1.5854f, Rect(0.0499f, 0.0771f, 0.9477f, 0.738f), 0.025f, 0f,
-        "zxs", "zx80", "zx81", "acpc", "galaksija", "enterprise", "thomson-mo5", "thomson-to", "c16", "c-plus-4", "spectravideo",
-    );
+    Floppy(R.drawable.cart_floppy, 1.0000f, Rect(0.1415f, 0.5189f, 0.8585f, 0.9717f), 0.0189f, 0.000f, "amiga", "atari-st", "dos", "mac", "win3x");
 
     val disc get() = hole > 0f
 
     companion object {
         private val byConsole = entries.flatMap { one -> one.consoles.map { it to one } }.toMap()
 
-        /** What the games of [console] came on. Null where there is no true picture of it: the cover shows instead. */
-        fun of(console: String): Cartridge? = byConsole[console]
+        /** What a game of [console] sold in [regions] came on. Null where there is no drawing of it: the cover shows instead. */
+        fun of(console: String, regions: List<String> = emptyList()): Cartridge? = when {
+            regions.isEmpty() || regions.any { it in American } -> byConsole[console]
+            console == "snes" -> SuperFamicom
+            console == "nes" && regions.all { it == "Japan" } -> Famicom
+            else -> byConsole[console]
+        }
+
+        private val American = setOf("USA", "World", "Canada", "Latin America", "Brazil")
     }
 }

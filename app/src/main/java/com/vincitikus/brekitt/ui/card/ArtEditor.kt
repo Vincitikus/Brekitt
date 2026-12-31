@@ -27,7 +27,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,9 +51,11 @@ import com.vincitikus.brekitt.AppContainer
 import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.art.ArtKey
 import com.vincitikus.brekitt.data.art.ArtKeyException
+import com.vincitikus.brekitt.data.art.ScreenScraperLoginException
+import com.vincitikus.brekitt.data.art.cameInCases
+import com.vincitikus.brekitt.ui.settings.ScreenScraperDialog
 import com.vincitikus.brekitt.data.art.ArtKind
 import com.vincitikus.brekitt.data.art.ArtOffer
-import com.vincitikus.brekitt.data.art.MissingArt
 import com.vincitikus.brekitt.data.util.AppLog
 import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.ConfirmDialog
@@ -82,7 +83,9 @@ internal class OpenPictureFile : ActivityResultContracts.OpenDocument() {
     companion object { var last: Uri? = null }
 }
 
-private enum class From(val label: Int) { Romm(R.string.art_from_romm), Site(R.string.art_from_steamgriddb), Device(R.string.art_from_device) }
+private enum class From(val label: Int) {
+    Romm(R.string.art_from_romm), LaunchBox(R.string.art_from_launchbox), ScreenScraper(R.string.art_from_screenscraper), Site(R.string.art_from_steamgriddb), Device(R.string.art_from_device),
+}
 
 private val ArtKind.label: Int
     get() = when (this) {
@@ -91,7 +94,11 @@ private val ArtKind.label: Int
         ArtKind.Cover -> R.string.art_cover
         ArtKind.Screenshot -> R.string.art_screenshot
         ArtKind.Cartridge -> R.string.art_cartridge
+        ArtKind.Case -> R.string.art_case
     }
+
+/** Things cut out on nothing, which must not be cropped. */
+private val ArtKind.whole: Boolean get() = this == ArtKind.Logo || this == ArtKind.Cartridge || this == ArtKind.Case
 
 private val CardTarget.artKey: String get() = when (this) {
     is CardTarget.Console -> ArtKey.console(system.slug)
@@ -100,23 +107,25 @@ private val CardTarget.artKey: String get() = when (this) {
 
 /** Every picture of a card, each to be changed on its own, from the source chosen at the top. */
 @Composable
-internal fun ArtEditor(target: CardTarget, onDismiss: () -> Unit) {
+internal fun ArtEditor(target: CardTarget, onGetArt: () -> Unit, onDismiss: () -> Unit) {
     val container = LocalContainer.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsState()
     val hasKey = settings.prefs.sgdbKeySealed.isNotEmpty()
     val kinds = if (target is CardTarget.Console) ArtKind.OfConsole else ArtKind.OfGame
+    // A console's own pictures are on no list of LaunchBox or ScreenScraper, which know games.
+    val sources = From.entries.filter { (it != From.LaunchBox && it != From.ScreenScraper || target is CardTarget.Game) && (it != From.ScreenScraper || container.screenScraper.available) }
     var from by remember { mutableStateOf(From.Romm) }
     // The picture the selector is on, or null on a button.
     var on by remember { mutableStateOf<ArtKind?>(kinds.first()) }
     var last by remember { mutableStateOf(kinds.first()) }
     var picking by remember { mutableStateOf<ArtKind?>(null) }
     var askKey by remember { mutableStateOf(false) }
+    var askAccount by remember { mutableStateOf(false) }
     var afterKey by remember { mutableStateOf<() -> Unit>({}) }
     var resetting by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<Int?>(null) }
-    DisposableEffect(Unit) { onDispose { container.missingArt.seen() } }
 
     val device = rememberLauncherForActivityResult(OpenPictureFile()) { uri ->
         val kind = last
@@ -140,22 +149,13 @@ internal fun ArtEditor(target: CardTarget, onDismiss: () -> Unit) {
         last = kind
         problem = null
         when (from) {
-            From.Romm -> picking = kind
+            From.Romm, From.LaunchBox -> picking = kind
+            From.ScreenScraper -> if (container.screenScraper.signedIn) picking = kind else askAccount = true
             From.Site -> withKey { picking = kind }
             From.Device -> if (runCatching { device.launch(arrayOf("image/*")) }.isFailure) problem = R.string.art_no_picker
         }
     }
-    fun findMissing() = withKey {
-        scope.launch {
-            container.missingArt.start(
-                when (target) {
-                    is CardTarget.Game -> listOf(target.game)
-                    is CardTarget.Console -> container.consoles.value?.get(target.system.slug)?.here.orEmpty()
-                },
-            )
-        }
-    }
-
+    if (askAccount) ScreenScraperDialog(onSaved = { askAccount = false; picking = last }) { askAccount = false }
     if (askKey) ArtKeyDialog(onSaved = { askKey = false; afterKey() }) { askKey = false }
     if (resetting) ConfirmDialog(
         str(R.string.art_reset), str(if (target is CardTarget.Game) R.string.art_reset_game else R.string.art_reset_console), str(R.string.art_reset_confirm),
@@ -192,8 +192,8 @@ internal fun ArtEditor(target: CardTarget, onDismiss: () -> Unit) {
     ) {
         PadHandler {
             when (it) {
-                PadButton.L1 -> from = From.entries[(from.ordinal + From.entries.size - 1) % From.entries.size]
-                PadButton.R1 -> from = From.entries[(from.ordinal + 1) % From.entries.size]
+                PadButton.L1 -> from = sources[(sources.indexOf(from) + sources.size - 1) % sources.size]
+                PadButton.R1 -> from = sources[(sources.indexOf(from) + 1) % sources.size]
                 PadButton.X -> on?.let { kind -> scope.launch { container.artPicks.set(target.artKey, kind, null) } }
                 else -> Unit
             }
@@ -201,12 +201,12 @@ internal fun ArtEditor(target: CardTarget, onDismiss: () -> Unit) {
         val focus = remember { FocusRequester() }
         PopupFocus(focus)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            From.entries.forEach { one -> TabChip(str(one.label), from == one) { from = one } }
+            sources.forEach { one -> TabChip(str(one.label), from == one) { from = one } }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Wide pictures get more room than tall ones.
             val rows = if (target is CardTarget.Console) listOf(listOf(ArtKind.Logo to 5f, ArtKind.Background to 7f))
-            else listOf(listOf(ArtKind.Cover to 3f, ArtKind.Background to 9f), listOf(ArtKind.Logo to 5f, ArtKind.Screenshot to 4f, ArtKind.Cartridge to 3f))
+            else listOf(listOf(ArtKind.Cover to 3f, ArtKind.Background to 9f), listOfNotNull(ArtKind.Logo to 5f, ArtKind.Screenshot to 4f, ArtKind.Cartridge to 3f, (ArtKind.Case to 3f).takeIf { target is CardTarget.Game && cameInCases(target.game.system) }))
             rows.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { (kind, weight) ->
@@ -220,21 +220,12 @@ internal fun ArtEditor(target: CardTarget, onDismiss: () -> Unit) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val progress by container.missingArt.progress.collectAsState()
-                ArtButton(missingLabel(target, progress), Modifier.weight(1f)) { if (progress?.running != true) findMissing() }
+                ArtButton(str(R.string.get_art), Modifier.weight(1f), onGetArt)
                 ArtButton(str(R.string.art_reset), Modifier.weight(1f)) { resetting = true }
             }
             problem?.let { Text(str(it), color = Neon.Error, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth()) }
         }
     }
-}
-
-@Composable
-private fun missingLabel(target: CardTarget, progress: MissingArt.Progress?): String = when {
-    progress == null -> str(if (target is CardTarget.Game) R.string.art_missing else R.string.art_all_games)
-    progress.running -> str(R.string.art_missing_running, progress.done, progress.total)
-    progress.failed -> str(R.string.art_missing_failed, progress.found)
-    else -> str(R.string.art_missing_done, progress.found)
 }
 
 @Composable
@@ -270,7 +261,7 @@ private fun com.vincitikus.brekitt.data.library.LibraryGame.withPick(): String? 
 @Composable
 private fun ArtPicture(picture: String?, kind: ArtKind) {
     if (picture == null) return
-    val whole = kind == ArtKind.Logo || kind == ArtKind.Cartridge
+    val whole = kind.whole
     AsyncImage(
         picture, null, contentScale = if (whole) ContentScale.Fit else ContentScale.Crop,
         modifier = Modifier.fillMaxSize().then(if (whole) Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 26.dp) else Modifier),
@@ -284,14 +275,18 @@ private suspend fun look(container: AppContainer, target: CardTarget, kind: ArtK
     Found(
         when (from) {
             From.Site -> container.steamGridDb.offers(target.name, kind)
+            From.LaunchBox -> if (target is CardTarget.Game) container.gameArt.ofLaunchBox(target.game)[kind].orEmpty().map { ArtOffer(it) } else emptyList()
+            From.ScreenScraper -> if (target is CardTarget.Game) target.game.let { container.screenScraper.find(it.system, it.fileName, it.sizeBytes, it.regions) }[kind].orEmpty().map { ArtOffer(it) } else emptyList()
             else -> when (target) {
-                is CardTarget.Game -> container.gameArt.candidates(target.game)[kind].orEmpty()
+                is CardTarget.Game -> container.gameArt.ofServer(target.game)[kind].orEmpty()
                 is CardTarget.Console -> if (kind == ArtKind.Background) container.gameArt.backgroundsOf(target.system.slug) else emptyList()
             }.map { ArtOffer(it) }
         },
     )
 } catch (e: ArtKeyException) {
     Found(error = R.string.art_key_refused)
+} catch (e: ScreenScraperLoginException) {
+    Found(error = R.string.screenscraper_refused)
 } catch (e: IOException) {
     AppLog.warn("Art", "No pictures could be read", e)
     Found(error = R.string.art_unreachable)
@@ -305,9 +300,9 @@ private fun Offers(target: CardTarget, kind: ArtKind, from: From, onPick: (Strin
     val found by produceState(Found(), target, kind, from) { value = look(container, target, kind, from) }
     PopupFocus(focus)
     val shape = RoundedCornerShape(12.dp)
-    val high = when (kind) { ArtKind.Cover -> 150.dp; ArtKind.Cartridge -> 120.dp; else -> 96.dp }
+    val high = when (kind) { ArtKind.Cover -> 150.dp; ArtKind.Cartridge, ArtKind.Case -> 120.dp; else -> 96.dp }
     LazyVerticalGrid(
-        GridCells.Fixed(if (kind == ArtKind.Cover || kind == ArtKind.Cartridge) 6 else 4), Modifier.fillMaxWidth().heightIn(max = 250.dp),
+        GridCells.Fixed(if (kind == ArtKind.Cover || kind == ArtKind.Cartridge || kind == ArtKind.Case) 6 else 4), Modifier.fillMaxWidth().heightIn(max = 250.dp),
         contentPadding = PaddingValues(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
@@ -319,8 +314,8 @@ private fun Offers(target: CardTarget, kind: ArtKind, from: From, onPick: (Strin
         itemsIndexed(found.pictures.orEmpty()) { _, offer ->
             Box(Modifier.height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(offer.url) }.background(Neon.Night.copy(alpha = 0.55f), shape)) {
                 AsyncImage(
-                    offer.thumb, null, contentScale = if (kind == ArtKind.Logo || kind == ArtKind.Cartridge) ContentScale.Fit else ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().padding(if (kind == ArtKind.Logo || kind == ArtKind.Cartridge) 8.dp else 0.dp),
+                    offer.thumb, null, contentScale = if (kind.whole) ContentScale.Fit else ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().padding(if (kind.whole) 8.dp else 0.dp),
                 )
             }
         }

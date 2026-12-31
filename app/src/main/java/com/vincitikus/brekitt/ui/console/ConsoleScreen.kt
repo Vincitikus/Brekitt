@@ -144,7 +144,10 @@ fun ConsoleScreen(
     if (views) ViewsDialog({ views = false }, startOnGames = true)
 
     val background = rememberGameArt(game, ArtKind.Background)
-    PageBackdrop(background ?: rememberConsoleArt(system, ArtKind.Background))
+    val behind = background ?: rememberConsoleArt(system, ArtKind.Background)
+    PageBackdrop(behind)
+    // Cards and their names lie all over the picture here, and have to stand out from it.
+    if (behind != null && view != GameView.Titles) Box(Modifier.fillMaxSize().background(Neon.Night.copy(alpha = 0.6f)))
 
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(

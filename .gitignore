@@ -11,5 +11,7 @@ build/
 *.jks
 *.keystore
 keystore.properties
+screenscraper.properties
 KEY-INFO.txt
 /signing/
+__pycache__/

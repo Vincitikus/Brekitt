@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -68,7 +69,7 @@ sealed interface CardTarget {
     data class Game(val game: LibraryGame) : CardTarget { override val name get() = game.title }
 }
 
-private enum class Page { Menu, Art, Settings, Shelves, NewShelf }
+private enum class Page { Menu, Art, GetArt, Settings, Shelves, NewShelf }
 
 /** The Select button's menu for one card, the same in every layout: its pictures, its settings and what else can be done with it. */
 @Composable
@@ -81,7 +82,8 @@ fun CardMenu(target: CardTarget, onDismiss: () -> Unit, onOpenGame: (String) -> 
             PadHandler { if (it == PadButton.Select) onDismiss() }
             CardMenuRows(target, { page = it }, onDismiss, onOpenGame)
         }
-        Page.Art -> ArtEditor(target) { page = Page.Menu }
+        Page.Art -> ArtEditor(target, onGetArt = { page = Page.GetArt }) { page = Page.Menu }
+        Page.GetArt -> GetArtPage(target) { page = Page.Menu }
         Page.Settings -> when (target) {
             is CardTarget.Console -> ConsoleSettingsDialog(target.system) { page = Page.Menu }
             is CardTarget.Game -> GameSettingsDialog(target.game) { page = Page.Menu }
@@ -125,6 +127,7 @@ private fun CardMenuRows(target: CardTarget, go: (Page) -> Unit, onDismiss: () -
                 MenuRow(str(R.string.edit_art), str(R.string.edit_art_console), top, picture = {
                     ConsoleLogo(target.system.slug, target.system.name, Modifier.fillMaxSize().padding(8.dp), iconSize = 38.dp, writeName = false)
                 }) { go(Page.Art) }
+                MenuRow(str(R.string.get_art), str(R.string.get_art_detail_console)) { go(Page.GetArt) }
                 MenuRow(str(R.string.console_settings), str(R.string.console_settings_detail)) { go(Page.Settings) }
                 MenuRow(str(R.string.refresh_console), str(R.string.refresh_console_detail), Modifier.padding(top = 8.dp)) {
                     container.sync.start(onlySystem = target.system.slug)
@@ -139,6 +142,7 @@ private fun CardMenuRows(target: CardTarget, go: (Page) -> Unit, onDismiss: () -
                 MenuRow(str(R.string.edit_art), str(R.string.edit_art_game), top, picture = {
                     CoverImage(game.coverUrl, "", Modifier.fillMaxSize())
                 }) { go(Page.Art) }
+                MenuRow(str(R.string.get_art), str(R.string.get_art_detail)) { go(Page.GetArt) }
                 // Android and Steam games start by themselves: there is no emulator to choose.
                 if (emulators.isNotEmpty()) MenuRow(str(R.string.game_settings), str(R.string.game_settings_detail)) { go(Page.Settings) }
                 MenuRow(str(if (game.key in favorites) R.string.favorite_remove else R.string.favorite_add), null, Modifier.padding(top = 8.dp)) {
@@ -152,7 +156,7 @@ private fun CardMenuRows(target: CardTarget, go: (Page) -> Unit, onDismiss: () -
 }
 
 @Composable
-private fun MenuRow(title: String, detail: String?, modifier: Modifier = Modifier, picture: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+internal fun MenuRow(title: String, detail: String?, modifier: Modifier = Modifier, picture: (@Composable () -> Unit)? = null, checked: Boolean? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f, glow = false, onClick = onClick).background(Neon.PanelHigh, shape)
@@ -162,10 +166,11 @@ private fun MenuRow(title: String, detail: String?, modifier: Modifier = Modifie
         if (picture != null) Box(
             Modifier.padding(end = 14.dp).size(84.dp, 50.dp).clip(RoundedCornerShape(9.dp)).background(Neon.Night.copy(alpha = 0.45f)), contentAlignment = Alignment.Center,
         ) { picture() }
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = if (picture != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall)
             if (detail != null) Text(detail, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
         }
+        if (checked != null) Switch(checked = checked, onCheckedChange = null)
     }
 }
 

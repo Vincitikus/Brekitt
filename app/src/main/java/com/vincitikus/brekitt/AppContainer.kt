@@ -55,6 +55,9 @@ class AppContainer(
     retroMedia: String = RetroAchievements.Media,
     emuReadySite: String = com.vincitikus.brekitt.data.emuready.EmuReady.Site,
     artSite: String = com.vincitikus.brekitt.data.art.SteamGridDb.Site,
+    screenScraperSite: String = com.vincitikus.brekitt.data.art.ScreenScraper.Site,
+    screenScraperKey: com.vincitikus.brekitt.data.art.ScreenScraper.Developer =
+        com.vincitikus.brekitt.data.art.ScreenScraper.Developer(BuildConfig.SCREENSCRAPER_ID, BuildConfig.SCREENSCRAPER_PASSWORD),
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -74,11 +77,15 @@ class AppContainer(
 
     val certificates = CertificateStore(File(context.filesDir, "certificates"), secrets)
 
-    val httpClient: OkHttpClient = certificates.applyTo(OkHttpClient.Builder())
+    private val plainClient: OkHttpClient = certificates.applyTo(OkHttpClient.Builder())
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .addInterceptor(ServerAuthInterceptor(::servers) { settings.current.prefs.allowHttp })
         .build()
+
+    val screenScraper = com.vincitikus.brekitt.data.art.ScreenScraper({ httpClient }, settings, screenScraperKey, screenScraperSite)
+
+    val httpClient: OkHttpClient = plainClient.newBuilder().addInterceptor(screenScraper.signer).build()
 
     val api = RommApi(httpClient)
 
@@ -95,10 +102,13 @@ class AppContainer(
     val steam = com.vincitikus.brekitt.data.steam.SteamLibrary(httpClient, settings, java.io.File(context.filesDir, "steam-games.json"), steamSite.toHttpUrl())
     /** The pictures the user chose for consoles and games. */
     val artPicks = com.vincitikus.brekitt.data.art.ArtPicks(File(context.filesDir, "own-art.json"), File(context.filesDir, "own-art"))
+    /** What the art sites had for games whose own source has no pictures. */
+    val foundArt = com.vincitikus.brekitt.data.art.FoundArt(File(context.filesDir, "found-art.json"))
     val library = LibraryRepository(
         database, settings, endpoints, appScope,
         steam.games.map { games -> games.map(com.vincitikus.brekitt.data.steam.Steam::toLibraryGame) },
         artPicks.choices.map { choices -> choices.covers() },
+        foundArt.notes.map { notes -> notes.pictures.mapNotNull { (game, kinds) -> kinds[com.vincitikus.brekitt.data.art.ArtKind.Cover]?.let { game to it } }.toMap() },
     )
 
     val shelves = ShelfRepository(database.shelves(), appScope, File(context.filesDir, "collections.json"))
@@ -144,15 +154,25 @@ class AppContainer(
         all?.let { com.vincitikus.brekitt.data.library.ConsoleGames.of(it, GameBadges(snapshot)) }
     }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(appScope, SharingStarted.Eagerly, null)
 
-    val gameArt = com.vincitikus.brekitt.data.art.GameArt(library, artPicks, appScope)
+    val gameArt = com.vincitikus.brekitt.data.art.GameArt(
+        library, artPicks, foundArt, com.vincitikus.brekitt.data.art.LaunchBox { context.assets.open("launchbox/$it") }, { settings.current.prefs.launchBox }, appScope,
+    )
     val steamGridDb = com.vincitikus.brekitt.data.art.SteamGridDb(httpClient, settings, artSite)
 
     /** Every picture the app shows from a server. The backup folder is left out of it: art can be fetched again. */
     val art by lazy { ArtStore(httpClient, File(context.noBackupFilesDir, "art"), { settings.current.sources }, appScope) }
 
-    val missingArt = com.vincitikus.brekitt.data.art.MissingArt(gameArt, artPicks, steamGridDb, { art }, appScope)
+    val missingArt = com.vincitikus.brekitt.data.art.MissingArt(gameArt, artPicks, screenScraper, steamGridDb, { art }, appScope)
 
-    val covers = CoverPreloader({ library.library.filterNotNull().first().games.mapNotNull { it.coverUrl }.filter { it.startsWith("http") }.distinct() }, { art }, appScope)
+    private val artFinder = com.vincitikus.brekitt.data.art.ArtFinder(gameArt, artPicks, foundArt, screenScraper, steamGridDb)
+
+    val covers = CoverPreloader(
+        {
+            val here = consoles.filterNotNull().first().values.flatMapTo(HashSet()) { console -> console.here.map { it.key } }
+            artFinder.wanted(library.library.filterNotNull().first().games, here)
+        },
+        { art }, appScope, artFinder::save,
+    )
 
     val backup = ConfigBackup(settings, database, shelves)
 

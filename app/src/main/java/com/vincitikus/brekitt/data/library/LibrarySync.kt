@@ -359,7 +359,7 @@ class LibrarySync(
                 sizeBytes = sizeBytes,
                 isFolder = isServedAsZip,
                 cover = pathCoverLarge?.takeIf { it.isNotBlank() } ?: pathCoverSmall?.takeIf { it.isNotBlank() }
-                    ?: urlCover?.takeIf { it.isNotBlank() } ?: screenshots.firstOrNull(),
+                    ?: urlCover?.takeIf { it.isNotBlank() } ?: screenshots.firstOrNull()?.let { LibraryRepository.Stopgap + it },
                 regions = regions.joinToString(","),
                 languages = languages.joinToString(","),
                 releaseDate = meta?.firstReleaseDate,
@@ -377,6 +377,7 @@ class LibrarySync(
                 ArtKind.Cover to kept(screenScraper?.box),
                 ArtKind.Screenshot to kept(screenScraper?.titleScreen),
                 ArtKind.Cartridge to kept(screenScraper?.physical) + box("Cart - Front", "Disc"),
+                ArtKind.Case to kept(screenScraper?.case) + box("Box - 3D"),
             ).mapValues { (_, urls) -> urls.distinct().take(MaxArt) }.filterValues { it.isNotEmpty() }
         }
 

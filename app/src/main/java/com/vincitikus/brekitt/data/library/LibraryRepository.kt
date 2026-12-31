@@ -53,6 +53,8 @@ data class LibraryGame(
     val localPath: String? = null,
     /** The file names of the console's other games with this title or ID, such as other regions and versions. */
     val siblings: List<String> = emptyList(),
+    /** False when no source of the game has its cover: [coverUrl] is then a guess, or a screenshot. */
+    val coverKnown: Boolean = true,
 ) {
     /** The game's file or folder on this device, if it is there. */
     fun fileHere(settings: AppSettings): File? =
@@ -65,6 +67,10 @@ class Library(val games: List<LibraryGame>, val systems: List<LibrarySystem>) {
     /** The same library with [covers] in place of the games' own, by game key. */
     fun withCovers(covers: Map<String, String>): Library =
         if (covers.isEmpty()) this else Library(games.map { game -> covers[game.key]?.let { game.copy(coverUrl = it) } ?: game }, systems)
+
+    /** Fills in covers that were [found] elsewhere for the games whose sources have none. */
+    fun withFound(found: Map<String, String>): Library =
+        if (found.isEmpty()) this else Library(games.map { game -> if (game.coverKnown) game else found[game.key]?.let { game.copy(coverUrl = it) } ?: game }, systems)
 
     val byKey: Map<String, LibraryGame> by lazy { games.associateBy { it.key } }
 
@@ -86,6 +92,8 @@ class LibraryRepository(
     accountGames: Flow<List<LibraryGame>> = kotlinx.coroutines.flow.flowOf(emptyList()),
     /** The covers the user chose, by game key. */
     ownCovers: Flow<Map<String, String>> = kotlinx.coroutines.flow.flowOf(emptyMap()),
+    /** Covers from an art site for games whose sources have none, by game key. */
+    foundCovers: Flow<Map<String, String>> = kotlinx.coroutines.flow.flowOf(emptyMap()),
 ) {
     /** Null until the first read of the cache finishes. */
     val library: StateFlow<Library?> = combine(
@@ -93,6 +101,7 @@ class LibraryRepository(
         settings.settings.map { it.sources to it.prefs.duplicateWinners }.distinctUntilChanged(),
         accountGames,
     ) { rows, (sources, winners), others -> merge(rows, sources, winners, others) }
+        .combine(foundCovers.distinctUntilChanged()) { library, covers -> library.withFound(covers) }
         .combine(ownCovers.distinctUntilChanged()) { library, covers -> library.withCovers(covers) }
         .flowOn(Dispatchers.Default)
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -151,6 +160,7 @@ class LibraryRepository(
     fun resolveUrl(source: Source?, reference: String?): String? {
         if (reference.isNullOrBlank()) return null
         if (reference.startsWith("http://") || reference.startsWith("https://")) return reference
+        if (reference.startsWith(Stopgap)) return resolveUrl(source, reference.removePrefix(Stopgap))
         val base = source?.let(endpoints::last)?.trimEnd('/') ?: return null
         return base + "/" + reference.trimStart('/')
     }
@@ -166,7 +176,7 @@ class LibraryRepository(
             .map { (key, copies) ->
                 val sorted = copies.sortedWith(order)
                 val best = sorted.first()
-                val withCover = sorted.firstOrNull { it.cover != null }
+                val withCover = sorted.firstOrNull { it.cover != null && !it.cover.startsWith(Stopgap) } ?: sorted.firstOrNull { it.cover != null }
                 LibraryGame(
                     key = key,
                     system = best.system,
@@ -184,6 +194,7 @@ class LibraryRepository(
                     downloadable = sorted.any { byId.getValue(it.sourceId).type.isRemote },
                     localPath = sorted.firstOrNull { byId.getValue(it.sourceId).type == SourceType.Local }
                         ?.let { File(byId.getValue(it.sourceId).path, it.remoteKey).path },
+                    coverKnown = withCover != null && !withCover.cover!!.startsWith(Stopgap),
                 )
             }
             .withSiblings()
@@ -198,6 +209,9 @@ class LibraryRepository(
 
     companion object {
         private val Codec = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+
+        /** Before a cover that is only a screenshot, because the server has nothing better. */
+        const val Stopgap = "screenshot:"
 
         fun encodeDetail(detail: GameDetail): String = Codec.encodeToString(GameDetail.serializer(), detail)
 
