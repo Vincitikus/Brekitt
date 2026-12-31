@@ -32,7 +32,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -108,7 +112,9 @@ class AppContainer(
         database, settings, endpoints, appScope,
         steam.games.map { games -> games.map(com.vincitikus.brekitt.data.steam.Steam::toLibraryGame) },
         artPicks.choices.map { choices -> choices.covers() },
-        foundArt.notes.map { notes -> notes.pictures.mapNotNull { (game, kinds) -> kinds[com.vincitikus.brekitt.data.art.ArtKind.Cover]?.let { game to it } }.toMap() },
+        foundArt.notes.map { notes -> notes.pictures.mapNotNull { (game, kinds) -> kinds[com.vincitikus.brekitt.data.art.ArtKind.Cover]?.let { game to it } }.toMap() }
+            // Hundreds can arrive in a row; the lists on screen are only made anew every few seconds.
+            .distinctUntilChanged().conflate().transform { emit(it); delay(5_000) },
     )
 
     val shelves = ShelfRepository(database.shelves(), appScope, File(context.filesDir, "collections.json"))

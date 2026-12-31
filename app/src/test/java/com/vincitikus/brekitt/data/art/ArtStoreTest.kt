@@ -110,11 +110,16 @@ class ArtStoreTest {
     }
 
     @Test fun seeThroughPartsStaySeeThrough() = runBlocking {
-        picture = art(800, 800, clear = true)
+        val random = Random(2)
+        val disc = Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888)
+        // A disc: its corners and the hole in the middle are clear.
+        for (x in 0 until 500) for (y in 0 until 500) if (Math.hypot(x - 250.0, y - 250.0) in 60.0..250.0) disc.setPixel(x, y, random.nextInt() or 0xFF000000.toInt())
+        picture = ByteArrayOutputStream().also { disc.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         val kept = store().load(cover())
         val bitmap = BitmapFactory.decodeByteArray(kept, 0, kept.size)
-        assertEquals(0, Color.alpha(bitmap.getPixel(10, 400)))
-        assertEquals(255, Color.alpha(bitmap.getPixel(700, 400)))
+        assertEquals(0, Color.alpha(bitmap.getPixel(5, 5)))
+        assertEquals(0, Color.alpha(bitmap.getPixel(250, 250)))
+        assertEquals(255, Color.alpha(bitmap.getPixel(250, 100)))
     }
 
     /** Makers of cut-out pictures leave all kinds of room around them. */
