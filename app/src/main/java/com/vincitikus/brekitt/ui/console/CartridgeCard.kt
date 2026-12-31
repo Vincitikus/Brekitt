@@ -4,10 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +20,6 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -41,17 +38,18 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.art.ArtKind
 import com.vincitikus.brekitt.data.library.LibraryGame
 import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.CoverImage
-import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.ShopBag
 import com.vincitikus.brekitt.ui.components.rememberGameArt
+import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 
-/** Width to height of the cards of a console whose games came on [cartridge], with room for the title below it. */
-internal fun cardShape(cartridge: Cartridge?): Float =
-    if (cartridge == null) 0.72f else (1f / (1f / cartridge.aspect + 0.3f)).coerceIn(0.66f, 1.15f)
+/** Width to height of the room for what the games of a console came on: as wide as the column, unless that gets very tall. */
+private fun roomFor(cartridge: Cartridge?): Float = cartridge?.aspect?.coerceIn(0.8f, 1.5f) ?: 0.8f
 
 /**
  * A game as the cartridge, card or disc of its console, with its own art on the label. The picture the user chose for
@@ -59,29 +57,25 @@ internal fun cardShape(cartridge: Cartridge?): Float =
  */
 @Composable
 internal fun CartridgeCard(game: LibraryGame, onClick: () -> Unit, modifier: Modifier, onMenu: () -> Unit, onFocused: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
     val choices by LocalContainer.current.artPicks.choices.collectAsState()
     val own = choices.game(game.key, ArtKind.Cartridge)
     val cartridge = Cartridge.of(game.system)
-    Column(
-        modifier.aspectRatio(cardShape(cartridge)).onFocusChanged { if (it.isFocused) onFocused() }.neonClickable(shape, onLongClick = onMenu, onClick = onClick)
-            .background(Neon.Panel.copy(alpha = 0.72f), shape).padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val builtIn: @Composable () -> Unit = {
-                if (cartridge != null) CartridgePicture(cartridge, game)
-                else CoverImage(game.coverUrl, "", Modifier.fillMaxSize(), ContentScale.Fit)
-            }
-            if (own == null) builtIn()
-            else SubcomposeAsyncImage(own, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(), error = { builtIn() })
+    FloatingCard(game.key, game.title, roomFor(cartridge), onClick, onMenu, onFocused, modifier, round = own == null && cartridge?.disc == true) {
+        val builtIn: @Composable () -> Unit = {
+            if (cartridge != null) CartridgePicture(cartridge, game)
+            else SubcomposeAsyncImage(game.coverUrl, null, contentScale = ContentScale.Fit, modifier = Modifier.clip(RoundedCornerShape(8.dp)), error = { CoverImage(null, "", Modifier.fillMaxSize()) })
         }
-        Text(
-            game.title, color = Neon.Text, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp),
-        )
+        if (own == null) builtIn()
+        else SubcomposeAsyncImage(own, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(), error = { Box(contentAlignment = Alignment.Center) { builtIn() } })
     }
 }
+
+/** The shop as one of the things that float: the bag without a card. */
+@Composable
+internal fun FloatingShop(system: String, onClick: () -> Unit, modifier: Modifier, onMenu: () -> Unit, onFocused: () -> Unit) =
+    FloatingCard("shop", str(R.string.shop) + "\n" + str(R.string.shop_detail), roomFor(Cartridge.of(system)), onClick, onMenu, onFocused, modifier) {
+        ShopBag(it, Modifier.fillMaxSize())
+    }
 
 /** The photo of [cartridge] with [game]'s art where its label is. */
 @Composable
@@ -89,19 +83,22 @@ internal fun CartridgePicture(cartridge: Cartridge, game: LibraryGame, modifier:
     BoxWithConstraints(modifier.aspectRatio(cartridge.aspect)) {
         val width = maxWidth
         val height = maxHeight
-        Image(painterResource(cartridge.picture), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        // Labels are cut out of the photos, so the art lies behind them and gets their exact shape. A disc is printed on.
+        val photo: @Composable () -> Unit = { Image(painterResource(cartridge.picture), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+        if (cartridge.disc) photo()
         val label = cartridge.label
         val labelWidth = width * label.width
         val labelHeight = height * label.height
         Box(
             Modifier.offset(width * label.left, height * label.top).size(labelWidth, labelHeight)
-                .clip(if (cartridge.disc) Ring else RoundedCornerShape(width * cartridge.corner))
+                .clip(if (cartridge.disc) Ring(cartridge.hole) else RoundedCornerShape(width * cartridge.corner))
                 .drawWithContent {
                     drawContent()
                     // A little light from above, so that the art looks printed on the thing and not laid over it.
                     drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Black.copy(alpha = 0.18f)), Offset.Zero, Offset(size.width, size.height)))
                 },
         ) { LabelArt(game, wide = label.width * cartridge.aspect > label.height * 1.3f) }
+        if (!cartridge.disc) photo()
     }
 }
 
@@ -134,9 +131,9 @@ private fun LabelArt(game: LibraryGame, wide: Boolean) {
 private fun NoArt() = Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Neon.PanelHigh, Neon.Panel))))
 
 /** The printed part of a disc: round, with the middle left out. */
-private object Ring : Shape {
+private class Ring(private val radius: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val hole = size.width * 0.19f
+        val hole = size.width * radius
         return Outline.Generic(Path().apply {
             fillType = PathFillType.EvenOdd
             addOval(Rect(Offset.Zero, size))

@@ -2,6 +2,8 @@
 <resources>
     <string name="about_art">Capas</string>
     <string name="about_art_detail">As capas vêm do seu servidor RomM ou, para outras fontes, do projeto libretro thumbnails.</string>
+    <string name="about_cartridges">Cartuchos e discos</string>
+    <string name="about_cartridges_detail">Fotos do Wikimedia Commons. Os autores e as licenças estão em docs/CARTRIDGES.md em github.com/Vincitikus/Brekitt.</string>
     <string name="about_logos">Logotipos dos consoles</string>
     <string name="about_logos_detail">Monochrome Gaming Logos por HVR88 (github.com/HVR88/Monochrome-Gaming-Logos). RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">Versão %1$s</string>

@@ -2,6 +2,8 @@
 <resources>
     <string name="about_art">パッケージ画像</string>
     <string name="about_art_detail">カバーはRomMサーバーから、他のソースではlibretro thumbnailsプロジェクトから取得します。</string>
+    <string name="about_cartridges">カートリッジとディスク</string>
+    <string name="about_cartridges_detail">Wikimedia Commons の写真です。撮影者とライセンスは github.com/Vincitikus/Brekitt の docs/CARTRIDGES.md にあります。</string>
     <string name="about_logos">本体ロゴ</string>
     <string name="about_logos_detail">HVR88 による Monochrome Gaming Logos (github.com/HVR88/Monochrome-Gaming-Logos)。 RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">バージョン %1$s</string>

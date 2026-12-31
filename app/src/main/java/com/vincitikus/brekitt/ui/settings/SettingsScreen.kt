@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -333,6 +334,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                         SettingRow(Icons.Filled.Info, str(R.string.app_name), str(R.string.about_version, appVersion(context)))
                         SettingRow(Icons.Filled.Palette, str(R.string.about_logos), str(R.string.about_logos_detail))
                         SettingRow(Icons.Filled.Image, str(R.string.about_art), str(R.string.about_art_detail))
+                        SettingRow(Icons.Filled.Album, str(R.string.about_cartridges), str(R.string.about_cartridges_detail))
                     }
                 }
             }

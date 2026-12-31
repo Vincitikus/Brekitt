@@ -163,12 +163,13 @@ fun ConsoleScreen(
                 shown == null -> LoadingState()
                 cards.isEmpty() -> MessageState(str(R.string.empty_installed))
                 view == GameView.Titles -> TitleReel(console, games, cards, current, { chosen = it }, ::open, onOpenGame) { menu = target(it) }
-                else -> CardGrid(cards, current, ZoomSizes[settings.prefs.gridZoom.coerceIn(0, 4)]) { key, modifier ->
+                else -> CardGrid(cards, current, ZoomSizes[settings.prefs.gridZoom.coerceIn(0, 4)], room = if (view == GameView.Cartridges) 24.dp else 10.dp) { key, modifier ->
                     val one = remember(key, games) { games.firstOrNull { it.key == key } }
                     val onMenu = { chosen = key; menu = target(key) }
                     val onClick = { chosen = key; open(key) }
                     when {
-                        one == null -> ShopCard(onClick, modifier, onLongClick = onMenu, aspect = if (view == GameView.Cartridges) cardShape(Cartridge.of(system)) else 0.72f) { chosen = key }
+                        view == GameView.Cartridges && one == null -> FloatingShop(system, onClick, modifier, onMenu) { chosen = key }
+                        one == null -> ShopCard(onClick, modifier, onLongClick = onMenu) { chosen = key }
                         view == GameView.Cartridges -> CartridgeCard(one, onClick, modifier, onMenu) { chosen = key }
                         else -> GameCard(one, badges, showSystem = false, onClick = onClick, modifier = modifier.roomForGlow(), onFocused = { chosen = key }, onLongClick = onMenu)
                     }
@@ -235,13 +236,13 @@ private fun TitleReel(
 
 /** The cards in rows, starting on [current], which gets the focus back after a popup too. */
 @Composable
-private fun CardGrid(cards: List<String>, current: String, size: Dp, card: @Composable (String, Modifier) -> Unit) {
+private fun CardGrid(cards: List<String>, current: String, size: Dp, room: Dp, card: @Composable (String, Modifier) -> Unit) {
     val start = remember { current }
     val focus = remember { FocusRequester() }
     val state = rememberLazyGridState(cards.indexOf(start).coerceAtLeast(0).let { if (it <= 1) 0 else it })
     LazyVerticalGrid(
         GridCells.Adaptive(size), Modifier.fillMaxSize().then(holdFocus(focus)), state,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = systemBarHeight() + 44.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = room, bottom = systemBarHeight() + 44.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(cards, key = { it }) { key -> card(key, if (key == current) Modifier.focusRequester(focus) else Modifier) }

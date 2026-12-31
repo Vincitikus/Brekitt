@@ -1831,6 +1831,23 @@ class ScreenshotTest {
         save("33-console-cartridges")
     }
 
+    /** Every built-in cartridge, card, disc, disk and tape with art on it. */
+    @Test fun everyCartridge() {
+        val art = picture("hills")
+        shoot("37-every-cartridge", "Nes") {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(9)) {
+                items(com.vincitikus.brekitt.ui.console.Cartridge.entries.size) { at ->
+                    val one = com.vincitikus.brekitt.ui.console.Cartridge.entries[at]
+                    com.vincitikus.brekitt.ui.console.CartridgeCard(
+                        com.vincitikus.brekitt.data.library.LibraryGame(one.name, one.consoles.first(), "", one.name, one.name, "a.bin", art, 0, emptyList(), emptyList(), null, false, emptyList(), false),
+                        {}, Modifier, {}, {},
+                    )
+                }
+            }
+        }
+        save("37-every-cartridge")
+    }
+
     /** With nothing installed the shop is the only card, and it is selected. */
     @Test fun consoleWithNothingInstalled() {
         console("34-console-empty", "0 Installed", GameView.Titles, system = "n64")

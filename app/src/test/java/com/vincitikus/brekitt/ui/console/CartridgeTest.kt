@@ -13,10 +13,15 @@ class CartridgeTest {
         assertEquals(named.distinct(), named)
     }
 
-    /** Consoles that were sold with cartridges, cards or discs all have a picture of one. */
-    @Test fun everyConsoleHasOne() {
-        val without = SystemCatalog.systems.filter { it.kind == DeviceKind.Console || it.kind == DeviceKind.Disc }.filter { Cartridge.of(it.slug) == null }.map { it.slug }
-        assertEquals(emptyList<String>(), without)
+    /** A console never borrows the picture of another one. These have none of their own yet, and show covers. */
+    @Test fun consolesWithoutOne() {
+        val without = SystemCatalog.systems.filter { it.kind == DeviceKind.Console || it.kind == DeviceKind.Disc }.filter { Cartridge.of(it.slug) == null }.map { it.slug }.toSet()
+        assertEquals(
+            setOf(
+                "genesis", "sega32", "sega-pico", "atari7800", "intellivision", "arcadia-2001", "vc-4000", "creativision", "multivision", "amstrad-gx4000",
+                "epoch-cassette-vision", "epoch-super-cassette-vision", "sufami-turbo", "super-acan", "uzebox", "gametank", "laseractive", "vflash",
+            ), without,
+        )
     }
 
     @Test fun labelsAreOnTheirPictures() = Cartridge.entries.forEach {
