@@ -132,6 +132,10 @@
     <string name="download_covers">下载全部封面</string>
     <string name="download_covers_detail">将封面保存到此设备，以便离线浏览。</string>
     <string name="download_covers_progress">封面 %1$d / %2$d</string>
+    <string name="saved_pictures">已保存的图片</string>
+    <string name="saved_pictures_confirm">将从此设备删除封面和其他图片。只要能连接服务器，浏览时会重新保存。</string>
+    <string name="saved_pictures_delete">删除图片</string>
+    <string name="saved_pictures_detail">此设备上占用 %1$s</string>
     <string name="download_retrying">正在重试（%1$d / %2$d）…</string>
     <string name="downloads_clear">清除已完成</string>
     <string name="downloads_empty">还没有下载。选择游戏并按下载。</string>
