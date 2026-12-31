@@ -11,8 +11,8 @@ import java.util.zip.ZipFile
 object RetroArchGames {
     private const val System3000 = "sc3000"
 
-    /** Endings under which the core takes a game for one of another machine and closes. */
-    private val Misread = setOf("sc", "bin", "rom")
+    /** Endings under which the core takes a game for one of another machine. */
+    private val Misread = setOf("bin", "rom")
 
     /** The better Saturn core needs the console's BIOS, so one the app has already is put in its place. To be called before the core is chosen. */
     fun placeBios(settings: AppSettings, system: String, shared: File = Environment.getExternalStorageDirectory()) {
@@ -31,11 +31,11 @@ object RetroArchGames {
     }
 
     /**
-     * An SC-3000 cartridge under the ending of its sister console, the SG-1000: the core knows the machine by
-     * the ending alone. The copy keeps the game's name, which RetroArch gives to its saves.
+     * An SC-3000 cartridge under the machine's own ending, by which alone the core knows the machine.
+     * The copy keeps the game's name, which RetroArch gives to its saves.
      */
     private fun named(game: File, folder: File): File {
-        val to = File(folder, game.nameWithoutExtension + ".sg")
+        val to = File(folder, game.nameWithoutExtension + ".sc")
         fun keep(size: Long, content: () -> java.io.InputStream): File {
             if (to.isFile && to.length() == size && to.lastModified() >= game.lastModified()) return to
             folder.mkdirs()
@@ -46,7 +46,7 @@ object RetroArchGames {
             in Misread -> keep(game.length(), game::inputStream)
             "zip" -> ZipFile(game).use { zip ->
                 val inside = zip.entries().asSequence().filter { !it.isDirectory }.toList()
-                if (inside.any { it.name.substringAfterLast('.').lowercase() in setOf("sg", "mv") }) return game
+                if (inside.any { it.name.substringAfterLast('.').lowercase() in setOf("sc", "sg") }) return game
                 inside.firstOrNull { it.name.substringAfterLast('.').lowercase() in Misread }?.let { entry -> keep(entry.size) { zip.getInputStream(entry) } } ?: game
             }
             else -> game

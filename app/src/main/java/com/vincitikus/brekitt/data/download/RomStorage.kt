@@ -2,6 +2,7 @@ package com.vincitikus.brekitt.data.download
 
 import com.vincitikus.brekitt.data.emulators.IisuShortcuts
 import com.vincitikus.brekitt.data.extras.ExtraFolders
+import com.vincitikus.brekitt.data.library.FolderScanner
 import com.vincitikus.brekitt.data.settings.AppSettings
 import com.vincitikus.brekitt.data.systems.FileNameTags
 import com.vincitikus.brekitt.data.systems.GameFiles
@@ -223,11 +224,7 @@ object RomStorage {
     private fun isNote(file: File): Boolean = file.isFile && file.extension.lowercase() in NoteExtensions
 
     /** Folders that are a part of a game under exactly this name, so they are never a mere wrapping. */
-    private val GameParts = setOf(
-        "ps3_game", "psp_game", "exefs", "romfs", "code", "content", "meta",
-        // The Quake games know their own files by the folder they are in, and refuse to start without it.
-        "id1", "hipnotic", "quoth", "baseq2", "xatrix", "baseq3", "missionpack", "baseq3r",
-    )
+    private val GameParts = setOf("ps3_game", "psp_game", "exefs", "romfs", "code", "content", "meta") + FolderScanner.QuakeParts
 
     private val NoteExtensions = setOf("txt", "nfo", "diz", "url")
     private val KeyExtensions = setOf("key", "dkey")

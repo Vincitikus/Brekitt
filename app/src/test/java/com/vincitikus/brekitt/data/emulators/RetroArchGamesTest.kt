@@ -19,21 +19,24 @@ class RetroArchGamesTest {
     }
     private fun prepare(file: File, system: String = "sc3000") = RetroArchGames.prepare(system, file, shared.root)
 
-    @Test fun anSc3000GameIsGivenUnderTheEndingTheCoreKnows() {
-        val given = prepare(game("Star Jacker.sc"))
-        assertEquals("Star Jacker.sg", given.name)
+    @Test fun sc3000GamesGoToTheCoreThatKnowsTheMachine() {
+        assertEquals("picodrive", EmulatorCatalog.retroArchCore("sc3000", game("Star Jacker.sc")) { shared.root })
+    }
+
+    @Test fun anSc3000GameWithAGeneralEndingIsGivenUnderItsOwn() {
+        val given = prepare(game("Star Jacker.bin"))
+        assertEquals("Star Jacker.sc", given.name)
         assertArrayEquals(byteArrayOf(1, 2, 3), given.readBytes())
-        assertArrayEquals("a new dump", "newer".toByteArray(), prepare(game("Star Jacker.sc", "newer".toByteArray())).readBytes())
+        assertArrayEquals("a new dump", "newer".toByteArray(), prepare(game("Star Jacker.bin", "newer".toByteArray())).readBytes())
     }
 
     @Test fun aZippedOneIsTakenOut() {
-        assertEquals("Congo.sc", prepare(zip("Congo Bongo.zip", "readme.txt", "Congo.sc")).also { assertEquals("Congo Bongo.sg", it.name) }.readText())
-        val known = zip("Safari.zip", "Safari.sg")
-        assertEquals(known, prepare(known))
+        assertEquals("Congo.rom", prepare(zip("Congo Bongo.zip", "readme.txt", "Congo.rom")).also { assertEquals("Congo Bongo.sc", it.name) }.readText())
+        listOf(zip("Safari.zip", "Safari.sg"), zip("Borderline.zip", "Borderline.sc")).forEach { assertEquals(it, prepare(it)) }
     }
 
     @Test fun otherGamesAreGivenAsTheyAre() {
-        listOf(game("Girl's Garden.sg") to "sc3000", game("Tape.sc") to "sg1000").forEach { (file, system) -> assertEquals(file, prepare(file, system)) }
+        listOf(game("Star Jacker.sc") to "sc3000", game("Girl's Garden.sg") to "sc3000", game("Tape.bin") to "sg1000").forEach { (file, system) -> assertEquals(file, prepare(file, system)) }
         assertTrue(!File(shared.root, "RetroArch").exists())
     }
 
