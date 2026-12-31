@@ -130,11 +130,13 @@
     <string name="detail_screenshots">Capturas de tela</string>
     <string name="download_all">Baixar tudo</string>
     <string name="download_all_sure">Tem certeza de que deseja baixar todos os jogos das suas fontes?</string>
+    <string name="auto_covers">Capas automáticas</string>
+    <string name="auto_covers_detail">Baixa as capas da sua biblioteca em segundo plano, só no Wi-Fi.</string>
     <string name="download_covers">Baixar todas as capas</string>
     <string name="download_covers_detail">Mantém as capas neste dispositivo para navegar offline.</string>
     <string name="download_covers_progress">%1$d de %2$d capas</string>
     <string name="saved_pictures">Imagens salvas</string>
-    <string name="saved_pictures_confirm">As capas e outras imagens são apagadas deste dispositivo. Elas voltam ao navegar, enquanto o servidor estiver acessível.</string>
+    <string name="saved_pictures_confirm">As capas e outras imagens são apagadas deste dispositivo. Elas voltam ao navegar, enquanto o servidor estiver acessível. As capas automáticas são desativadas.</string>
     <string name="saved_pictures_delete">Apagar imagens</string>
     <string name="saved_pictures_detail">%1$s neste dispositivo</string>
     <string name="download_retrying">Tentando de novo (%1$d de %2$d)…</string>

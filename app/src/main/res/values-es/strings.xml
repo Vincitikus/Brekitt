@@ -130,11 +130,13 @@
     <string name="detail_screenshots">Capturas</string>
     <string name="download_all">Descargar todo</string>
     <string name="download_all_sure">¿Seguro que quieres descargar todos los juegos de tus fuentes?</string>
+    <string name="auto_covers">Carátulas automáticas</string>
+    <string name="auto_covers_detail">Descarga las carátulas de tu biblioteca en segundo plano, solo con Wi-Fi.</string>
     <string name="download_covers">Descargar todas las carátulas</string>
     <string name="download_covers_detail">Guarda las carátulas en este dispositivo para navegar sin conexión.</string>
     <string name="download_covers_progress">%1$d de %2$d carátulas</string>
     <string name="saved_pictures">Imágenes guardadas</string>
-    <string name="saved_pictures_confirm">Las carátulas y demás imágenes se borran de este dispositivo. Vuelven al navegar, mientras el servidor esté disponible.</string>
+    <string name="saved_pictures_confirm">Las carátulas y demás imágenes se borran de este dispositivo. Vuelven al navegar, mientras el servidor esté disponible. Las carátulas automáticas se desactivan.</string>
     <string name="saved_pictures_delete">Borrar imágenes</string>
     <string name="saved_pictures_detail">%1$s en este dispositivo</string>
     <string name="download_retrying">Reintentando (%1$d de %2$d)…</string>

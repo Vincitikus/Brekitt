@@ -33,7 +33,7 @@ class ArtStore(
     directory: File,
     private val sources: () -> List<Source>,
     private val scope: CoroutineScope,
-    maxBytes: Long = limitFor(directory),
+    private val maxBytes: Long = limitFor(directory),
     private val drawing: CoroutineDispatcher = Dispatchers.Default,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -45,6 +45,11 @@ class ArtStore(
     @Volatile var onChanged: (String) -> Unit = {}
 
     val sizeBytes: Long get() = disk.size
+
+    /** False when pictures fetched ahead would soon push out others. */
+    val hasRoom: Boolean get() = disk.size < maxBytes / 10 * 9
+
+    enum class Kept { Saved, Missing, Failed }
 
     /**
      * What a picture is kept under. One from the user's own server is named after the server and
@@ -62,12 +67,12 @@ class ArtStore(
             if (note.version != versionOf(url)) refresh(key, url, note)
             return saved.second
         }
-        if (note != null && isStillMissing(note, url)) throw IOException("The server has no such picture.")
+        if (note != null && isStillMissing(note, url)) throw NoSuchPicture()
         return fetch(key, url, null) ?: throw IOException("The server sent no picture.")
     }
 
-    /** Puts the picture on the device without showing it. True when it is there afterwards. */
-    suspend fun keep(url: String): Boolean = try {
+    /** Puts the picture on the device without showing it, and says whether it is there now. */
+    suspend fun keep(url: String): Kept = try {
         val key = keyOf(url)
         val note = withContext(Dispatchers.IO) { readNote(key) }
         when {
@@ -75,11 +80,13 @@ class ArtStore(
             // Asked here and not behind it, so a whole library is not asked about all at once.
             note.version != versionOf(url) -> if (fetch(key, url, note) != null) onChanged(key)
         }
-        true
+        Kept.Saved
     } catch (e: CancellationException) {
         throw e
+    } catch (_: NoSuchPicture) {
+        Kept.Missing
     } catch (_: IOException) {
-        false
+        Kept.Failed
     }
 
     /** Deletes every picture. They come back as they are looked at. */
@@ -119,7 +126,7 @@ class ArtStore(
                     }
                     response.code in Gone -> {
                         write(key, Note(version, missingSince = now()), ByteArray(0))
-                        throw IOException("The server has no such picture.")
+                        throw NoSuchPicture()
                     }
                     !response.isSuccessful -> throw IOException("The server answered ${response.code}.")
                 }
@@ -168,6 +175,8 @@ class ArtStore(
 
     /** RomM adds the date of the game's last change, which every scan moves, whether or not the picture changed. */
     private fun versionOf(url: String): String = own(url)?.let { (_, path) -> ScanDate.find(path)?.groupValues?.get(1) }.orEmpty()
+
+    private class NoSuchPicture : IOException("The server has no such picture.")
 
     /** What is known about a kept picture. [missingSince] is set when the server had none. */
     private data class Note(val version: String, val etag: String? = null, val modified: String? = null, val missingSince: Long? = null) {

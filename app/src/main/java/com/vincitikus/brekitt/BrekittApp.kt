@@ -11,10 +11,13 @@ import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import com.vincitikus.brekitt.data.art.artFrom
 import com.vincitikus.brekitt.data.art.forgetArt
+import com.vincitikus.brekitt.data.library.CoverWorker
 import com.vincitikus.brekitt.data.library.LibrarySyncWorker
 import com.vincitikus.brekitt.data.util.AppLog
 import com.vincitikus.brekitt.data.util.CrashLog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class BrekittApp : Application(), SingletonImageLoader.Factory {
@@ -38,6 +41,14 @@ class BrekittApp : Application(), SingletonImageLoader.Factory {
         LibrarySyncWorker.schedule(this)
         // Where versions up to 0.5.2 kept covers, in their full size.
         container.appScope.launch(Dispatchers.IO) { cacheDir.resolve("covers").deleteRecursively() }
+        // At every start with a library, after every sync, and when the user switches it on.
+        container.appScope.launch {
+            combine(container.settings.settings, container.sync.state) { settings, sync ->
+                Triple(settings.prefs.autoCovers, settings.prefs.lastSyncAt, sync.running)
+            }.distinctUntilChanged().collect { (wanted, syncedAt, syncing) ->
+                if (wanted && syncedAt > 0 && !syncing) CoverWorker.schedule(this@BrekittApp)
+            }
+        }
         AppLog.info("App", "App ready")
     }
 

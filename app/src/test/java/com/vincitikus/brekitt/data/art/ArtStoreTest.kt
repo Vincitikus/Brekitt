@@ -25,7 +25,6 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -193,11 +192,11 @@ class ArtStoreTest {
     @Test fun keepFetchesOnlyWhatIsNotThere() = runBlocking {
         picture = art(60, 60)
         val store = store()
-        assertTrue(store.keep(cover()))
-        assertTrue(store.keep(cover()))
+        assertEquals(ArtStore.Kept.Saved, store.keep(cover()))
+        assertEquals(ArtStore.Kept.Saved, store.keep(cover()))
         assertEquals(1, asked.size)
         status = 500
-        assertFalse(store.keep(base() + "/other.png"))
+        assertEquals(ArtStore.Kept.Failed, store.keep(base() + "/other.png"))
     }
 
     @Test fun oldestPicturesGoWhenTheRoomIsUsedUp() = runBlocking {
@@ -232,7 +231,7 @@ class ArtStoreTest {
         store.keep(cover(scanned = "1"))
         picture = art(70, 70)
         tag = "\"two\""
-        assertTrue(store.keep(cover(scanned = "2")))
+        assertEquals(ArtStore.Kept.Saved, store.keep(cover(scanned = "2")))
         assertArrayEquals(picture, store.load(cover(scanned = "2")))
     }
 
