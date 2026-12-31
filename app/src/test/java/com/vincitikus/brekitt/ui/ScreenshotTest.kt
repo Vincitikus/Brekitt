@@ -63,7 +63,12 @@ import com.vincitikus.brekitt.ui.shelves.ShelfEditScreen
 import com.vincitikus.brekitt.ui.sources.SourceEditScreen
 import com.vincitikus.brekitt.ui.sources.SourcesScreen
 import com.vincitikus.brekitt.ui.theme.BrekittTheme
+import com.vincitikus.brekitt.data.art.ArtKind
+import com.vincitikus.brekitt.data.settings.GameView
 import com.vincitikus.brekitt.ui.theme.Neon
+import com.vincitikus.brekitt.ui.theme.palette
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -196,7 +201,8 @@ class ScreenshotTest {
         Unit
     }
 
-    private fun shoot(name: String, waitFor: String, content: @Composable () -> Unit) {
+    /** Without [waves] the test's clock stands still between two keys, so nothing takes the focus in the meantime. */
+    private fun shoot(name: String, waitFor: String, waves: Boolean = true, content: @Composable () -> Unit) {
         compose.setContent {
             BrekittTheme {
                 CompositionLocalProvider(
@@ -204,7 +210,7 @@ class ScreenshotTest {
                     LocalControllerConnected provides true,
                     LocalControllerStyle provides container.settings.current.prefs.controllerStyle,
                 ) {
-                    Box(Modifier.fillMaxSize().background(Neon.Night)) { content() }
+                    Box(Modifier.fillMaxSize()) { if (waves) com.vincitikus.brekitt.ui.components.AppBackdrop(); content() }
                 }
             }
         }
@@ -380,7 +386,7 @@ class ScreenshotTest {
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     @Test fun homeCarouselTurned() {
         var opened: String? = null
-        shoot("02-home-carousel", "All Games") { HomeScreen({ opened = it }, {}, {}, {}, {}, {}) }
+        shoot("02-home-carousel", "All Games", waves = false) { HomeScreen({ opened = it }, {}, {}, {}, {}, {}) }
         // The first press only gives the row the focus, as on a device that was last touched.
         repeat(3) {
             compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }
@@ -1129,6 +1135,7 @@ class ScreenshotTest {
             container.library.library.first { all -> all!!.games.count { it.system == system.slug } >= 40 }
             system
         }
+        install(console.slug, *(10..49).map { "Many $it.zip" }.toTypedArray())
         homeWith(HomeLayout.SideList)
         shoot("02-home-side-list-many", "Many 10") {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) { HomeScreen({}, {}, {}, {}, {}, {}) }
@@ -1144,7 +1151,7 @@ class ScreenshotTest {
             repeat(rows) { press(androidx.compose.ui.input.key.Key.DirectionDown) }
             org.junit.Assert.assertTrue("on a game after $rows rows: ${focused()}", focused().any { it.startsWith("Many") })
             // Once more than it takes, so a game in the middle of a row is no problem either.
-            repeat(5) { if (console.name !in focused() && focused().any { it.startsWith("Many") }) press(androidx.compose.ui.input.key.Key.DirectionLeft) }
+            repeat(5) { if (console.name !in focused() && focused().any { it.startsWith("Many") || it == "Shop" }) press(androidx.compose.ui.input.key.Key.DirectionLeft) }
             org.junit.Assert.assertTrue("back on ${console.name} after $rows rows: ${focused()}", console.name in focused())
         }
         // The list itself still moves one console at a time, and the next console is then the one to go back to.
@@ -1160,11 +1167,12 @@ class ScreenshotTest {
     /** When the console was scrolled out of the list, left still gets into the list. */
     @Test fun sideListIsReachedWhenItsConsoleIsOffTheScreen() {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        installSnes()
         val library = runBlocking { container.library.library.first { it?.systems?.isNotEmpty() == true } }!!
         val systems = library.systems + (1..40).map { library.systems.last().copy(slug = "more-$it", name = "More $it") }
         shoot("02-home-side-list-scrolled", "Chrono Trigger") {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) {
-                com.vincitikus.brekitt.ui.home.HomeSideList(library, systems, {}, {}, {})
+                com.vincitikus.brekitt.ui.home.HomeSideList(library, systems, {}, {}, {}, {}, {}, {})
             }
         }
         compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }
@@ -1191,7 +1199,7 @@ class ScreenshotTest {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         shoot("02-home-carousel-fewer", "All Games") {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) {
-                com.vincitikus.brekitt.ui.home.HomeCarousel(shown.value, 1, { opened = it }, { opened = "all" })
+                com.vincitikus.brekitt.ui.home.HomeCarousel(shown.value, 1, { opened = it }, { opened = "all" }, {}, {})
             }
         }
         // The first press only gives the row the focus.
@@ -1649,5 +1657,201 @@ class ScreenshotTest {
         }
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Filter")).performClick()
         shootPopup("20-popup-filter", "Back")
+    }
+
+    @get:Rule val roms = org.junit.rules.TemporaryFolder()
+
+    /** Puts [files] of the sample library on the device. */
+    private fun install(system: String, vararg files: String) = runBlocking {
+        val folder = File(roms.root, system).apply { mkdirs() }
+        files.forEach { File(folder, it).writeText("rom") }
+        container.settings.updatePrefs { it.copy(romRoot = roms.root.path) }
+        container.settings.settings.first { it.prefs.romRoot == roms.root.path }
+        container.installed.refreshNow()
+        withTimeout(10_000) { container.consoles.first { it?.get(system)?.here?.size == files.size } }
+    }
+
+    private fun installSnes() = install("snes", "Super Mario World (USA).sfc", "Chrono Trigger (USA).sfc", "Super Metroid (Japan, USA) (En,Ja).sfc", "Donkey Kong Country (USA) (Rev 2).sfc")
+
+    /** A picture of the user's own: hills under a sky, or a label on a cartridge. */
+    private fun picture(name: String, cartridge: Boolean = false): String {
+        val bitmap = if (cartridge) Bitmap.createBitmap(300, 330, Bitmap.Config.ARGB_8888) else Bitmap.createBitmap(960, 540, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        if (cartridge) {
+            paint.color = 0xFF8A8A96.toInt(); canvas.drawRoundRect(10f, 10f, 290f, 320f, 24f, 24f, paint)
+            paint.color = 0xFFB5483A.toInt(); canvas.drawRoundRect(45f, 50f, 255f, 230f, 12f, 12f, paint)
+        } else {
+            canvas.drawColor(0xFF3F7FC0.toInt())
+            paint.color = 0xFF2F8F5B.toInt(); canvas.drawCircle(700f, 760f, 420f, paint)
+            paint.color = 0xFF1F6A45.toInt(); canvas.drawCircle(300f, 820f, 430f, paint)
+        }
+        return File(roms.root, "$name.png").apply { outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }.path
+    }
+
+    private fun pick(key: String, kind: ArtKind, picture: String) = runBlocking { container.artPicks.set(key, kind, picture) }
+    private val chronoKey = GameEntity.keyOf("snes", "Chrono Trigger (USA).sfc")
+
+    private fun console(name: String, waitFor: String, view: GameView, system: String = "snes", onShop: () -> Unit = {}) {
+        runBlocking { container.settings.updatePrefs { it.copy(gameView = view) }; container.settings.settings.first { it.prefs.gameView == view } }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        shoot(name, waitFor) {
+            CompositionLocalProvider(
+                com.vincitikus.brekitt.ui.components.LocalPad provides pad, androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch,
+            ) { com.vincitikus.brekitt.ui.console.ConsoleScreen(system, {}, {}, onShop, {}) }
+        }
+    }
+
+    private val pad = kotlinx.coroutines.flow.MutableSharedFlow<com.vincitikus.brekitt.ui.components.PadButton>(extraBufferCapacity = 8)
+    private fun press(button: com.vincitikus.brekitt.ui.components.PadButton) { pad.tryEmit(button); compose.waitForIdle() }
+    private fun press(key: androidx.compose.ui.input.key.Key) { compose.onRoot().performKeyInput { pressKey(key) }; compose.waitForIdle() }
+    private fun focusedTexts() = compose.onAllNodes(androidx.compose.ui.test.isFocused()).fetchSemanticsNodes().flatMap { node ->
+        node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } +
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty()
+    }
+
+    @Test fun homeConsoleList() {
+        homeWith(HomeLayout.ConsoleList)
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        var opened: String? = null
+        shoot("30-console-list", "Edit Console") {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) { HomeScreen({ opened = it }, { opened = "all" }, {}, {}, {}, {}) }
+        }
+        val systems = container.library.library.value!!.systems
+        compose.waitUntil(5_000) { systems.first().name in focusedTexts() }
+        press(androidx.compose.ui.input.key.Key.DirectionDown)
+        press(androidx.compose.ui.input.key.Key.DirectionCenter)
+        org.junit.Assert.assertEquals(systems[1].slug, opened)
+        // Going round: All Games comes before the first console.
+        repeat(2) { press(androidx.compose.ui.input.key.Key.DirectionUp) }
+        press(androidx.compose.ui.input.key.Key.DirectionCenter)
+        org.junit.Assert.assertEquals("all", opened)
+    }
+
+    @Config(qualifiers = "w640dp-h360dp-xhdpi")
+    @Test fun homeConsoleListSmall() { homeWith(HomeLayout.ConsoleList); shoot("30-console-list-small", "Edit Console") { HomeScreen({}, {}, {}, {}, {}, {}) } }
+
+    /** Tall and narrow, as a phone is held. */
+    @Config(qualifiers = "w400dp-h850dp-xhdpi")
+    @Test fun homeConsoleListPhone() { homeWith(HomeLayout.ConsoleList); shoot("30-console-list-phone", "Edit Console") { HomeScreen({}, {}, {}, {}, {}, {}) } }
+
+    /** An opened console starts on its first game, with the shop above it, and shows nothing that is not installed. */
+    @Test fun consoleTitles() {
+        installSnes()
+        pick(com.vincitikus.brekitt.data.art.ArtKey.game(chronoKey), ArtKind.Background, picture("hills"))
+        var shop = false
+        console("31-console-titles", "4 Installed", GameView.Titles) { shop = true }
+        compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
+        press(androidx.compose.ui.input.key.Key.DirectionUp)
+        org.junit.Assert.assertTrue("Shop" in focusedTexts())
+        save("31-console-titles-shop")
+        press(androidx.compose.ui.input.key.Key.DirectionCenter)
+        org.junit.Assert.assertTrue(shop)
+        repeat(9) { press(androidx.compose.ui.input.key.Key.DirectionDown) }
+        org.junit.Assert.assertTrue("Super Metroid" in focusedTexts())
+        save("31-console-titles-last")
+    }
+
+    @Test fun consoleCovers() {
+        installSnes()
+        console("32-console-covers", "Super Metroid", GameView.Covers)
+        compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
+        compose.onNodeWithText("Shop").assertExists()
+        save("32-console-covers")
+    }
+
+    @Test fun consoleCartridges() {
+        installSnes()
+        listOf("Chrono Trigger (USA).sfc", "Super Mario World (USA).sfc").forEach { pick(com.vincitikus.brekitt.data.art.ArtKey.game(GameEntity.keyOf("snes", it)), ArtKind.Cartridge, picture("cart", cartridge = true)) }
+        console("33-console-cartridges", "Super Metroid", GameView.Cartridges)
+        save("33-console-cartridges")
+    }
+
+    /** With nothing installed the shop is the only card, and it is selected. */
+    @Test fun consoleWithNothingInstalled() {
+        console("34-console-empty", "0 Installed", GameView.Titles, system = "n64")
+        compose.waitUntil(5_000) { "Shop" in focusedTexts() }
+        save("34-console-empty")
+    }
+
+    /** Select opens the menu of the card it was pressed on, in every layout. */
+    private fun selectMenu(layout: HomeLayout, expected: String) {
+        installSnes()
+        homeWith(layout)
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        shoot("35-select-$layout", "All Games") {
+            CompositionLocalProvider(
+                com.vincitikus.brekitt.ui.components.LocalPad provides pad, androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch,
+            ) { HomeScreen({}, {}, {}, {}, {}, {}) }
+        }
+        compose.waitUntil(5_000) { focusedTexts().isNotEmpty() || layout == HomeLayout.Carousel }
+        // These start on All Games, which has no menu.
+        if (layout == HomeLayout.Carousel || layout == HomeLayout.Grid) press(androidx.compose.ui.input.key.Key.DirectionRight)
+        if (layout == HomeLayout.Carousel) press(androidx.compose.ui.input.key.Key.DirectionRight)
+        press(com.vincitikus.brekitt.ui.components.PadButton.Select)
+        shootPopup("35-select-$layout-menu", "Edit Art")
+        compose.onNode(inPopup(expected)).assertExists()
+        press(com.vincitikus.brekitt.ui.components.PadButton.Select)
+        compose.onNode(inPopup("Edit Art")).assertDoesNotExist()
+    }
+
+    @Test fun selectInCarousel() = selectMenu(HomeLayout.Carousel, "Console Settings")
+    @Test fun selectInGrid() = selectMenu(HomeLayout.Grid, "Console Settings")
+    @Test fun selectInContinue() = selectMenu(HomeLayout.Continue, "Game Info")
+    @Test fun selectInSideList() = selectMenu(HomeLayout.SideList, "Console Settings")
+    @Test fun selectInConsoleList() = selectMenu(HomeLayout.ConsoleList, "Refresh This Console")
+
+    /** The menu of a game marks it as a favorite, and changes and restores its pictures. */
+    @Test fun gameMenu() {
+        installSnes()
+        val own = com.vincitikus.brekitt.data.art.ArtKey.game(chronoKey)
+        pick(own, ArtKind.Background, picture("hills"))
+        pick(own, ArtKind.Cartridge, picture("cart", cartridge = true))
+        console("36-game", "4 Installed", GameView.Titles)
+        press(com.vincitikus.brekitt.ui.components.PadButton.Select)
+        shootPopup("36-game-menu", "Add To Favorites")
+        compose.onNode(inPopup("Add To Favorites")).performClick()
+        compose.waitUntil(5_000) { chronoKey in container.library.favorites.value }
+        compose.onNode(inPopup("Edit Art")).performClick()
+        shootPopup("36-game-art", "Get Missing Art")
+        press(com.vincitikus.brekitt.ui.components.PadButton.R1)
+        compose.onNode(inPopup("Get Missing Art")).performClick()
+        // There is no key yet, so it is asked for first.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("steamgriddb.com/profile", substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun putOriginalsBack() {
+        installSnes()
+        val own = com.vincitikus.brekitt.data.art.ArtKey.game(chronoKey)
+        pick(own, ArtKind.Background, picture("hills"))
+        shootPopup("36-art-reset", "Put All Originals Back") {
+            com.vincitikus.brekitt.ui.card.CardMenu(com.vincitikus.brekitt.ui.card.CardTarget.Game(container.library.library.value!!.byKey.getValue(chronoKey)), {}, {})
+            androidx.compose.material3.Text("Put All Originals Back")
+        }
+        compose.onNode(inPopup("Edit Art")).performClick()
+        compose.waitForIdle()
+        compose.onNode(inPopup("Put All Originals Back")).performClick()
+        compose.waitForIdle()
+        compose.onNode(inPopup("Put Back")).performTouchInput { click() }
+        compose.waitUntil(5_000) { container.artPicks.choices.value.map.isEmpty() }
+    }
+
+    @Test fun viewsPopup() {
+        shootPopup("37-views", "Console List") { com.vincitikus.brekitt.ui.home.ViewsDialog({}, startOnGames = false) }
+        compose.onNode(inPopup("Cartridges")).performClick()
+        compose.waitUntil(5_000) { container.settings.current.prefs.gameView == GameView.Cartridges }
+    }
+
+    @Test fun wavesInEveryTheme() {
+        val palettes = com.vincitikus.brekitt.data.settings.AppTheme.entries
+        palettes.forEach { theme ->
+            val painter = com.vincitikus.brekitt.ui.components.WavePainter()
+            val start = System.nanoTime()
+            val frame = painter.paint(theme.palette, jump = true).asAndroidBitmap()
+            println("WAVES ${(System.nanoTime() - start) / 1e6} ms")
+            // Light enough to be seen, dark enough to read on.
+            val light = (0 until frame.width step 4).flatMap { x -> (0 until frame.height step 4).map { y -> androidx.core.graphics.ColorUtils.calculateLuminance(frame.getPixel(x, y)) } }
+            org.junit.Assert.assertTrue("$theme ${light.average()}", light.average() in 0.005..0.2)
+        }
     }
 }

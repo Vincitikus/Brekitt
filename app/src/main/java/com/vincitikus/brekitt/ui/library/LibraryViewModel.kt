@@ -37,8 +37,19 @@ data class LibraryFilter(
             (sources.isEmpty() || game.sourceIds.any { it in sources })
 }
 
+/** These games, which are in the library's order, in the order of [sort]. */
+fun List<LibraryGame>.inOrder(sort: LibrarySort): List<LibraryGame> = when (sort) {
+    LibrarySort.NameAsc -> this
+    LibrarySort.NameDesc -> asReversed()
+    LibrarySort.Newest -> sortedByDescending { it.releaseDate ?: Long.MIN_VALUE }
+    LibrarySort.Largest -> sortedByDescending { it.sizeBytes }
+    LibrarySort.System -> sortedWith(compareBy({ it.systemName }, { it.sortKey }))
+}
+
 data class LibraryUi(
     val loading: Boolean = true,
+    /** The games of one console, not the whole library. */
+    val shop: Boolean = false,
     val systemName: String? = null,
     /** The shelves that are tabs of this list: all of them in the whole library, none on a console's page. */
     val shelves: List<Shelf> = emptyList(),
@@ -58,11 +69,12 @@ data class LibraryUi(
     val showSourceBadges: Boolean = false,
     val sourceNames: Map<String, String> = emptyMap(),
 ) {
-    val tabs: List<String> get() = listOf(LibraryViewModel.TabAll, LibraryViewModel.TabInstalled, LibraryViewModel.TabFavorites) + shelves.map { it.id }
+    /** A console's shop has no tab for installed games: those are on the console's own page. */
+    val tabs: List<String> get() = listOfNotNull(LibraryViewModel.TabAll, LibraryViewModel.TabInstalled.takeIf { !shop }, LibraryViewModel.TabFavorites) + shelves.map { it.id }
     val shelf: Shelf? get() = shelves.firstOrNull { it.id == tab }
 }
 
-/** Games of one system, or the whole library with its shelves when [system] is null. */
+/** The shop of one system, or the whole library with its shelves when [system] is null. */
 class LibraryViewModel(private val container: AppContainer, private val system: String?, initialTab: String?) : ViewModel() {
     private data class Local(val tab: String, val filter: LibraryFilter = LibraryFilter())
 
@@ -84,7 +96,7 @@ class LibraryViewModel(private val container: AppContainer, private val system: 
         val scope = if (system == null) library.games else library.games.filter { it.system == system }
         val visibleShelves = if (system == null) shelves else emptyList()
         val shelf = visibleShelves.firstOrNull { it.id == local.tab }
-        val tab = if (shelf != null || local.tab in FixedTabs) local.tab else TabAll
+        val tab = if (shelf != null || local.tab in FixedTabs && !(system != null && local.tab == TabInstalled)) local.tab else TabAll
         val inTab = when {
             shelf != null -> shelf.resolve(library)
             tab == TabInstalled -> scope.filter(badges::isInstalled)
@@ -94,17 +106,12 @@ class LibraryViewModel(private val container: AppContainer, private val system: 
         val sort = settings.prefs.librarySort
         val filtered = if (local.filter.isActive) inTab.filter(local.filter::matches) else inTab
         // A shelf keeps the order its own sort setting gives it.
-        val games = if (shelf != null) filtered else when (sort) {
-            LibrarySort.NameAsc -> filtered
-            LibrarySort.NameDesc -> filtered.asReversed()
-            LibrarySort.Newest -> filtered.sortedByDescending { it.releaseDate ?: Long.MIN_VALUE }
-            LibrarySort.Largest -> filtered.sortedByDescending { it.sizeBytes }
-            LibrarySort.System -> filtered.sortedWith(compareBy({ it.systemName }, { it.sortKey }))
-        }
+        val games = if (shelf != null) filtered else filtered.inOrder(sort)
         val sourceIds = scope.flatMapTo(LinkedHashSet()) { it.sourceIds }
         val names = settings.sources.associate { it.id to it.name }
         return LibraryUi(
             loading = false,
+            shop = system != null,
             systemName = system?.let { slug -> library.systems.firstOrNull { it.slug == slug }?.name ?: slug },
             shelves = visibleShelves,
             allShelves = shelves,
@@ -140,10 +147,6 @@ class LibraryViewModel(private val container: AppContainer, private val system: 
     /** Positive makes covers smaller (more columns). */
     fun zoom(delta: Int) {
         viewModelScope.launch { container.settings.updatePrefs { it.copy(gridZoom = (it.gridZoom + delta).coerceIn(0, 4)) } }
-    }
-
-    fun toggleFavorite(gameKey: String) {
-        viewModelScope.launch { container.library.toggleFavorite(gameKey) }
     }
 
     fun createShelf(name: String, onCreated: (String) -> Unit) {

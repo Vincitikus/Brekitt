@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import com.vincitikus.brekitt.data.library.GameBadges
@@ -50,6 +51,7 @@ class AppContainer(
     steamSite: String = com.vincitikus.brekitt.data.steam.SteamLibrary.Site,
     retroMedia: String = RetroAchievements.Media,
     emuReadySite: String = com.vincitikus.brekitt.data.emuready.EmuReady.Site,
+    artSite: String = com.vincitikus.brekitt.data.art.SteamGridDb.Site,
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -88,9 +90,12 @@ class AppContainer(
     val installed = InstalledIndex(settings, appScope)
 
     val steam = com.vincitikus.brekitt.data.steam.SteamLibrary(httpClient, settings, java.io.File(context.filesDir, "steam-games.json"), steamSite.toHttpUrl())
+    /** The pictures the user chose for consoles and games. */
+    val artPicks = com.vincitikus.brekitt.data.art.ArtPicks(File(context.filesDir, "own-art.json"), File(context.filesDir, "own-art"))
     val library = LibraryRepository(
         database, settings, endpoints, appScope,
         steam.games.map { games -> games.map(com.vincitikus.brekitt.data.steam.Steam::toLibraryGame) },
+        artPicks.choices.map { choices -> choices.covers() },
     )
 
     val shelves = ShelfRepository(database.shelves(), appScope, File(context.filesDir, "collections.json"))
@@ -130,6 +135,16 @@ class AppContainer(
     val badges: StateFlow<GameBadges> = combine(installed.snapshot, library.favorites, downloads.all) { snapshot, favorites, queue ->
         GameBadges(snapshot, favorites, queue.associateBy { it.gameKey })
     }.stateIn(appScope, SharingStarted.Eagerly, GameBadges())
+
+    /** What each console's page shows. Null until that is known. */
+    val consoles: StateFlow<Map<String, com.vincitikus.brekitt.data.library.ConsoleGames>?> = combine(library.library, installed.snapshot) { all, snapshot ->
+        all?.let { com.vincitikus.brekitt.data.library.ConsoleGames.of(it, GameBadges(snapshot)) }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(appScope, SharingStarted.Eagerly, null)
+
+    val gameArt = com.vincitikus.brekitt.data.art.GameArt(library, artPicks, appScope)
+    val steamGridDb = com.vincitikus.brekitt.data.art.SteamGridDb(httpClient, settings, artSite)
+
+    val missingArt = com.vincitikus.brekitt.data.art.MissingArt(httpClient, gameArt, artPicks, steamGridDb, appScope)
 
     val covers = CoverPreloader(context, library, appScope)
 

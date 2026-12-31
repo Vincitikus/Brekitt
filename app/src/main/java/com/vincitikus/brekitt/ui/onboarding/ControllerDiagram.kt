@@ -49,8 +49,9 @@ private fun padFunction(button: PadButton, mode: PadDiagramMode): Int? = when (m
         PadButton.A -> R.string.pad_fn_open
         PadButton.B -> R.string.pad_fn_back_exit
         PadButton.Y -> R.string.pad_fn_search
-        PadButton.X -> R.string.pad_fn_shelves
-        PadButton.Select -> R.string.pad_fn_downloads
+        PadButton.X -> R.string.pad_fn_views
+        PadButton.Select -> R.string.pad_fn_edit
+        PadButton.R3 -> R.string.pad_fn_downloads
         PadButton.Start -> R.string.pad_fn_quick_menu
         else -> null
     }
@@ -58,8 +59,9 @@ private fun padFunction(button: PadButton, mode: PadDiagramMode): Int? = when (m
         PadButton.A -> R.string.pad_fn_open_game
         PadButton.B -> R.string.pad_fn_back
         PadButton.Y -> R.string.pad_fn_search
-        PadButton.X -> R.string.pad_fn_shelves
-        PadButton.Select -> R.string.pad_fn_favorite
+        PadButton.X -> R.string.pad_fn_views
+        PadButton.Select -> R.string.pad_fn_edit
+        PadButton.R3 -> R.string.pad_fn_downloads
         PadButton.Start -> R.string.pad_fn_quick_menu
         PadButton.L1, PadButton.R1 -> R.string.pad_fn_switch_tabs
         PadButton.L2 -> R.string.pad_fn_zoom_out
@@ -150,6 +152,7 @@ private fun spots(style: ControllerStyle, shape: PadShape): List<Spot> {
     fun straight(at: Offset, radius: Float, end: Offset) = listOf(edge(at, end, radius), end)
     fun up(at: Offset) = listOf(Offset(at.x, at.y - 9f), Offset(at.x, OverY))
     val leftBend = Offset(shape.bottom.x - 8f, shape.bottom.y + 24f)
+    val stickBend = Offset(shape.rightStick.x + 20f, 138f)
     return listOf(
         Spot(PadButton.L2, L2At, 30f, straight(L2At, 12f, Offset(LeftEnd, L2At.y)), Side.Left),
         Spot(PadButton.L1, L1At, 30f, straight(L1At, 12f, Offset(LeftEnd, L1At.y)), Side.Left),
@@ -161,6 +164,7 @@ private fun spots(style: ControllerStyle, shape: PadShape): List<Spot> {
         Spot(bottom, shape.bottom, shape.face, straight(shape.bottom, faceRadius, Offset(RightEnd, 78f)), Side.Right),
         Spot(left, shape.left, shape.face, listOf(edge(shape.left, leftBend, faceRadius), leftBend, Offset(RightEnd, 108f)), Side.Right),
         Spot(PadButton.Start, shape.start, 20f, up(shape.start), Side.OverRight),
+        Spot(PadButton.R3, shape.rightStick, 24f, listOf(edge(shape.rightStick, stickBend, 10f), stickBend, Offset(RightEnd, 138f)), Side.Right),
     )
 }
 

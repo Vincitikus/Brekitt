@@ -16,7 +16,6 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -29,6 +28,7 @@ import com.vincitikus.brekitt.data.settings.ControllerStyle
 import com.vincitikus.brekitt.data.updates.InstallRequest
 import com.vincitikus.brekitt.data.updates.InstallWatchService
 import com.vincitikus.brekitt.data.util.AppLog
+import com.vincitikus.brekitt.ui.components.AppBackdrop
 import com.vincitikus.brekitt.ui.components.DeviceButtons
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -127,7 +127,9 @@ class MainActivity : ComponentActivity() {
                     LocalPad provides pad,
                     LocalPadKeys provides padKeys,
                 ) {
-                    Box(Modifier.fillMaxSize().background(Neon.Night)
+                    // Behind the system bars too, so nothing cuts the waves off.
+                    AppBackdrop()
+                    Box(Modifier.fillMaxSize()
                             // The bottom is left to the screens: the button hints sit right above the system bar.
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                             // The keyboard pushes the app up instead of covering it, and lets it down again when it closes.

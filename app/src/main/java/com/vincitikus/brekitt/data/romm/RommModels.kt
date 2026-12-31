@@ -62,6 +62,23 @@ data class Sibling(
     @SerialName("fs_name_no_ext") val fsNameNoExt: String? = null,
 )
 
+/** The pictures the server downloaded from ScreenScraper, as paths in its folder of resources. Which ones it keeps is up to its settings. */
+@Serializable
+data class ScreenScraperArt(
+    @SerialName("logo_path") val logo: String? = null,
+    @SerialName("fanart_path") val fanart: String? = null,
+    /** The cartridge or disc. */
+    @SerialName("physical_path") val physical: String? = null,
+    @SerialName("box2d_path") val box: String? = null,
+    @SerialName("title_screen_path") val titleScreen: String? = null,
+)
+
+/** The pictures LaunchBox has of a game; these stay on its own site. */
+@Serializable
+data class LaunchBoxArt(val images: List<Image> = emptyList()) {
+    @Serializable data class Image(val url: String = "", val type: String? = null)
+}
+
 /** One game file (or folder of files) on one platform. */
 @Serializable
 data class Rom(
@@ -91,6 +108,8 @@ data class Rom(
     /** The game's id on RetroAchievements, when the server matched it. */
     @SerialName("ra_id") val raId: Int? = null,
     val siblings: List<Sibling> = emptyList(),
+    @SerialName("ss_metadata") val screenScraper: ScreenScraperArt? = null,
+    @SerialName("launchbox_metadata") val launchBox: LaunchBoxArt? = null,
 ) {
     val title: String get() = name?.takeIf { it.isNotBlank() } ?: fsNameNoExt.ifBlank { fsName }
 

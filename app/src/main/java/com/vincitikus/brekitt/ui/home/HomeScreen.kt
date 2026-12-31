@@ -16,7 +16,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -35,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,19 +58,21 @@ import com.vincitikus.brekitt.ui.components.MessageState
 import com.vincitikus.brekitt.ui.components.NeonTopBar
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadHandler
-import com.vincitikus.brekitt.ui.components.SystemIcon
+import com.vincitikus.brekitt.data.art.ArtKind
+import com.vincitikus.brekitt.ui.card.CardMenu
+import com.vincitikus.brekitt.ui.card.CardTarget
+import com.vincitikus.brekitt.ui.components.ConsoleLogo
+import com.vincitikus.brekitt.ui.components.PageBackdrop
+import com.vincitikus.brekitt.ui.components.rememberConsoleArt
+import com.vincitikus.brekitt.ui.components.rememberGameArt
+import com.vincitikus.brekitt.ui.console.ShopKey
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.components.systemLook
 import com.vincitikus.brekitt.ui.components.takePageFocus
-import com.vincitikus.brekitt.ui.components.rememberSystemLogo
 import com.vincitikus.brekitt.ui.components.Pill
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import com.vincitikus.brekitt.ui.components.systemBarHeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
@@ -103,6 +109,8 @@ fun HomeScreen(
     onOpenShelf: (String) -> Unit = {},
     onEditShelf: (String) -> Unit = {},
     onOpenGame: (String) -> Unit = {},
+    /** Opens a console's shop: all its games that the sources have. */
+    onOpenShop: (String) -> Unit = {},
 ) {
     val container = LocalContainer.current
     val library by container.library.library.collectAsState()
@@ -114,14 +122,31 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var shelvesOpen by remember { mutableStateOf(false) }
     var newShelf by remember { mutableStateOf(false) }
-    PadHandler(enabled = !shelvesOpen && !newShelf) {
+    var views by remember { mutableStateOf(false) }
+    // The card the selector is on: a console, a game, or neither.
+    var focused by remember { mutableStateOf("") }
+    var menu by remember { mutableStateOf<CardTarget?>(null) }
+    val shown = remember(library, settings.prefs) { library?.let { homeSystems(it, settings) }.orEmpty() }
+    fun target(key: String): CardTarget? = shown.firstOrNull { it.slug == key.removePrefix(ShopKey) || it.slug == key }?.let(CardTarget::Console)
+        ?: library?.byKey?.get(key)?.let(CardTarget::Game)
+    fun openMenu(key: String) { target(key)?.let { menu = it } }
+    val on = target(focused)
+    PadHandler(enabled = !shelvesOpen && !newShelf && !views && menu == null) {
         when (it) {
             PadButton.Y -> onSearch()
-            PadButton.X -> shelvesOpen = true
-            PadButton.Select -> onDownloads()
+            PadButton.X -> views = true
+            PadButton.Select -> openMenu(focused)
             else -> Unit
         }
     }
+    if (views) ViewsDialog({ views = false }, startOnGames = false)
+    menu?.let { CardMenu(it, onDismiss = { menu = null }, onOpenGame) }
+    val background = when (on) {
+        is CardTarget.Console -> rememberConsoleArt(on.system.slug, ArtKind.Background)
+        is CardTarget.Game -> rememberGameArt(on.game, ArtKind.Background)
+        null -> null
+    }
+    PageBackdrop(background)
     if (shelvesOpen) ShelvesDialog(
         shelves,
         onPick = { shelf -> shelvesOpen = false; onOpenShelf(shelf.id) },
@@ -147,6 +172,11 @@ fun HomeScreen(
                 else if (sync.errors.isNotEmpty()) IconButton(onClick = onSources) {
                     Icon(Icons.Filled.Warning, str(R.string.sync_problems), tint = Neon.Error)
                 }
+                if (on != null) IconButton(onClick = { openMenu(focused) }) {
+                    Icon(Icons.Filled.Edit, str(if (on is CardTarget.Game) R.string.edit_game else R.string.edit_console))
+                }
+                IconButton(onClick = { views = true }) { Icon(Icons.Filled.ViewCarousel, str(R.string.views)) }
+                IconButton(onClick = { shelvesOpen = true }) { Icon(Icons.Filled.Bookmarks, str(R.string.action_shelves)) }
                 IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, str(R.string.search)) }
                 Box {
                     IconButton(onClick = onDownloads) { Icon(Icons.Filled.Download, str(R.string.downloads_title)) }
@@ -172,21 +202,24 @@ fun HomeScreen(
                     str(R.string.sync_now), { container.sync.start() },
                 )
                 else -> {
-                    val systems = remember(current, settings.prefs) { homeSystems(current, settings) }
+                    // Another layout says anew which card it starts on.
+                    val onFocus = { key: String -> focused = key }
                     when (settings.prefs.homeLayout) {
-                        HomeLayout.Carousel -> HomeCarousel(systems, current.games.size, onOpenSystem, onOpenLibrary)
-                        HomeLayout.Grid -> SystemGrid(systems, current.games.size, onOpenSystem, onOpenLibrary)
-                        HomeLayout.Continue -> HomeContinue(current, systems, onOpenGame, onOpenSystem, onOpenLibrary)
-                        HomeLayout.SideList -> HomeSideList(current, systems, onOpenGame, onOpenSystem, onOpenLibrary)
+                        HomeLayout.ConsoleList -> HomeConsoleList(shown, onOpenSystem, onOpenLibrary, onFocus, ::openMenu)
+                        HomeLayout.Carousel -> HomeCarousel(shown, current.games.size, onOpenSystem, onOpenLibrary, onFocus, ::openMenu)
+                        HomeLayout.Grid -> SystemGrid(shown, current.games.size, onOpenSystem, onOpenLibrary, onFocus, ::openMenu)
+                        HomeLayout.Continue -> HomeContinue(current, shown, onOpenGame, onOpenSystem, onOpenLibrary, onFocus, ::openMenu)
+                        HomeLayout.SideList -> HomeSideList(current, shown, onOpenGame, onOpenSystem, onOpenLibrary, onOpenShop, onFocus, ::openMenu)
                     }
                 }
             }
             ControllerHints(
-                listOf(
-                    Hint(PadButton.A, str(R.string.hint_open)),
+                listOfNotNull(
+                    Hint(PadButton.A, str(if (on is CardTarget.Game) R.string.action_play else R.string.hint_open)),
                     Hint(PadButton.Y, str(R.string.search)),
-                    Hint(PadButton.X, str(R.string.action_shelves)),
-                    Hint(PadButton.Select, str(R.string.downloads_title)),
+                    Hint(PadButton.X, str(R.string.views)),
+                    on?.let { Hint(PadButton.Select, str(if (it is CardTarget.Game) R.string.edit_game else R.string.edit_console)) },
+                    Hint(PadButton.R3, str(R.string.downloads_title)),
                     Hint(PadButton.Start, str(R.string.hint_menu)),
                 ),
                 Modifier.align(Alignment.BottomCenter).padding(bottom = systemBarHeight() + 2.dp),
@@ -205,8 +238,16 @@ private fun syncLine(sync: SyncState): String? = when {
 @Composable
 internal fun gamesCount(count: Int): String = pluralStringResource(R.plurals.games_count, count, count)
 
+/** "12 Installed": what a console's page shows, next to its shop. */
 @Composable
-private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit) {
+internal fun installedCount(system: String): String =
+    str(R.string.installed_count, LocalContainer.current.consoles.collectAsState().value?.get(system)?.here?.size ?: 0)
+
+@Composable
+private fun SystemGrid(
+    systems: List<LibrarySystem>, total: Int, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit,
+    onFocus: (String) -> Unit, onMenu: (String) -> Unit,
+) {
     val state = rememberLazyGridState()
     // The card the selector starts on: the one opened last, so coming back from a console finds it again.
     var place by rememberSaveable { mutableStateOf(LibraryKey) }
@@ -225,17 +266,14 @@ private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = LibraryKey) {
-            Tile(str(R.string.library), gamesCount(total), Neon.Highlight, { place = LibraryKey; onOpenLibrary() }, start(LibraryKey)) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
+            Tile(str(R.string.library), gamesCount(total), Neon.Highlight, { place = LibraryKey; onOpenLibrary() }, start(LibraryKey), { onFocus(LibraryKey) }) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
         }
         items(systems, key = { it.slug }) { system ->
             val look = systemLook(system.slug, system.name)
-            val logo = rememberSystemLogo(look, system.slug)
-            Tile(system.name, gamesCount(system.count), look.color, { place = system.slug; onOpenSystem(system.slug) }, start(system.slug)) {
-                if (logo != 0) Image(
-                    painterResource(logo), system.name, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.94f)),
-                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(TileArt),
-                ) else SystemIcon(look, system.slug, TileArt)
-            }
+            Tile(
+                system.name, installedCount(system.slug), look.color, { place = system.slug; onOpenSystem(system.slug) }, start(system.slug),
+                { onFocus(system.slug) }, { onMenu(system.slug) },
+            ) { ConsoleLogo(system.slug, system.name, Modifier.fillMaxWidth().height(TileArt), iconSize = TileArt, writeName = false) }
         }
     }
 }
@@ -251,11 +289,11 @@ private val TileArt = 54.dp
 
 /** One card of the grid, coloured like the same console's card in the carousel but without a glow. */
 @Composable
-private fun Tile(title: String, detail: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier, art: @Composable () -> Unit) {
+private fun Tile(title: String, detail: String, color: Color, onClick: () -> Unit, modifier: Modifier, onFocused: () -> Unit, onMenu: () -> Unit = {}, art: @Composable () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        modifier.fillMaxWidth().neonClickable(shape, glow = false, color = color, onClick = onClick)
-            .background(Neon.Panel).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
+        modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }.neonClickable(shape, glow = false, color = color, onLongClick = onMenu, onClick = onClick)
+            .background(Neon.Panel.copy(alpha = 0.72f)).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

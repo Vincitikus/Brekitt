@@ -62,6 +62,10 @@ data class LibraryGame(
 data class LibrarySystem(val slug: String, val name: String, val count: Int, val info: SystemInfo?)
 
 class Library(val games: List<LibraryGame>, val systems: List<LibrarySystem>) {
+    /** The same library with [covers] in place of the games' own, by game key. */
+    fun withCovers(covers: Map<String, String>): Library =
+        if (covers.isEmpty()) this else Library(games.map { game -> covers[game.key]?.let { game.copy(coverUrl = it) } ?: game }, systems)
+
     val byKey: Map<String, LibraryGame> by lazy { games.associateBy { it.key } }
 
     companion object {
@@ -79,7 +83,9 @@ class LibraryRepository(
     private val endpoints: EndpointSelector,
     scope: CoroutineScope,
     /** Games that come from an account instead of a source, already in the library's form. */
-    accountGames: kotlinx.coroutines.flow.Flow<List<LibraryGame>> = kotlinx.coroutines.flow.flowOf(emptyList()),
+    accountGames: Flow<List<LibraryGame>> = kotlinx.coroutines.flow.flowOf(emptyList()),
+    /** The covers the user chose, by game key. */
+    ownCovers: Flow<Map<String, String>> = kotlinx.coroutines.flow.flowOf(emptyMap()),
 ) {
     /** Null until the first read of the cache finishes. */
     val library: StateFlow<Library?> = combine(
@@ -87,6 +93,7 @@ class LibraryRepository(
         settings.settings.map { it.sources to it.prefs.duplicateWinners }.distinctUntilChanged(),
         accountGames,
     ) { rows, (sources, winners), others -> merge(rows, sources, winners, others) }
+        .combine(ownCovers.distinctUntilChanged()) { library, covers -> library.withCovers(covers) }
         .flowOn(Dispatchers.Default)
         .stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -234,14 +241,15 @@ class LibraryRepository(
         private fun split(text: String?): List<String> = text?.split(',')?.filter { it.isNotBlank() } ?: emptyList()
 
         /**
-         * Box art from the libretro thumbnail library for games whose source has no art.
+         * Box art from the libretro thumbnail library for games whose source has no art, or another
+         * [kind] of its pictures: "Named_Logos" or "Named_Snaps".
          * Files there are named after the game's file name, with a few characters replaced.
          */
-        fun thumbnailUrl(system: String, fileName: String): String? {
+        fun thumbnailUrl(system: String, fileName: String, kind: String = "Named_Boxarts"): String? {
             val folder = SystemCatalog.get(system)?.libretro ?: return null
             val name = FileNameTags.stripExtension(fileName).replace(Regex("""[&*/:`<>?\\|"]"""), "_")
             return HttpUrl.Builder().scheme("https").host("thumbnails.libretro.com")
-                .addPathSegment(folder).addPathSegment("Named_Boxarts").addPathSegment("$name.png")
+                .addPathSegment(folder).addPathSegment(kind).addPathSegment("$name.png")
                 .build().toString()
         }
     }

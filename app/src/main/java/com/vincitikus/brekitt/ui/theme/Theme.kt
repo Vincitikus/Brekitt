@@ -24,6 +24,8 @@ import com.vincitikus.brekitt.data.settings.AppTheme
 class Palette(
     val night: Color, val panel: Color, val panelHigh: Color, val outline: Color,
     val accent: Color, val highlight: Color, val third: Color, val text: Color, val textDim: Color,
+    /** The four colours of the moving background, and how strongly each shows. */
+    val waves: List<Pair<Color, Float>>,
 )
 
 /** The yellow of the app logo leads in every theme. */
@@ -39,14 +41,17 @@ val AppTheme.palette: Palette
 private val NavyPalette = Palette(
     night = Color(0xFF0E1024), panel = Color(0xFF1B1F3B), panelHigh = Color(0xFF2A3058), outline = Color(0xFF3C4374),
     accent = LogoYellow, highlight = Color(0xFFC4A1FF), third = Color(0xFF5CD6C0), text = Color(0xFFF7F4E9), textDim = Color(0xFFA9ADCB),
+    waves = listOf(Color(0xFF8F6BFF) to 1f, Color(0xFF3D55D6) to 0.95f, Color(0xFF3FB8AE) to 0.62f, LogoYellow to 0.34f),
 )
 private val BlackPalette = Palette(
     night = Color(0xFF0C0C0D), panel = Color(0xFF18181A), panelHigh = Color(0xFF262629), outline = Color(0xFF3D3D42),
     accent = LogoYellow, highlight = Color(0xFFFFF0C2), third = Color(0xFFFF9F43), text = Color(0xFFF7F5F0), textDim = Color(0xFFA3A09A),
+    waves = listOf(LogoYellow to 0.72f, Color(0xFF5B4A1C) to 0.9f, Color(0xFFFF9F43) to 0.5f, Color(0xFF3A3A40) to 1f),
 )
 private val TealPalette = Palette(
     night = Color(0xFF07171B), panel = Color(0xFF0F272D), panelHigh = Color(0xFF19393F), outline = Color(0xFF29535B),
     accent = LogoYellow, highlight = Color(0xFF4FE3C1), third = Color(0xFFFF8A5C), text = Color(0xFFF1F7F2), textDim = Color(0xFF93B0B0),
+    waves = listOf(Color(0xFF4FE3C1) to 0.72f, Color(0xFF137C86) to 1f, Color(0xFF2FA7A0) to 0.9f, LogoYellow to 0.26f),
 )
 
 /** The colours of the theme in use. Whatever reads them is drawn again when the theme changes, so never keep one in a constant. */

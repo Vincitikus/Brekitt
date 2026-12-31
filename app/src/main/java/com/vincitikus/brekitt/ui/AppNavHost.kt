@@ -101,6 +101,7 @@ import com.vincitikus.brekitt.ui.home.next
 import com.vincitikus.brekitt.ui.apps.AppsScreen
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadHandler
+import com.vincitikus.brekitt.ui.console.ConsoleScreen
 import com.vincitikus.brekitt.ui.detail.GameDetailScreen
 import com.vincitikus.brekitt.ui.downloads.DownloadsScreen
 import com.vincitikus.brekitt.ui.home.HomeScreen
@@ -124,7 +125,9 @@ import kotlinx.serialization.Serializable
 @Serializable object OnboardingRoute
 @Serializable object HomeRoute
 @Serializable object RetroSetupRoute
-/** [system] null is the whole library; [tab] opens a tab other than All. */
+/** An opened console with its installed games. */
+@Serializable data class ConsoleRoute(val system: String)
+/** The shop of [system]; null is the whole library. [tab] opens a tab other than All. */
 @Serializable data class LibraryRoute(val system: String? = null, val tab: String? = null)
 @Serializable data class DetailRoute(val gameKey: String)
 @Serializable object DownloadsRoute
@@ -169,6 +172,8 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
             quickMenu = !quickMenu
             AppLog.info("Menu", if (quickMenu) "Quick menu opened" else "Quick menu closed with Start")
         }
+        // The right stick opens the downloads from every page.
+        if (it == PadButton.R3 && container.settings.current.prefs.onboarded) nav.navigate(DownloadsRoute) { launchSingleTop = true }
     }
 
     DisposableEffect(nav) {
@@ -202,7 +207,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
         // Home and the game lists reach down to the bottom edge and place their button hints
         // right above the system bar themselves; every other screen simply stays above it.
         val destination = nav.currentBackStackEntryAsState().value?.destination
-        val toTheEdge = destination == null || destination.hasRoute<HomeRoute>() || destination.hasRoute<LibraryRoute>()
+        val toTheEdge = destination == null || destination.hasRoute<HomeRoute>() || destination.hasRoute<LibraryRoute>() || destination.hasRoute<ConsoleRoute>()
         NavHost(
             nav, startDestination = if (onboarded) HomeRoute else OnboardingRoute,
             modifier = Modifier.weight(1f).padding(bottom = if (toTheEdge) 0.dp else systemBarHeight()),
@@ -219,7 +224,8 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
             composable<HomeRoute> {
                 ExitOnBack()
                 HomeScreen(
-                    onOpenSystem = { nav.navigate(LibraryRoute(system = it)) },
+                    onOpenSystem = { nav.navigate(ConsoleRoute(it)) },
+                    onOpenShop = { nav.navigate(LibraryRoute(system = it)) },
                     onOpenLibrary = { nav.navigate(LibraryRoute()) },
                     onSearch = { nav.navigate(SearchRoute) },
                     onDownloads = { nav.navigate(DownloadsRoute) },
@@ -228,6 +234,15 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                     onOpenShelf = { nav.navigate(LibraryRoute(tab = it)) },
                     onEditShelf = { nav.navigate(ShelfEditRoute(it)) },
                     onOpenGame = { nav.navigate(DetailRoute(it)) },
+                )
+            }
+            composable<ConsoleRoute> { entry ->
+                val system = entry.toRoute<ConsoleRoute>().system
+                ConsoleScreen(
+                    system, onBack = { goBack(entry) },
+                    onOpenGame = { nav.navigate(DetailRoute(it)) },
+                    onOpenShop = { nav.navigate(LibraryRoute(system = system)) },
+                    onSearch = { nav.navigate(SearchRoute) },
                 )
             }
             composable<LibraryRoute> { entry ->
@@ -361,6 +376,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulator
     val context = LocalContext.current
     val actions = listOf(
         QuickAction(Icons.Filled.Home, str(R.string.home)) { go(HomeRoute) },
+        QuickAction(Icons.Filled.LibraryBooks, str(R.string.library)) { go(LibraryRoute()) },
         QuickAction(Icons.Filled.Download, str(R.string.downloads_title)) { go(DownloadsRoute) },
         QuickAction(Icons.Filled.CloudSync, str(R.string.sync_now), if (sync.running) sync.current ?: str(R.string.syncing) else null) {
             container.sync.start()

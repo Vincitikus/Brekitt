@@ -196,6 +196,7 @@ class PadKeys(
             KeyEvent.KEYCODE_BUTTON_R1 -> PadAction.Press(PadButton.R1)
             KeyEvent.KEYCODE_BUTTON_L2 -> PadAction.Press(PadButton.L2)
             KeyEvent.KEYCODE_BUTTON_R2 -> PadAction.Press(PadButton.R2)
+            KeyEvent.KEYCODE_BUTTON_THUMBR -> PadAction.Press(PadButton.R3)
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> PadAction.Press(PadButton.Start)
             KeyEvent.KEYCODE_BUTTON_SELECT -> PadAction.Press(PadButton.Select)
             else -> PadAction.Key(keyCode)

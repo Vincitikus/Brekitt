@@ -71,7 +71,7 @@ import androidx.compose.ui.zIndex
 import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.library.LibrarySystem
 import com.vincitikus.brekitt.ui.components.Pill
-import com.vincitikus.brekitt.ui.components.SystemIcon
+import com.vincitikus.brekitt.ui.components.ConsoleLogo
 import com.vincitikus.brekitt.ui.components.LogosWithoutName
 import com.vincitikus.brekitt.ui.components.rememberSystemLogo
 import com.vincitikus.brekitt.ui.components.systemLook
@@ -96,7 +96,7 @@ private const val Laps = 2000
  * card and wrap around, confirm opens the card in the middle. Swiping and tapping work as well.
  */
 @Composable
-internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit) {
+internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit, onFocus: (String) -> Unit, onMenu: (String) -> Unit) {
     // Card 0 is the whole library, the consoles follow.
     val count = systems.size + 1
     val endless = count > 1
@@ -121,6 +121,7 @@ internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem
         if (pager.currentPage.mod(count) != card) pager.scrollToPage(if (endless) count * (Laps / 2) + card else 0)
         snapshotFlow { pager.settledPage }.collect { middle = systemAt(it)?.slug.orEmpty() }
     }
+    LaunchedEffect(pager, systems) { snapshotFlow { pager.currentPage }.collect { onFocus(systemAt(it)?.slug ?: LibraryKey) } }
     fun turn(by: Int) {
         val target = (pager.targetPage + by).coerceIn(0, pager.pageCount - 1)
         scope.launch { pager.animateScrollToPage(target) }
@@ -165,7 +166,7 @@ internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem
                         onClick(title) { open(page); true }
                     }
                     .pointerInput(page) {
-                        detectTapGestures {
+                        detectTapGestures(onLongPress = { if (page == pager.currentPage) systemAt(page)?.let { onMenu(it.slug) } }) {
                             runCatching { focus.requestFocus() }
                             if (page == pager.currentPage) open(page) else scope.launch { pager.animateScrollToPage(page) }
                         }
@@ -301,16 +302,11 @@ private fun SystemFace(system: LibrarySystem, cardHeight: Dp) {
     val logo = rememberSystemLogo(look, system.slug)
     val art = cardHeight * 0.5f
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (logo != 0) Box(Modifier.height(art).fillMaxWidth(0.88f), contentAlignment = Alignment.Center) {
-            Image(
-                painterResource(logo), null, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.94f)),
-                contentScale = ContentScale.Fit, modifier = Modifier.fillMaxHeight().fillMaxWidth(),
-            )
-        } else SystemIcon(look, system.slug, art)
+        ConsoleLogo(system.slug, system.name, Modifier.height(art).fillMaxWidth(0.88f), iconSize = art, writeName = false)
         CardTexts(
             system.name.takeIf { logo == 0 || system.slug in LogosWithoutName },
             listOfNotNull(system.info?.maker, system.info?.year?.toString()).joinToString(" · ").ifEmpty { null },
-            gamesCount(system.count),
+            installedCount(system.slug),
             look.color,
         )
     }
