@@ -129,6 +129,7 @@
     <string name="detail_reviews">Bewertungen</string>
     <string name="detail_screenshots">Screenshots</string>
     <string name="download_all">Alle herunterladen</string>
+    <string name="download_all_sure">Möchtest du wirklich alle Spiele aus deinen Quellen herunterladen?</string>
     <string name="download_covers">Alle Cover herunterladen</string>
     <string name="download_covers_detail">Speichert Cover auf diesem Gerät, damit das Stöbern offline klappt.</string>
     <string name="download_covers_progress">%1$d von %2$d Covern</string>

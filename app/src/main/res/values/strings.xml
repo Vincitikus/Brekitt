@@ -130,6 +130,7 @@
     <string name="detail_reviews">Reviews</string>
     <string name="detail_screenshots">Screenshots</string>
     <string name="download_all">Download All</string>
+    <string name="download_all_sure">Are you sure you want to download all games from your sources?</string>
     <string name="download_covers">Download all covers</string>
     <string name="download_covers_detail">Keeps cover art on this device so browsing works offline.</string>
     <string name="download_covers_progress">%1$d of %2$d covers</string>
