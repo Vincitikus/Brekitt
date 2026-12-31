@@ -55,8 +55,8 @@ object GameSettingsFiles {
         put("Graphics", "TexScalingLevel", if (said.text("texture_scaling") == "Off") 1 else null)
     }.sections
 
-    /** [text], a settings file, with [changes] made. Everything else in it stays as it is. */
-    fun merge(text: String, changes: SettingsChanges): String {
+    /** [text], a settings file, with [changes] made. Everything else in it stays as it is. [between] is what the emulator writes between a name and its value. */
+    fun merge(text: String, changes: SettingsChanges, between: String = " = "): String {
         val lines = text.removePrefix("\uFEFF").lines().dropLastWhile { it.isBlank() }.toMutableList()
         fun title(line: String) = line.trim().takeIf { it.startsWith("[") && it.endsWith("]") }?.drop(1)?.dropLast(1)
         for ((section, values) in changes) {
@@ -68,8 +68,8 @@ object GameSettingsFiles {
             for ((key, value) in values) {
                 val end = (start + 1 until lines.size).firstOrNull { title(lines[it]) != null } ?: lines.size
                 val old = (start + 1 until end).firstOrNull { '=' in lines[it] && lines[it].substringBefore('=').trim().equals(key, ignoreCase = true) }
-                if (old != null) lines[old] = "$key = $value"
-                else lines.add((start until end).last { lines[it].isNotBlank() } + 1, "$key = $value")
+                if (old != null) lines[old] = "$key$between$value"
+                else lines.add((start until end).last { lines[it].isNotBlank() } + 1, "$key$between$value")
             }
         }
         return lines.joinToString("\n", postfix = "\n")

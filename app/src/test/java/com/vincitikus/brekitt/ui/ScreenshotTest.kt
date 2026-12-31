@@ -413,7 +413,7 @@ class ScreenshotTest {
     @Test fun homeQuickMenu() = shoot("03-home-quick-menu", "Quick Menu") {
         HomeScreen({}, {}, {}, {}, {}, {})
         Box(Modifier.fillMaxSize().background(Neon.Night.copy(alpha = 0.6f)), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {})
+            com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {}, {})
         }
     }
 
@@ -1442,6 +1442,26 @@ class ScreenshotTest {
             com.vincitikus.brekitt.ui.settings.EmulatorsDialog {}
         }
     }
+
+    @Test fun gpuDriversPage() = shootPopup("80-graphics-drivers", "Dufolium") {
+        com.vincitikus.brekitt.ui.settings.DriverRows("Graphics Drivers", "Adreno 830", "Choose Driver", listOf(
+            com.vincitikus.brekitt.ui.settings.DriverRow("Eden", "Turnip v27.0.0-R4 Unified", listOf("Recommended" to false)),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Cemu", "System Driver"),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Dufolium", "Choose a driver to allow access once"),
+        ), {}) {}
+    }
+
+    @Test fun gpuDriversPick() = shootPopup("81-choose-a-driver", "System Driver") {
+        com.vincitikus.brekitt.ui.settings.DriverRows("Driver for Eden", "These drivers are made for your Adreno 830.", "Use This Driver", listOf(
+            com.vincitikus.brekitt.ui.settings.DriverRow("System Driver", "The one your device came with"),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Turnip v27.0.0-R4 Unified", "By StevenMXZ · Downloaded", listOf("Recommended" to false, "In Use" to true)),
+            com.vincitikus.brekitt.ui.settings.DriverRow("BioSensor MK-VI", "By CamilleLaVey", listOf("42%" to false)),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Turnip T31v2", "By MrPurple666"),
+        ), {}, "Eden now uses Turnip v27.0.0-R4 Unified. If Eden is still open, close it before you start a game." to false) {}
+    }
+
+    /** The real page; there is no graphics chip to ask here. */
+    @Test fun gpuDriversWithoutAChip() = shootPopup("82-graphics-drivers-no-chip", "could not be read") { com.vincitikus.brekitt.ui.settings.GpuDriversDialog {} }
 
     @Test fun unzipQuestion() {
         shootPopup("07-unzip-question", "Unpack PlayStation Portable Games?") {

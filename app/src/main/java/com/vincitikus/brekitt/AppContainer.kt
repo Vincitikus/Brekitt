@@ -131,6 +131,7 @@ class AppContainer(
         com.vincitikus.brekitt.data.emuready.SettingsMemory(java.io.File(context.filesDir, "player-settings.json")),
     )
     val cores = com.vincitikus.brekitt.data.emulators.CoreInstaller(context, httpClient)
+    val gpuDrivers = com.vincitikus.brekitt.data.drivers.GpuDrivers(context, httpClient)
     val archivePeek = com.vincitikus.brekitt.data.download.ArchivePeek(library, gateway, api, httpClient)
     val biosInstaller = BiosInstaller(bios, downloads, settings)
     val extras = com.vincitikus.brekitt.data.extras.GameExtras(settings, library, gateway, httpClient, downloads)
