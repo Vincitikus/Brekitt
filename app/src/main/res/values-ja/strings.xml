@@ -500,6 +500,7 @@
     <string name="status_downloading">ダウンロード中</string>
     <string name="status_extracting">展開中</string>
     <string name="status_failed">失敗</string>
+    <string name="status_kept_compressed">圧縮のまま保存: このファイルはエミュレーター用に変換できませんでした</string>
     <string name="status_kept_zipped">圧縮のまま保存: 展開には %1$s の空き容量が必要です</string>
     <string name="status_paused">一時停止中</string>
     <string name="status_queued">待機中</string>

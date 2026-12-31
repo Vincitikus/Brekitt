@@ -139,6 +139,9 @@ dependencies {
     implementation(libs.commons.compress)
     implementation(libs.xz)
     implementation(libs.libarchive)
+    // Compressed Switch games. The tests run on a computer and need its build of the same library.
+    implementation(variantOf(libs.zstd.jni) { artifactType("aar") })
+    testImplementation(libs.zstd.jni)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)

@@ -500,6 +500,7 @@
     <string name="status_downloading">Téléchargement</string>
     <string name="status_extracting">Extraction</string>
     <string name="status_failed">Échec</string>
+    <string name="status_kept_compressed">Conservé compressé : ce fichier n\'a pas pu être converti pour les émulateurs</string>
     <string name="status_kept_zipped">Conservé compressé : la décompression demande %1$s d\'espace libre</string>
     <string name="status_paused">En pause</string>
     <string name="status_queued">En attente</string>

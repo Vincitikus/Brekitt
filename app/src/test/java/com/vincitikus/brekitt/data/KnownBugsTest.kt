@@ -44,6 +44,7 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okio.Buffer
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -123,6 +124,70 @@ class KnownBugsTest {
     private fun installed(system: String, name: String): Boolean = runBlocking {
         container.installed.refreshNow()
         container.installed.snapshot.value.has(system, name)
+    }
+
+    // ---- compressed Switch games ----
+
+    private fun switchItem(name: String, extract: Boolean = false) =
+        item(name, extract = extract).copy(system = "switch", targetPath = File(roms, "switch/$name").path)
+
+    private fun zip(vararg files: Pair<String, ByteArray>): ByteArray = java.io.ByteArrayOutputStream().also { out ->
+        java.util.zip.ZipOutputStream(out).use { zip -> files.forEach { (name, data) -> zip.putNextEntry(java.util.zip.ZipEntry(name)); zip.write(data) } }
+    }.toByteArray()
+
+    private suspend fun fetch(item: DownloadEntity, bytes: ByteArray): DownloadEntity {
+        answer = { ok(bytes).build() }
+        dao.upsert(item)
+        runner.run(dao.claimNext()!!)
+        return dao.get(item.gameKey)!!.also { assertEquals(it.error, DownloadStatus.Completed, it.status) }
+    }
+
+    private fun names(path: String) = File(roms, path).list()!!.toSet()
+
+    @Test fun aCompressedSwitchGameIsConvertedAfterItsDownload() = runBlocking {
+        val game = SwitchFixtures.small()
+        // The copy from before Brekitt converted games, which this download replaces.
+        file("switch/Zelda.nsz")
+        val done = fetch(switchItem("Zelda.nsz"), game.packed)
+        assertEquals(setOf("Zelda.nsp"), names("switch"))
+        assertArrayEquals(game.original, File(roms, "switch/Zelda.nsp").readBytes())
+        assertTrue(installed("switch", "Zelda.nsz"))
+        assertEquals("The list shows what was downloaded", game.packed.size.toLong(), done.bytesTotal)
+    }
+
+    @Test fun aCompressedSwitchGameInsideAZipIsConverted() = runBlocking {
+        val game = SwitchFixtures.small()
+        fetch(switchItem("Zelda.zip", extract = true), zip("Zelda [01007EF00011E000].nsz" to game.packed))
+        assertEquals(setOf("Zelda.nsp"), names("switch"))
+        assertArrayEquals(game.original, File(roms, "switch/Zelda.nsp").readBytes())
+    }
+
+    @Test fun everyCompressedFileOfAZippedGameIsConverted() = runBlocking {
+        val (game, update) = SwitchFixtures.small(1) to SwitchFixtures.small(2, block = 14)
+        fetch(switchItem("Zelda.zip", extract = true), zip("base.nsz" to game.packed, "update/v1.nsz" to update.packed, "dlc/one.nsp" to ByteArray(5)))
+        assertEquals(setOf("base.nsp", "update", "dlc"), names("switch/Zelda"))
+        assertEquals(setOf("v1.nsp"), names("switch/Zelda/update"))
+        assertArrayEquals(game.original, File(roms, "switch/Zelda/base.nsp").readBytes())
+        assertArrayEquals(update.original, File(roms, "switch/Zelda/update/v1.nsp").readBytes())
+    }
+
+    @Test fun aFileThatCannotBeConvertedIsKeptAsItCame() = runBlocking {
+        val done = fetch(switchItem("Odd.nsz"), "not a game".toByteArray())
+        assertEquals("not a game", File(roms, "switch/Odd.nsz").readText())
+        assertEquals(setOf("Odd.nsz"), names("switch"))
+        assertEquals(ApplicationProvider.getApplicationContext<Application>().getString(com.vincitikus.brekitt.R.string.status_kept_compressed), done.error)
+    }
+
+    @Test fun aConvertedUpdateCountsAsDownloaded() = runBlocking {
+        val update = SwitchFixtures.small()
+        val settings = container.settings.current
+        val extra = ExtraFile(ExtraKind.Update, "web", 5, "update.nsz", update.packed.size.toLong(), "switch", "Zelda", "Zelda", null)
+        file("switch/Zelda.nsp")
+        val target = ExtraStorage.target(settings, extra)
+        fetch(item("update.nsz").copy(gameKey = extra.downloadKey, system = "switch", targetPath = target.path), update.packed)
+        assertEquals(setOf("update.nsp"), names("switch/Zelda/update"))
+        assertTrue(ExtraStorage.isInstalled(settings, extra))
+        assertEquals(File(target.parentFile, "update.nsp"), ExtraStorage.find(settings, extra, emptyList()))
     }
 
     // ---- games on the device ----

@@ -7,6 +7,7 @@ import com.vincitikus.brekitt.data.db.DownloadEntity
 import com.vincitikus.brekitt.data.db.DownloadStatus
 import com.vincitikus.brekitt.data.download.DownloadRepository
 import com.vincitikus.brekitt.data.download.RomStorage
+import com.vincitikus.brekitt.data.download.SwitchGames
 import com.vincitikus.brekitt.data.library.FolderScanner
 import com.vincitikus.brekitt.data.library.LibraryGame
 import com.vincitikus.brekitt.data.library.LibraryRepository
@@ -182,9 +183,13 @@ object ExtraStorage {
     fun gameFolder(settings: AppSettings, file: ExtraFile): File? =
         RomStorage.findInstalled(settings, file.system, file.game)?.takeIf { it.isDirectory }
 
-    fun isInstalled(settings: AppSettings, file: ExtraFile): Boolean {
+    fun isInstalled(settings: AppSettings, file: ExtraFile): Boolean = inPlace(settings, file) != null
+
+    /** [file] in its own place: whole, or converted from a compressed Switch file, which happens only once it was whole. */
+    private fun inPlace(settings: AppSettings, file: ExtraFile): File? {
         val target = target(settings, file)
-        return target.isFile && (file.sizeBytes <= 0 || target.length() == file.sizeBytes)
+        if (target.isFile && (file.sizeBytes <= 0 || target.length() == file.sizeBytes)) return target
+        return SwitchGames.convertedName(target.name)?.let { File(target.parentFile, it) }?.takeIf { it.isFile }
     }
 
     /**
@@ -227,7 +232,7 @@ object ExtraStorage {
      * by itself, so it counts only in a folder of the game's name.
      */
     fun find(settings: AppSettings, file: ExtraFile, candidates: List<File>): File? {
-        if (isInstalled(settings, file)) return target(settings, file)
+        inPlace(settings, file)?.let { return it }
         if (file.inside != null) return null
         val wanted = GameName.of(file.name)
         val place = target(settings, file).path

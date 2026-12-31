@@ -501,6 +501,7 @@
     <string name="status_downloading">Downloading</string>
     <string name="status_extracting">Extracting</string>
     <string name="status_failed">Failed</string>
+    <string name="status_kept_compressed">Kept compressed: this file could not be converted for emulators</string>
     <string name="status_kept_zipped">Kept packed: unpacking needs %1$s of free space</string>
     <string name="status_paused">Paused</string>
     <string name="status_queued">Queued</string>
