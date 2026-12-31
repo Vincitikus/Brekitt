@@ -66,6 +66,7 @@ private fun padFunction(button: PadButton, mode: PadDiagramMode): Int? = when (m
         PadButton.L1, PadButton.R1 -> R.string.pad_fn_switch_tabs
         PadButton.L2 -> R.string.pad_fn_zoom_out
         PadButton.R2 -> R.string.pad_fn_zoom_in
+        PadButton.Right -> null
     }
 }
 

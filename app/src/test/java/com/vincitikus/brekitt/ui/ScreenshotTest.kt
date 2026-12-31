@@ -1698,13 +1698,13 @@ class ScreenshotTest {
     private fun pick(key: String, kind: ArtKind, picture: String) = runBlocking { container.artPicks.set(key, kind, picture) }
     private val chronoKey = GameEntity.keyOf("snes", "Chrono Trigger (USA).sfc")
 
-    private fun console(name: String, waitFor: String, view: GameView, system: String = "snes", onShop: () -> Unit = {}) {
+    private fun console(name: String, waitFor: String, view: GameView, system: String = "snes", onGame: (String) -> Unit = {}, onShop: () -> Unit = {}) {
         runBlocking { container.settings.updatePrefs { it.copy(gameView = view) }; container.settings.settings.first { it.prefs.gameView == view } }
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         shoot(name, waitFor) {
             CompositionLocalProvider(
                 com.vincitikus.brekitt.ui.components.LocalPad provides pad, androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch,
-            ) { com.vincitikus.brekitt.ui.console.ConsoleScreen(system, {}, {}, onShop, {}) }
+            ) { com.vincitikus.brekitt.ui.console.ConsoleScreen(system, {}, onGame, onShop, {}) }
         }
     }
 
@@ -1746,8 +1746,12 @@ class ScreenshotTest {
         installSnes()
         pick(com.vincitikus.brekitt.data.art.ArtKey.game(chronoKey), ArtKind.Background, picture("hills"))
         var shop = false
-        console("31-console-titles", "4 Installed", GameView.Titles) { shop = true }
+        var page: String? = null
+        console("31-console-titles", "4 Installed", GameView.Titles, onGame = { page = it }) { shop = true }
         compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
+        // Right opens the page of the game in the middle.
+        press(androidx.compose.ui.input.key.Key.DirectionRight)
+        org.junit.Assert.assertEquals(chronoKey, page)
         press(androidx.compose.ui.input.key.Key.DirectionUp)
         org.junit.Assert.assertTrue("Shop" in focusedTexts())
         save("31-console-titles-shop")

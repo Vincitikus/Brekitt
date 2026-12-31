@@ -162,7 +162,7 @@ fun ConsoleScreen(
             when {
                 shown == null -> LoadingState()
                 cards.isEmpty() -> MessageState(str(R.string.empty_installed))
-                view == GameView.Titles -> TitleReel(console, games, cards, current, { chosen = it }, ::open) { menu = target(it) }
+                view == GameView.Titles -> TitleReel(console, games, cards, current, { chosen = it }, ::open, onOpenGame) { menu = target(it) }
                 else -> CardGrid(cards, current, ZoomSizes[settings.prefs.gridZoom.coerceIn(0, 4)]) { key, modifier ->
                     val one = remember(key, games) { games.firstOrNull { it.key == key } }
                     val onMenu = { chosen = key; menu = target(key) }
@@ -178,6 +178,7 @@ fun ConsoleScreen(
                 listOfNotNull(
                     Hint(PadButton.A, str(if (game != null) R.string.action_play else R.string.shop_open)),
                     Hint(PadButton.B, str(R.string.action_back)),
+                    Hint(PadButton.Right, str(R.string.game_info)).takeIf { game != null && view == GameView.Titles },
                     Hint(PadButton.Y, str(R.string.search)),
                     Hint(PadButton.X, str(R.string.views)),
                     Hint(PadButton.L2, str(R.string.hint_zoom), PadButton.R2).takeIf { view != GameView.Titles },
@@ -200,7 +201,7 @@ private const val TitlesAt = 0.625f
 @Composable
 private fun TitleReel(
     console: LibrarySystem, games: List<LibraryGame>, cards: List<String>, current: String,
-    onSelect: (String) -> Unit, onOpen: (String) -> Unit, onMenu: (String) -> Unit,
+    onSelect: (String) -> Unit, onOpen: (String) -> Unit, onInfo: (String) -> Unit, onMenu: (String) -> Unit,
 ) {
     val focus = remember { FocusRequester() }
     val held = holdFocus(focus)
@@ -223,6 +224,7 @@ private fun TitleReel(
             focus, modifier = held, at = TitlesAt, title = { byKey[cards[it]]?.title ?: shop }, below = below, round = false,
             // The bag is taller than a title, so it gets smaller to fit above one.
             small = { if (cards[it] == ShopKey) 0.36f else 0.5f }, itemKey = { cards[it] },
+            onRight = { val game = byKey[cards[it]]; if (game != null) onInfo(game.key); game != null },
         ) { index, middle ->
             val game = byKey[cards[index]]
             if (game == null) ShopPicture(middle, Modifier.size(bag * 0.72f, bag))
