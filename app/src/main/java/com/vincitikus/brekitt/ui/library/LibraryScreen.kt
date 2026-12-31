@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -70,7 +71,10 @@ import com.vincitikus.brekitt.ui.appViewModel
 import com.vincitikus.brekitt.ui.bios.BiosFilesDialog
 import com.vincitikus.brekitt.ui.bios.BiosPlaceDialog
 import com.vincitikus.brekitt.ui.bios.BiosOfferDialog
+import com.vincitikus.brekitt.ui.card.CardMenu
+import com.vincitikus.brekitt.ui.card.CardTarget
 import com.vincitikus.brekitt.ui.components.ChoiceDialog
+import com.vincitikus.brekitt.ui.components.ShopIcon
 import com.vincitikus.brekitt.ui.components.ControllerHints
 import com.vincitikus.brekitt.ui.components.GameCard
 import com.vincitikus.brekitt.ui.components.Hint
@@ -131,16 +135,18 @@ fun LibraryScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf(emptySet<String>()) }
     val pickable = remember(ui.games, ui.badges) { ui.games.filter { it.downloadable && !ui.badges.isInstalled(it) }.mapTo(LinkedHashSet()) { it.key } }
+    var menu by remember { mutableStateOf<CardTarget?>(null) }
+    fun openMenu(key: String) { ui.games.firstOrNull { it.key == key }?.let { menu = CardTarget.Game(it) } }
     fun stopPicking() { picking = false; picked = emptySet() }
     fun downloadPicked() { vm.download(picked); stopPicking() }
     BackHandler(enabled = picking) { stopPicking() }
-    val dialogOpen = sortOpen || filterOpen || newShelf || downloadAll || shelvesOpen || biosOpen || biosOffer != null
+    val dialogOpen = sortOpen || filterOpen || newShelf || downloadAll || shelvesOpen || biosOpen || biosOffer != null || menu != null
 
     PadHandler(enabled = !dialogOpen) {
         when (it) {
             PadButton.Y -> if (picking) picked = if (picked.size == pickable.size) emptySet() else pickable else onSearch()
             PadButton.X -> if (picking) { if (picked.isNotEmpty()) downloadPicked() } else shelvesOpen = true
-            PadButton.Select -> if (!picking) focusedKey?.let(vm::toggleFavorite)
+            PadButton.Select -> if (!picking) focusedKey?.let(::openMenu)
             PadButton.L1 -> vm.stepTab(-1)
             PadButton.R1 -> vm.stepTab(1)
             PadButton.L2 -> vm.zoom(1)
@@ -173,7 +179,7 @@ fun LibraryScreen(
 
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(
-            title = ui.systemName ?: str(R.string.library),
+            title = ui.systemName?.let { str(R.string.shop_of, it) } ?: str(R.string.library),
             subtitle = if (picking) str(R.string.select_count, picked.size) else pluralStringResource(R.plurals.games_count, ui.games.size, ui.games.size),
             onBack = onBack,
             actions = {
@@ -199,8 +205,9 @@ fun LibraryScreen(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 1.dp, bottom = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (system != null) ShopIcon(Modifier.padding(end = 4.dp).size(20.dp, 24.dp))
             TabChip(str(R.string.tab_all), ui.tab == LibraryViewModel.TabAll, Modifier.focusRequester(allTab).onFocusChanged { allTabFocused = it.hasFocus }) { vm.selectTab(LibraryViewModel.TabAll) }
-            TabChip(str(R.string.tab_installed), ui.tab == LibraryViewModel.TabInstalled) { vm.selectTab(LibraryViewModel.TabInstalled) }
+            if (system == null) TabChip(str(R.string.tab_installed), ui.tab == LibraryViewModel.TabInstalled) { vm.selectTab(LibraryViewModel.TabInstalled) }
             TabChip(str(R.string.tab_favorites), ui.tab == LibraryViewModel.TabFavorites) { vm.selectTab(LibraryViewModel.TabFavorites) }
             ui.shelves.forEach { shelf -> TabChip(shelf.name, ui.tab == shelf.id) { vm.selectTab(shelf.id) } }
             if (system == null) {
@@ -246,6 +253,7 @@ fun LibraryScreen(
                             modifier = (if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier).roomForGlow(),
                             sourceBadge = if (ui.showSourceBadges) sourceBadge(game.sourceIds, ui.sourceNames) else null,
                             onFocused = { focusedKey = game.key },
+                            onLongClick = { if (!picking) { focusedKey = game.key; openMenu(game.key) } },
                         )
                     }
                 }
@@ -264,7 +272,7 @@ fun LibraryScreen(
             ) else ControllerHints(
                 listOf(
                     Hint(PadButton.A, str(R.string.hint_open)),
-                    Hint(PadButton.Select, str(R.string.hint_favorite)),
+                    Hint(PadButton.Select, str(R.string.edit_game)),
                     Hint(PadButton.Y, str(R.string.search)),
                     Hint(PadButton.X, str(R.string.action_shelves)),
                     Hint(PadButton.L1, str(R.string.hint_tabs), PadButton.R1),
@@ -275,6 +283,7 @@ fun LibraryScreen(
         }
     }
 
+    menu?.let { CardMenu(it, onDismiss = { menu = null }, onOpenGame) }
     if (sortOpen) ChoiceDialog(
         str(R.string.sort),
         LibrarySort.entries.filter { system == null || it != LibrarySort.System }.map { it to sortLabel(it) },

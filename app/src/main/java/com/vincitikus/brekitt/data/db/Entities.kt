@@ -77,6 +77,8 @@ data class GameDetail(
     val tags: List<String> = emptyList(),
     /** The game's id on RetroAchievements, when a server knows it. */
     val raId: Int? = null,
+    /** More pictures the source has, such as the title's logo, by kind and with the best first. */
+    val art: Map<com.vincitikus.brekitt.data.art.ArtKind, List<String>> = emptyMap(),
 )
 
 @Entity(tableName = "favorites")

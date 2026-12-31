@@ -26,7 +26,10 @@ import java.io.File
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("settings")
 
-@Serializable enum class HomeLayout { Carousel, Grid, Continue, SideList }
+@Serializable enum class HomeLayout { ConsoleList, Carousel, Grid, Continue, SideList }
+
+/** How a console's games are shown: one title at a time over its background, as covers, or as cartridges. */
+@Serializable enum class GameView { Titles, Covers, Cartridges }
 
 /** The app's colours: the logo's navy, plain black, or deep teal with mint. */
 @Serializable enum class AppTheme { Navy, Black, Teal }
@@ -49,7 +52,9 @@ data class UserPrefs(
     val systems: Map<String, SystemOptions> = emptyMap(),
     /** Folder names learned from sources (RomM's folder for a platform, a share's folder name). */
     val suggestedFolders: Map<String, String> = emptyMap(),
-    val homeLayout: HomeLayout = HomeLayout.Carousel,
+    val homeLayout: HomeLayout = HomeLayout.ConsoleList,
+    /** Null until the user picks one: the Console List opens on titles, the other layouts on covers. */
+    val gameView: GameView? = null,
     val theme: AppTheme = AppTheme.Navy,
     val hideEmptySystems: Boolean = true,
     /** 0 (largest covers) to 4 (smallest). */
@@ -118,6 +123,12 @@ data class UserPrefs(
     val installQueue: List<String> = emptyList(),
     /** The emulator each console's games are started in, by console id and emulator id. */
     val emulators: Map<String, String> = emptyMap(),
+    /** The emulator of single games that differ from their console's, by library key and emulator id. */
+    val gameEmulators: Map<String, String> = emptyMap(),
+    /** The key for pictures from SteamGridDB, sealed like the others. */
+    val sgdbKeySealed: String = "",
+    /** Which pictures the last sync knew to read. */
+    val artVersion: Int = 0,
     /** Whether settings other players use may be looked up on EmuReady. Null until the user was asked. */
     val playerSettings: Boolean? = null,
     /** Games for which they were looked up when Play was pressed, by library key. That happens once. */
@@ -152,6 +163,11 @@ data class AppSettings(
     val enabledSources: List<Source> get() = sources.filter { it.enabled }.sortedBy { it.priority }
 
     fun source(id: String): Source? = sources.firstOrNull { it.id == id }
+
+    val gameView: GameView get() = prefs.gameView ?: if (prefs.homeLayout == HomeLayout.ConsoleList || prefs.homeLayout == HomeLayout.Carousel) GameView.Titles else GameView.Covers
+
+    /** The id of the emulator chosen for a game: its own, else its console's. */
+    fun emulatorFor(gameKey: String, system: String): String? = prefs.gameEmulators[gameKey] ?: prefs.emulators[system]
 
     fun options(system: String): SystemOptions = prefs.systems[system] ?: SystemOptions()
 
@@ -226,6 +242,11 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val se
     suspend fun setSteamAccount(id: String, key: String) = updatePrefs {
         it.copy(steamId = id, steamKeySealed = if (key.isEmpty()) "" else secrets.encrypt(key))
     }
+
+    /** The user's SteamGridDB key, or null without one. */
+    val artKey: String? get() = current.prefs.sgdbKeySealed.takeIf { it.isNotEmpty() }?.let(secrets::decrypt)?.takeIf { it.isNotEmpty() }
+
+    suspend fun setArtKey(key: String) = updatePrefs { it.copy(sgdbKeySealed = if (key.isEmpty()) "" else secrets.encrypt(key)) }
 
     /** Wipes every preference and source. */
     suspend fun clear() {

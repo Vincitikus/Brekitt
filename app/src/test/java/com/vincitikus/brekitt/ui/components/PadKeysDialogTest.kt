@@ -302,6 +302,44 @@ class PadKeysDialogTest {
         assertEquals(listOf(PadButton.X, PadButton.Y), outside)
     }
 
+    /** A new popup gets the keys a moment late. A confirm in that moment must not start the game behind it. */
+    @Test fun aPressBeforeThePopupHasTheKeysDoesNothingBehindIt() {
+        style = ControllerStyle.Xbox
+        val card = FocusRequester()
+        var played = 0
+        var popup by mutableStateOf(false)
+        lateinit var screen: android.view.View
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalPadKeys provides keys) {
+                screen = androidx.compose.ui.platform.LocalView.current
+                Box(Modifier.size(80.dp).focusRequester(card).neonClickable(onLongClick = {}) { played++ })
+                if (popup) NeonPopup("Menu", { popup = false }, confirm = PopupChoice(PadButton.A, "Go") { confirmed++ }) { Text("Edit Art") }
+            }
+        }
+        compose.runOnIdle { card.requestFocus() }
+        // What the activity does with a key of its own window.
+        fun behind(action: Int) {
+            compose.runOnUiThread {
+                keys.onKey(KeyEvent(time, time, action, KeyEvent.KEYCODE_BUTTON_A, 0, 0, 7, 0, 0, InputDevice.SOURCE_GAMEPAD), { OpenPopups.misses(null, it) || screen.dispatchKeyEvent(it) }) {}
+            }
+            compose.waitForIdle()
+        }
+        fun tapBehind() { behind(KeyEvent.ACTION_DOWN); behind(KeyEvent.ACTION_UP) }
+        tapBehind()
+        assertEquals(1, played)
+        popup = true
+        compose.waitForIdle()
+        tapBehind()
+        assertEquals(1 to 0, played to confirmed)
+        assertTrue(tap(KeyEvent.KEYCODE_BUTTON_A))
+        assertEquals(1 to 1, played to confirmed)
+        popup = false
+        compose.waitForIdle()
+        tapBehind()
+        assertEquals(2, played)
+    }
+
     /** In a list the D-pad moves between the options and the confirm button picks the focused one. */
     @Test fun aChoiceListOpensOnTheSelectedOptionAndConfirmPicksTheFocusedOne() {
         style = ControllerStyle.Xbox

@@ -235,13 +235,17 @@ private fun PopupChoiceLabel(choice: PopupChoice, style: com.vincitikus.brekitt.
 
 /** A row of a pick-one list inside a popup. */
 @Composable
-fun PopupOption(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun PopupOption(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = PopupOption(label, selected, modifier, 14.dp, onClick)
+
+/** The same with [room] above and below its text, for a popup with many rows. */
+@Composable
+fun PopupOption(label: String, selected: Boolean, modifier: Modifier, room: Dp, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Text(
         label, color = Neon.Text,
         modifier = modifier.fillMaxWidth()
             .neonClickable(shape, zoom = 1.01f, onClick = onClick)
             .background(if (selected) Neon.Accent.copy(alpha = 0.14f) else Neon.PanelHigh, shape)
-            .padding(14.dp),
+            .padding(horizontal = 14.dp, vertical = room),
     )
 }

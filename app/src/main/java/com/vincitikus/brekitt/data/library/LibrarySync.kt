@@ -6,6 +6,7 @@ import android.content.Context
 import com.vincitikus.brekitt.data.bios.BiosFile
 import com.vincitikus.brekitt.data.bios.BiosRepository
 import com.vincitikus.brekitt.data.bios.BiosScanner
+import com.vincitikus.brekitt.data.art.ArtKind
 import com.vincitikus.brekitt.data.db.AppDatabase
 import com.vincitikus.brekitt.data.db.GameDetail
 import com.vincitikus.brekitt.data.db.GameEntity
@@ -134,9 +135,10 @@ class LibrarySync(
         if (now - lastOpenAt < ReopenGapMs) return
         lastOpenAt = now
         val opens = prefs.opensSinceSync + 1
-        val due = opens >= OpensPerSync || prefs.lastSyncAt == 0L
+        // After an update that reads more pictures from the sources, the next opening reads them.
+        val due = opens >= OpensPerSync || prefs.lastSyncAt == 0L || prefs.artVersion < ArtVersion
         scope.launch {
-            settings.updatePrefs { it.copy(opensSinceSync = if (due) 0 else opens) }
+            settings.updatePrefs { it.copy(opensSinceSync = if (due) 0 else opens, artVersion = ArtVersion) }
             if (!due) return@launch
             // Wi-Fi often needs a moment after the device wakes up; asked too early, every server fails.
             awaitNetwork()
@@ -323,6 +325,7 @@ class LibrarySync(
         /** Coming back to the app sooner than this after a sync does not sync again. */
         const val ReopenGapMs = 5 * 60_000L
         const val OpensPerSync = 3
+        private const val ArtVersion = 1
         private const val RetryAfterMs = 30_000L
 
         fun systemOf(platform: Platform): String =
@@ -343,6 +346,7 @@ class LibrarySync(
                 revision = revision?.takeIf { it.isNotBlank() },
                 screenshots = screenshots,
                 raId = raId?.takeIf { it > 0 },
+                art = art(),
             )
             return GameEntity(
                 sourceId = sourceId,
@@ -362,6 +366,23 @@ class LibrarySync(
                 detailJson = LibraryRepository.encodeDetail(detail),
             )
         }
+
+        /** The pictures of a game besides its cover: what the server keeps itself comes first. */
+        private fun Rom.art(): Map<ArtKind, List<String>> {
+            fun kept(path: String?) = listOfNotNull(path?.takeIf { it.isNotBlank() }?.let { if (it.startsWith("/") || "://" in it) it else "$RommResources/$it" })
+            fun box(vararg types: String) = launchBox?.images.orEmpty().filter { it.type in types && it.url.isNotBlank() }.sortedBy { types.indexOf(it.type) }.map { it.url }
+            return mapOf(
+                ArtKind.Logo to kept(screenScraper?.logo) + box("Clear Logo"),
+                ArtKind.Background to kept(screenScraper?.fanart) + box("Fanart - Background"),
+                ArtKind.Cover to kept(screenScraper?.box),
+                ArtKind.Screenshot to kept(screenScraper?.titleScreen),
+                ArtKind.Cartridge to kept(screenScraper?.physical) + box("Cart - Front", "Disc"),
+            ).mapValues { (_, urls) -> urls.distinct().take(MaxArt) }.filterValues { it.isNotEmpty() }
+        }
+
+        /** Where a RomM server serves the pictures it keeps. */
+        private const val RommResources = "/assets/romm/resources"
+        private const val MaxArt = 8
 
         fun Firmware.toBiosFile(sourceId: String, system: String): BiosFile =
             BiosFile(sourceId, system, fileName, remoteKey = id.toString(), sizeBytes = sizeBytes, md5 = md5?.takeIf { it.isNotBlank() })

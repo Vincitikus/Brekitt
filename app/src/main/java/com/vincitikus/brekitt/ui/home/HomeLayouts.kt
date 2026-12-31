@@ -4,7 +4,6 @@ import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.requestPageFocus
 import com.vincitikus.brekitt.ui.components.takePageFocus
 import android.content.Context
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +35,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,19 +48,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vincitikus.brekitt.AppContainer
 import com.vincitikus.brekitt.R
-import com.vincitikus.brekitt.ui.detail.canPlay
-import com.vincitikus.brekitt.ui.detail.CoreOffer
-import com.vincitikus.brekitt.ui.detail.InstallOffer
-import com.vincitikus.brekitt.ui.detail.MissingCore
 import com.vincitikus.brekitt.ui.detail.missingCore
 import com.vincitikus.brekitt.data.download.RomStorage
 import com.vincitikus.brekitt.data.emulators.AndroidGames
@@ -75,21 +65,20 @@ import com.vincitikus.brekitt.data.library.Played
 import com.vincitikus.brekitt.data.settings.HomeLayout
 import com.vincitikus.brekitt.data.util.AppLog
 import com.vincitikus.brekitt.ui.LocalContainer
+import com.vincitikus.brekitt.ui.components.ConsoleLogo
 import com.vincitikus.brekitt.ui.components.CoverImage
+import com.vincitikus.brekitt.ui.components.ShopCard
+import com.vincitikus.brekitt.ui.console.ShopKey
 import com.vincitikus.brekitt.ui.components.GameCard
 import com.vincitikus.brekitt.ui.components.Pill
 import com.vincitikus.brekitt.ui.components.SectionTitle
-import com.vincitikus.brekitt.ui.components.SystemIcon
 import com.vincitikus.brekitt.ui.components.neonClickable
-import com.vincitikus.brekitt.ui.components.LogosWithoutName
-import com.vincitikus.brekitt.ui.components.rememberSystemLogo
 import com.vincitikus.brekitt.ui.components.systemBarHeight
 import com.vincitikus.brekitt.ui.components.systemLook
 import com.vincitikus.brekitt.ui.detail.playedFor
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
@@ -99,6 +88,7 @@ fun HomeLayout.next(): HomeLayout = HomeLayout.entries[(ordinal + 1) % HomeLayou
 
 val HomeLayout.label: Int
     get() = when (this) {
+        HomeLayout.ConsoleList -> R.string.layout_console_list
         HomeLayout.Carousel -> R.string.layout_carousel
         HomeLayout.Grid -> R.string.layout_grid
         HomeLayout.Continue -> R.string.layout_continue
@@ -137,40 +127,29 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
 }
 
 /** The console's chosen emulator when it is still installed, else the only one there is. */
-private fun emulatorOf(container: AppContainer, context: Context, game: LibraryGame): InstalledEmulator? {
+internal fun emulatorOf(container: AppContainer, context: Context, game: LibraryGame): InstalledEmulator? {
     val found = EmulatorCatalog.installed(context, game.system)
-    val chosen = container.settings.current.prefs.emulators[game.system]
+    val chosen = container.settings.current.emulatorFor(game.key, game.system)
     return found.firstOrNull { it.emulator.id == chosen } ?: found.singleOrNull()
 }
 
 /** Whether [game] can be started without downloading it first. */
-private suspend fun isHere(container: AppContainer, game: LibraryGame): Boolean =
+internal suspend fun isHere(container: AppContainer, game: LibraryGame): Boolean =
     game.system == com.vincitikus.brekitt.data.steam.Steam.System ||
         withContext(Dispatchers.IO) { game.fileHere(container.settings.current) != null }
 
 /** A console as a card with only its logo. */
 @Composable
-private fun LogoCard(system: LibrarySystem?, modifier: Modifier, selected: Boolean = true, onFocused: () -> Unit = {}, onClick: () -> Unit) {
+private fun LogoCard(system: LibrarySystem?, modifier: Modifier, selected: Boolean = true, onFocused: () -> Unit = {}, onMenu: () -> Unit, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
-    val look = system?.let { systemLook(it.slug, it.name) }
-    val color = look?.color ?: Neon.Highlight
+    val color = system?.let { systemLook(it.slug, it.name).color } ?: Neon.Highlight
     Box(
-        modifier.onFocusChanged { if (it.hasFocus) onFocused() }.neonClickable(shape, glow = false, color = color, onClick = onClick)
-            .background(Neon.Panel).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent))).padding(12.dp),
+        modifier.onFocusChanged { if (it.hasFocus) onFocused() }.neonClickable(shape, glow = false, color = color, onLongClick = onMenu, onClick = onClick)
+            .background(Neon.Panel.copy(alpha = 0.72f)).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent))).padding(12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (system == null || look == null) {
-            Text(str(R.string.library), maxLines = 1, style = MaterialTheme.typography.titleSmall, modifier = Modifier.alpha(if (selected) 1f else 0.6f))
-        } else {
-            val logo = rememberSystemLogo(look, system.slug)
-            if (logo != 0) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(
-                    painterResource(logo), system.name, colorFilter = ColorFilter.tint(Color.White.copy(alpha = if (selected) 0.94f else 0.55f)),
-                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().weight(1f),
-                )
-                if (system.slug in LogosWithoutName) Text(system.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
-            } else SystemIcon(look, system.slug, 30.dp)
-        }
+        if (system == null) Text(str(R.string.library), maxLines = 1, style = MaterialTheme.typography.titleSmall, modifier = Modifier.alpha(if (selected) 1f else 0.6f))
+        else ConsoleLogo(system.slug, system.name, Modifier.fillMaxSize(), alpha = if (selected) 0.94f else 0.55f, iconSize = 30.dp)
     }
 }
 
@@ -179,33 +158,15 @@ private fun LogoCard(system: LibrarySystem?, modifier: Modifier, selected: Boole
 fun HomeContinue(
     library: Library, systems: List<LibrarySystem>,
     onOpenGame: (String) -> Unit, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit,
+    onFocus: (String) -> Unit, onMenu: (String) -> Unit,
 ) {
     val container = LocalContainer.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val played by container.playTimes.played.collectAsState()
     val recent = remember(library, played) { continueGames(library, played) }
     val first = remember { FocusRequester() }
     val keys = keysInUse()
     LaunchedEffect(recent.isEmpty(), keys) { first.takePageFocus() }
-    var offer by remember { mutableStateOf<Pair<LibraryGame, com.vincitikus.brekitt.data.updates.Installable>?>(null) }
-    var core by remember { mutableStateOf<Pair<LibraryGame, MissingCore>?>(null) }
-    fun play(game: LibraryGame) {
-        scope.launch {
-            if (startNow(container, context, game)) return@launch
-            val here = isHere(container, game)
-            if (here) emulatorOf(container, context, game)?.let { container.missingCore(it, game.system, java.io.File(game.fileName)) }?.let { core = game to it; return@launch }
-            val app = com.vincitikus.brekitt.data.updates.AppInstaller.forSystem(game.system)
-            // Only an emulator is missing: it can be got right here. Anything else is settled on the game's page.
-            if (app != null && !canPlay(context, game.system) && here) offer = game to app else onOpenGame(game.key)
-        }
-    }
-    core?.let { (game, missing) ->
-        CoreOffer(missing, onReady = { core = null; play(game) }, onDismiss = { core = null })
-    }
-    offer?.let { (game, app) ->
-        InstallOffer(app, game.system, game.systemName, java.io.File(game.fileName), onReady = { offer = null; play(game) }, onDismiss = { offer = null })
-    }
+    val play = rememberPlayer(onOpenGame)
 
     Column(Modifier.fillMaxSize().padding(top = 4.dp, bottom = systemBarHeight() + 34.dp)) {
         recent.firstOrNull()?.let { game ->
@@ -214,7 +175,8 @@ fun HomeContinue(
                 CoverImage(
                     game.coverUrl, game.title,
                     Modifier.fillMaxHeight().aspectRatio(0.72f).focusRequester(first)
-                        .neonClickable(shape) { play(game) }
+                        .onFocusChanged { if (it.hasFocus) onFocus(game.key) }
+                        .neonClickable(shape, onLongClick = { onMenu(game.key) }) { play(game) }
                         .clip(shape).background(Neon.Panel),
                 )
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
@@ -233,7 +195,9 @@ fun HomeContinue(
                     recent.drop(1).forEach { other ->
                         CoverImage(
                             other.coverUrl, other.title,
-                            Modifier.fillMaxHeight().aspectRatio(0.72f).neonClickable(RoundedCornerShape(10.dp)) { onOpenGame(other.key) }
+                            Modifier.fillMaxHeight().aspectRatio(0.72f)
+                                .onFocusChanged { if (it.hasFocus) onFocus(other.key) }.neonClickable(RoundedCornerShape(10.dp), onLongClick = { onMenu(other.key) }) { play(other) }
+                                
                                 .clip(RoundedCornerShape(10.dp)).background(Neon.Panel),
                         )
                     }
@@ -243,8 +207,8 @@ fun HomeContinue(
         SectionTitle(str(R.string.consoles), Modifier.padding(start = 24.dp, bottom = 4.dp))
         val cards: @Composable (Modifier) -> Unit = { size ->
             LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item(key = LibraryKey) { LogoCard(null, if (recent.isEmpty()) size.focusRequester(first) else size, onClick = onOpenLibrary) }
-                items(systems, key = { it.slug }) { system -> LogoCard(system, size) { onOpenSystem(system.slug) } }
+                item(key = LibraryKey) { LogoCard(null, if (recent.isEmpty()) size.focusRequester(first) else size, onFocused = { onFocus(LibraryKey) }, onMenu = {}, onClick = onOpenLibrary) }
+                items(systems, key = { it.slug }) { system -> LogoCard(system, size, onFocused = { onFocus(system.slug) }, onMenu = { onMenu(system.slug) }) { onOpenSystem(system.slug) } }
             }
         }
         cards(Modifier.size(width = 128.dp, height = 92.dp))
@@ -260,14 +224,20 @@ private val ArrowKeys = setOf(FocusDirection.Left, FocusDirection.Right, FocusDi
 @Composable
 fun HomeSideList(
     library: Library, systems: List<LibrarySystem>,
-    onOpenGame: (String) -> Unit, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit,
+    onOpenGame: (String) -> Unit, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit, onOpenShop: (String) -> Unit,
+    onFocus: (String) -> Unit, onMenu: (String) -> Unit,
 ) {
     val container = LocalContainer.current
     val badges by container.badges.collectAsState()
+    val consoles by container.consoles.collectAsState()
+    val play = rememberPlayer(onOpenGame)
     // An empty name stands for all games.
     var selected by rememberSaveable { mutableStateOf(systems.firstOrNull()?.slug.orEmpty()) }
     val current = systems.firstOrNull { it.slug == selected }
-    val games = remember(library, selected) { if (selected.isEmpty()) library.games else library.games.filter { it.system == selected } }
+    // All Games shows everything there is; a console what can be played right now, after the card of its shop.
+    val games = if (selected.isEmpty()) library.games else consoles?.get(selected)?.here.orEmpty()
+    val shop = selected.isNotEmpty() && consoles?.get(selected)?.shop == true
+    val firstGame = remember { FocusRequester() }
     val first = remember { FocusRequester() }
     val state = rememberLazyListState()
     val keys = keysInUse()
@@ -292,11 +262,11 @@ fun HomeSideList(
             items(systems, key = { it.slug }) { system ->
                 LogoCard(
                     system, Modifier.fillMaxWidth().height(50.dp).then(start(system.slug)),
-                    selected = system.slug == selected, onFocused = { selected = system.slug },
+                    selected = system.slug == selected, onFocused = { selected = system.slug; onFocus(system.slug) }, onMenu = { onMenu(system.slug) },
                 ) { onOpenSystem(system.slug) }
             }
             item(key = LibraryKey) {
-                LogoCard(null, Modifier.fillMaxWidth().height(50.dp).then(start(LibraryKey)), selected = selected.isEmpty(), onFocused = { selected = "" }, onClick = onOpenLibrary)
+                LogoCard(null, Modifier.fillMaxWidth().height(50.dp).then(start(LibraryKey)), selected = selected.isEmpty(), onFocused = { selected = ""; onFocus(LibraryKey) }, onMenu = {}, onClick = onOpenLibrary)
             }
         }
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
@@ -305,16 +275,28 @@ fun HomeSideList(
                     current?.name ?: str(R.string.library), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
                 )
-                Pill(gamesCount(games.size), current?.let { systemLook(it.slug, it.name).color } ?: Neon.Highlight)
+                Pill(if (selected.isEmpty()) gamesCount(games.size) else str(R.string.installed_count, games.size), current?.let { systemLook(it.slug, it.name).color } ?: Neon.Highlight)
             }
-            if (games.isEmpty()) Text(
-                str(R.string.empty_games), color = Neon.TextDim, textAlign = TextAlign.Center,
+            if (games.isEmpty() && !shop) Text(
+                str(if (selected.isEmpty()) R.string.empty_games else R.string.empty_installed), color = Neon.TextDim, textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(top = 40.dp, end = 20.dp),
             ) else LazyVerticalGrid(
-                GridCells.Fixed(5), contentPadding = PaddingValues(start = 2.dp, top = 2.dp, end = 20.dp, bottom = systemBarHeight() + 44.dp),
+                GridCells.Fixed(5),
+                // Coming from the consoles, the selector starts on the first game rather than on the shop before it.
+                Modifier.focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Right) firstGame.requestPageFocus() } }.focusGroup(),
+                contentPadding = PaddingValues(start = 2.dp, top = 2.dp, end = 20.dp, bottom = systemBarHeight() + 44.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(games, key = { it.key }) { game -> GameCard(game, badges, showSystem = selected.isEmpty(), onClick = { onOpenGame(game.key) }) }
+                if (shop) item(key = ShopKey) {
+                    ShopCard({ onOpenShop(selected) }, if (games.isEmpty()) Modifier.focusRequester(firstGame) else Modifier, onLongClick = { onMenu(selected) }) { onFocus(ShopKey + selected) }
+                }
+                items(games, key = { it.key }) { game ->
+                    GameCard(
+                        game, badges, showSystem = selected.isEmpty(), onClick = { play(game) },
+                        modifier = if (game === games.first()) Modifier.focusRequester(firstGame) else Modifier,
+                        onFocused = { onFocus(game.key) }, onLongClick = { onMenu(game.key) },
+                    )
+                }
             }
         }
     }

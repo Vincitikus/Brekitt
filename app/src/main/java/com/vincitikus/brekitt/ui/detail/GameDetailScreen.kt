@@ -354,7 +354,7 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
 
     /** The console's chosen emulator when it is still installed, else the only one there is. */
     fun defaultEmulator(found: List<InstalledEmulator>): InstalledEmulator? {
-        val chosen = ui.value.game?.let { container.settings.current.prefs.emulators[it.system] }
+        val chosen = ui.value.game?.let { container.settings.current.emulatorFor(it.key, it.system) }
         return found.firstOrNull { it.emulator.id == chosen } ?: found.singleOrNull()
     }
 

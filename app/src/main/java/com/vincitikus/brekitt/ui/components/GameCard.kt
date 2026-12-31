@@ -50,13 +50,14 @@ fun GameCard(
     onFocused: () -> Unit = {},
     /** While games are being picked: whether this one is. Null outside of picking. */
     picked: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     Box(
         modifier
             .aspectRatio(0.72f)
             .onFocusChanged { if (it.isFocused) onFocused() }
-            .neonClickable(shape, onClick = onClick)
+            .neonClickable(shape, onLongClick = onLongClick, onClick = onClick)
             .clip(shape)
             .background(Neon.Panel),
     ) {

@@ -12,6 +12,9 @@ class GameBadges(
     /** Whether it is on this device: in the ROM folder, or in another folder the user added as a source. */
     fun isInstalled(game: LibraryGame): Boolean = isInRomFolder(game) || game.localPath != null
 
+    /** Whether it can be played without a download: installed, or a game of the user's Steam account. */
+    fun isHere(game: LibraryGame): Boolean = isInstalled(game) || game.system == com.vincitikus.brekitt.data.steam.Steam.System
+
     /** Only what is in the ROM folder is the app's to delete. */
     fun isInRomFolder(game: LibraryGame): Boolean = installed.find(game.system, game.fileName, game.siblings) != null
 
@@ -24,4 +27,14 @@ class GameBadges(
 
     fun isFavorite(game: LibraryGame): Boolean = game.key in favorites
     fun download(game: LibraryGame): DownloadEntity? = downloads[game.key]
+}
+
+/** A console's games that can be played on this device right now, in the library's order, and whether its sources have any to download. */
+class ConsoleGames(val here: List<LibraryGame>, val shop: Boolean) {
+    companion object {
+        val None = ConsoleGames(emptyList(), false)
+
+        fun of(library: Library, badges: GameBadges): Map<String, ConsoleGames> =
+            library.games.groupBy { it.system }.mapValues { (_, games) -> ConsoleGames(games.filter(badges::isHere), games.any { it.downloadable }) }
+    }
 }

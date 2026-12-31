@@ -51,6 +51,17 @@ object Steam {
     /** The tall picture Steam shows in its own library. Newer games may not have one at this address. */
     fun cover(appId: Int): String = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/$appId/library_600x900.jpg"
 
+    /** The pictures Steam's own library uses. */
+    fun art(appId: Int): Map<com.vincitikus.brekitt.data.art.ArtKind, List<String>> {
+        val base = cover(appId).substringBeforeLast('/')
+        return mapOf(
+            com.vincitikus.brekitt.data.art.ArtKind.Logo to listOf("$base/logo.png"),
+            com.vincitikus.brekitt.data.art.ArtKind.Background to listOf("$base/library_hero.jpg"),
+            com.vincitikus.brekitt.data.art.ArtKind.Cover to listOf(cover(appId)),
+            com.vincitikus.brekitt.data.art.ArtKind.Screenshot to listOf("$base/header.jpg"),
+        )
+    }
+
     fun launcher(context: Context): String? = Launchers.firstOrNull { name ->
         runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess
     }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="add_to_shelf">Add To A Shelf</string>
     <string name="app_name" translatable="false">Brekitt</string>
     <string name="about_art">Box art</string>
     <string name="about_art_detail">Covers come from your RomM server, or from the libretro thumbnails project for other sources.</string>
@@ -46,6 +47,34 @@
     <string name="allow_http_detail">Lets the app use plain http servers, as most home servers are.</string>
     <string name="app_log">App Log</string>
     <string name="app_log_cleared">The app log was cleared.</string>
+    <string name="art_all_games">Get Art For All Games</string>
+    <string name="art_background">Background</string>
+    <string name="art_cartridge">Cartridge</string>
+    <string name="art_cover">Cover</string>
+    <string name="art_for">%1$s For %2$s</string>
+    <string name="art_from_device">This Device</string>
+    <string name="art_from_romm">Your RomM</string>
+    <string name="art_from_steamgriddb" translatable="false">SteamGridDB</string>
+    <string name="art_key_added">Key added</string>
+    <string name="art_key_hint">Your free key is at steamgriddb.com/profile/preferences/api</string>
+    <string name="art_key_missing">Add your free key to get more pictures</string>
+    <string name="art_key_refused">SteamGridDB did not accept this key.</string>
+    <string name="art_logo">Logo</string>
+    <string name="art_missing">Get Missing Art</string>
+    <string name="art_missing_done">%1$d Pictures Added</string>
+    <string name="art_missing_failed">Stopped. %1$d Pictures Added</string>
+    <string name="art_missing_running">Looking… %1$d Of %2$d</string>
+    <string name="art_no_picker">This device has no app to pick a picture with.</string>
+    <string name="art_none">No pictures found here.</string>
+    <string name="art_original">Original</string>
+    <string name="art_reset">Put All Originals Back</string>
+    <string name="art_reset_confirm">Put Back</string>
+    <string name="art_reset_console">The pictures you picked for this console and its games will be removed.</string>
+    <string name="art_reset_game">The pictures you picked for this game will be removed.</string>
+    <string name="art_screenshot">Screenshot</string>
+    <string name="art_unreachable">The pictures could not be loaded. Try again later.</string>
+    <string name="art_unreadable">This picture could not be read.</string>
+    <string name="art_use">Use This One</string>
     <string name="auto_sync">Automatic sync</string>
     <string name="auto_sync_detail">Every third time the app opens, and once a week</string>
     <string name="beta_updates">Beta Versions</string>
@@ -98,6 +127,8 @@
     <string name="console_folder">Folder name</string>
     <string name="console_games_default">Back Inside The ROM Folder</string>
     <string name="console_games_folder">Games Folder</string>
+    <string name="console_settings">Console Settings</string>
+    <string name="console_settings_detail">Emulator, games folder and BIOS folder</string>
     <string name="consoles">Consoles</string>
     <string name="consoles_subtitle">Folder and unzip options for each console</string>
     <string name="controller_buttons">Controller Buttons</string>
@@ -106,6 +137,27 @@
     <string name="controller_pick">Pick Your Preferred Controller Layout</string>
     <string name="delete_text">\"%1$s\" will be deleted from your ROM folder. You can download it again later.</string>
     <string name="delete_text_extras">Its updates and DLC in the game\'s folder are deleted too.</string>
+    <string name="edit_art">Edit Art</string>
+    <string name="edit_art_console">Logo and background</string>
+    <string name="edit_art_game">Cover, background, logo, screenshot, cartridge</string>
+    <string name="edit_console">Edit Console</string>
+    <string name="edit_game">Edit Game</string>
+    <string name="favorite_add">Add To Favorites</string>
+    <string name="favorite_remove">Remove From Favorites</string>
+    <string name="game_emulator_same">Same As The Console</string>
+    <string name="game_info">Game Info</string>
+    <string name="game_settings">Game Settings</string>
+    <string name="game_settings_detail">Emulator and folder</string>
+    <string name="installed_count">%1$d Installed</string>
+    <string name="layout_console_list">Console List</string>
+    <string name="pad_fn_edit">Edit Card</string>
+    <string name="pad_fn_views">Views</string>
+    <string name="refresh_console">Refresh This Console</string>
+    <string name="refresh_console_detail">Looks for new games in your sources</string>
+    <string name="shop">Shop</string>
+    <string name="shop_detail">Your library</string>
+    <string name="shop_of">Shop · %1$s</string>
+    <string name="shop_open">Open Shop</string>
     <string name="update_game_title">Update %1$s?</string>
     <string name="update_game_here">On this device: %1$s</string>
     <string name="update_game_new">New: %1$s</string>
@@ -266,13 +318,11 @@
     <string name="pad_fn_back">Back</string>
     <string name="pad_fn_back_exit">Back / Exit</string>
     <string name="pad_fn_downloads">Downloads</string>
-    <string name="pad_fn_favorite">Favorite</string>
     <string name="pad_fn_move">Move</string>
     <string name="pad_fn_open">Open</string>
     <string name="pad_fn_open_game">Open Game</string>
     <string name="pad_fn_quick_menu">Quick Menu</string>
     <string name="pad_fn_search">Search</string>
-    <string name="pad_fn_shelves">Shelves</string>
     <string name="pad_fn_switch_tabs">Switch Tabs</string>
     <string name="pad_fn_zoom_in">Zoom In</string>
     <string name="pad_fn_zoom_out">Zoom Out</string>
@@ -556,6 +606,11 @@
     <string name="vibration_detail">A short buzz when you select or go back.</string>
     <string name="view_app_log">View App Log</string>
     <string name="view_app_log_detail">What the app did and what went wrong, newest at the bottom.</string>
+    <string name="view_cartridges">Cartridges</string>
+    <string name="view_covers">Covers</string>
+    <string name="view_games">Games</string>
+    <string name="view_titles">Titles</string>
+    <string name="views">Views</string>
     <string name="welcome_text">Browse your game collection and download straight to your ROM folders.</string>
     <string name="welcome_title">Welcome to Brekitt</string>
     <string name="zoom_in">Larger covers</string>
