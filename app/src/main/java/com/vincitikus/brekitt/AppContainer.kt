@@ -2,6 +2,7 @@ package com.vincitikus.brekitt
 
 import android.content.Context
 import androidx.room.Room
+import com.vincitikus.brekitt.data.art.ArtStore
 import com.vincitikus.brekitt.data.bios.BiosInstaller
 import com.vincitikus.brekitt.data.bios.BiosRepository
 import com.vincitikus.brekitt.data.db.AppDatabase
@@ -32,6 +33,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -131,7 +134,10 @@ class AppContainer(
         GameBadges(snapshot, favorites, queue.associateBy { it.gameKey })
     }.stateIn(appScope, SharingStarted.Eagerly, GameBadges())
 
-    val covers = CoverPreloader(context, library, appScope)
+    /** Every picture the app shows from a server. The backup folder is left out of it: art can be fetched again. */
+    val art by lazy { ArtStore(httpClient, File(context.noBackupFilesDir, "art"), { settings.current.sources }, appScope) }
+
+    val covers = CoverPreloader({ library.library.filterNotNull().first().games.mapNotNull { it.coverUrl }.distinct() }, { art }, appScope)
 
     val backup = ConfigBackup(settings, database, shelves)
 

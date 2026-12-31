@@ -1,0 +1,55 @@
+package com.vincitikus.brekitt.data.art
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Build
+import androidx.core.graphics.scale
+import java.io.ByteArrayOutputStream
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * Makes a picture as small as it can be without looking worse on a handheld's screen. Servers
+ * hand out box art as large PNG files; as WebP, which every supported Android version reads and
+ * writes, it takes about a tenth of the room.
+ */
+object ArtShrinker {
+    /** Below this a picture is kept as it came. Small ones are often pixel art, which would blur. */
+    private const val LightBytes = 48 * 1024
+    private const val LongSide = 1080
+    /** Wide pictures can fill the whole screen. */
+    private const val WideLongSide = 1920
+    private const val Quality = 80
+
+    /** Null when [bytes] are not a picture. */
+    fun shrink(bytes: ByteArray): ByteArray? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val width = bounds.outWidth
+        val height = bounds.outHeight
+        if (width <= 0 || height <= 0) return null
+        if (bytes.size <= LightBytes) return bytes
+        val limit = if (width >= height * 1.5) WideLongSide else LongSide
+        val shrink = max(width, height).toDouble() / limit
+        val smaller = try {
+            encode(bytes, width, height, shrink)
+        } catch (_: OutOfMemoryError) {
+            null
+        }
+        return smaller?.takeIf { it.size < bytes.size } ?: bytes
+    }
+
+    private fun encode(bytes: ByteArray, width: Int, height: Int, shrink: Double): ByteArray? {
+        // Reading in at half or a quarter of the size saves memory; it never goes below the wanted size.
+        val sample = Integer.highestOneBit(shrink.toInt().coerceAtLeast(1))
+        val read = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val sized = if (shrink <= 1) read else read.scale((width / shrink).roundToInt().coerceAtLeast(1), (height / shrink).roundToInt().coerceAtLeast(1))
+        val out = ByteArrayOutputStream()
+        @Suppress("DEPRECATION")
+        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+        val done = sized.compress(format, Quality, out)
+        if (sized !== read) read.recycle()
+        sized.recycle()
+        return if (done) out.toByteArray() else null
+    }
+}

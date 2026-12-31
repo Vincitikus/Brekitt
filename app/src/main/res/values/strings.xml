@@ -131,9 +131,15 @@
     <string name="detail_screenshots">Screenshots</string>
     <string name="download_all">Download All</string>
     <string name="download_all_sure">Are you sure you want to download all games from your sources?</string>
+    <string name="auto_covers">Automatic Covers</string>
+    <string name="auto_covers_detail">Downloads your library\'s covers in the background, on Wi-Fi only.</string>
     <string name="download_covers">Download all covers</string>
     <string name="download_covers_detail">Keeps cover art on this device so browsing works offline.</string>
     <string name="download_covers_progress">%1$d of %2$d covers</string>
+    <string name="saved_pictures">Saved pictures</string>
+    <string name="saved_pictures_confirm">Covers and other pictures are deleted from this device. They come back as you browse, while your server can be reached. Automatic Covers is switched off.</string>
+    <string name="saved_pictures_delete">Delete Pictures</string>
+    <string name="saved_pictures_detail">%1$s on this device</string>
     <string name="download_retrying">Retrying (%1$d of %2$d)…</string>
     <string name="downloads_clear">Clear finished</string>
     <string name="downloads_empty">No downloads yet. Pick a game and press Download.</string>

@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LockOpen
@@ -53,6 +55,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,6 +84,8 @@ import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.onboarding.RetroAccountDialog
 import com.vincitikus.brekitt.ui.components.ChoiceDialog
 import com.vincitikus.brekitt.ui.components.ConfirmBackLegend
+import com.vincitikus.brekitt.data.download.formatBytes
+import com.vincitikus.brekitt.data.library.CoverWorker
 import com.vincitikus.brekitt.ui.components.ConfirmDialog
 import com.vincitikus.brekitt.ui.components.NeonTopBar
 import com.vincitikus.brekitt.ui.components.PadButton
@@ -108,7 +113,9 @@ suspend fun resetApp(container: AppContainer) {
     withContext(Dispatchers.IO) {
         container.database.clearAllTables()
         AppLog.clear(container.context)
-        container.context.cacheDir.resolve("covers").deleteRecursively()
+        CoverWorker.cancel(container.context)
+        container.covers.cancel()
+        container.art.clear()
         container.certificates.clear()
         container.playTimes.clear()
         container.bios.retainSources(emptyList())
@@ -131,6 +138,8 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
     val prefs = settings.prefs
     val sync by container.sync.state.collectAsState()
     val covers by container.covers.progress.collectAsState()
+    var artBytes by remember { mutableStateOf(0L) }
+    LaunchedEffect(covers.running, covers.done / 50) { artBytes = withContext(Dispatchers.IO) { container.art.sizeBytes } }
     val certificates by container.certificates.state.collectAsState()
     val steamGames by container.steam.games.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -286,11 +295,18 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                             Icons.Filled.VerifiedUser, str(R.string.certificates),
                             if (certificates.count > 0) str(R.string.certificates_count, certificates.count) else str(R.string.certificates_detail),
                         ) { dialog = "certificates" }
+                        SwitchRow(Icons.Filled.Wifi, str(R.string.auto_covers), str(R.string.auto_covers_detail), prefs.autoCovers) { v ->
+                            if (!v) { CoverWorker.cancel(context); container.covers.cancel() }
+                            update { it.copy(autoCovers = v) }
+                        }
                         SettingRow(
                             Icons.Filled.Image, str(R.string.download_covers),
                             if (covers.running || covers.total > 0) str(R.string.download_covers_progress, covers.done + covers.failed, covers.total)
                             else str(R.string.download_covers_detail),
                         ) { if (covers.running) container.covers.cancel() else container.covers.start() }
+                        SettingRow(
+                            Icons.Filled.PhotoLibrary, str(R.string.saved_pictures), str(R.string.saved_pictures_detail, formatBytes(artBytes)),
+                        ) { if (artBytes > 0) dialog = "pictures" }
                         SettingRow(Icons.Filled.EmojiEvents, str(R.string.retro_title), prefs.raUser.ifBlank { str(R.string.retro_not_set) }) { dialog = "retro" }
                         SettingRow(Icons.Filled.Cloud, str(R.string.steam_title), steamGames.size.takeIf { prefs.steamId.isNotBlank() }?.let { gamesCount(it) } ?: str(R.string.retro_not_set)) { dialog = "steam" }
                         SectionTitle(str(R.string.settings_updates))
@@ -371,6 +387,18 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
         "clearLog" -> ConfirmDialog(
             str(R.string.clear_app_log), str(R.string.clear_app_log_confirm), str(R.string.action_clear),
             onConfirm = { close(); clearLog() }, onDismiss = ::close, destructive = true,
+        )
+        "pictures" -> ConfirmDialog(
+            str(R.string.saved_pictures), str(R.string.saved_pictures_confirm), str(R.string.saved_pictures_delete),
+            onConfirm = {
+                close()
+                CoverWorker.cancel(context)
+                container.covers.cancel()
+                // Otherwise all of them would be back shortly.
+                update { it.copy(autoCovers = false) }
+                scope.launch { artBytes = withContext(Dispatchers.IO) { container.art.clear(); container.art.sizeBytes } }
+            },
+            onDismiss = ::close, destructive = true,
         )
         "reset" -> ConfirmDialog(
             str(R.string.reset_app), str(R.string.reset_app_confirm), str(R.string.reset_app),
