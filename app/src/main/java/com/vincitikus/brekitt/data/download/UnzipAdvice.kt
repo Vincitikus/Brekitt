@@ -38,8 +38,6 @@ object UnzipAdvice {
 
     private val NeedFiles = listOf(
         Standalone("Dolphin", listOf("org.dolphinemu.dolphinemu"), setOf("ngc", "wii", "triforce")),
-        Standalone("DuckStation", listOf("com.github.stenzek.duckstation"), setOf("psx")),
-        Standalone("NetherSX2", listOf("xyz.aethersx2.android"), setOf("ps2")),
         Standalone("PPSSPP", listOf("org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"), setOf("psp")),
         Standalone("Eden", listOf("dev.eden.eden_emulator", "dev.legacy.eden_emulator"), setOf("switch", "switch-2")),
         Standalone("Cemu", listOf("info.cemu.cemu"), setOf("wiiu")),

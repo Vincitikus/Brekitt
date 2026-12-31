@@ -31,8 +31,9 @@ class PlayTest {
 
     @Test fun onlyInstalledEmulatorsAreOfferedAndStandaloneOnesComeFirst() {
         assertTrue(EmulatorCatalog.installed(context, "psx").isEmpty())
-        install("com.retroarch.aarch64", "com.github.stenzek.duckstation", "org.dolphinemu.dolphinemu")
-        assertEquals(listOf("DuckStation", "RetroArch"), EmulatorCatalog.installed(context, "psx").map { it.emulator.name })
+        install("com.retroarch.aarch64", "org.ppsspp.ppsspp", "org.dolphinemu.dolphinemu")
+        assertEquals(listOf("RetroArch"), EmulatorCatalog.installed(context, "psx").map { it.emulator.name })
+        assertEquals(listOf("PPSSPP", "RetroArch"), EmulatorCatalog.installed(context, "psp").map { it.emulator.name })
         assertEquals(listOf("RetroArch"), EmulatorCatalog.installed(context, "snes").map { it.emulator.name })
         assertEquals(listOf("Dolphin"), EmulatorCatalog.installed(context, "ngc").map { it.emulator.name })
         // RetroArch has no Switch core, so it is not offered for a Switch game.
@@ -59,7 +60,8 @@ class PlayTest {
     }
 
     @Test fun theEmulatorToGetIsTheConsolesOwnBeforeRetroArchAndEveryCoreHasTheNameRetroArchLists() {
-        assertEquals("DuckStation", EmulatorCatalog.preferred("psx")!!.name)
+        assertEquals("RetroArch", EmulatorCatalog.preferred("psx")!!.name)
+        assertEquals("ARMSX2", EmulatorCatalog.preferred("ps2")!!.name)
         assertEquals("M64Plus FZ", EmulatorCatalog.preferred("n64")!!.name)
         assertEquals("RetroArch", EmulatorCatalog.preferred("sega-pico")!!.name)
         // The ScummVM app takes no games from other apps.
