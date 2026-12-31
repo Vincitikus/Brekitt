@@ -38,4 +38,15 @@ class RetroArchOptionsTest {
         assertFalse(RetroArchOptions.prepare("snes9x", shared.root))
         assertTrue(shared.root.list()!!.isEmpty())
     }
+
+    @Test fun theGx4000IsPickedForItsOwnGamesOnly() {
+        val common = File(shared.root, "RetroArch/config/cap32/cap32.opt").apply { parentFile!!.mkdirs(); writeText("cap32_model = \"464\"\ncap32_scr_crop = \"enabled\"\n") }
+        val game = File(shared.root, "roms/amstrad-gx4000/Pang.cpr")
+        assertTrue(RetroArchOptions.prepare("cap32", shared.root, "amstrad-gx4000", game))
+        val own = File(common.parentFile, "amstrad-gx4000.opt")
+        assertEquals("cap32_scr_crop = \"enabled\"\ncap32_model = \"6128+\"\n", own.readText())
+        assertFalse(RetroArchOptions.prepare("cap32", shared.root, "amstrad-gx4000", game))
+        assertFalse(RetroArchOptions.prepare("cap32", shared.root, "acpc", File(shared.root, "roms/acpc/Game.dsk")))
+        assertTrue("464" in common.readText())
+    }
 }

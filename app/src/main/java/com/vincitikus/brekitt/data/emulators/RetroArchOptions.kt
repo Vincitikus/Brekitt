@@ -3,7 +3,7 @@ package com.vincitikus.brekitt.data.emulators
 import java.io.File
 
 /**
- * Core options a game cannot start without on some devices, put where RetroArch reads them.
+ * Core options a game cannot start without, put where RetroArch reads them.
  *
  * Only an option that has no value yet is written: one the user or RetroArch has set stays as it is.
  */
@@ -16,14 +16,34 @@ object RetroArchOptions {
         "scummvm" to Option("ScummVM", "scummvm_video_hw_acceleration", "disabled"),
     )
 
-    /** Prepares [core]. [shared] is the device's shared storage. True when something was written. */
-    fun prepare(core: String, shared: File): Boolean {
+    /** For consoles that share their core with another one, which must keep its own value. */
+    private val NeededBySystem = mapOf(
+        // The core is an Amstrad CPC, and only this model of it has the console's cartridge slot.
+        "amstrad-gx4000" to Option("cap32", "cap32_model", "6128+"),
+    )
+
+    /** Prepares [core] for [game] of [system]. [shared] is the device's shared storage. True when something was written. */
+    fun prepare(core: String, shared: File, system: String? = null, game: File? = null): Boolean {
+        val own = NeededBySystem[system]
+        val folder = game?.parentFile?.name
+        if (own != null && folder != null) {
+            // RetroArch reads the options of the game's folder instead of the core's, so those are taken along.
+            val common = File(shared, "RetroArch/config/${own.folder}/${own.folder}.opt")
+            val others = if (common.isFile) common.readLines().filter { it.isNotBlank() && keyOf(it) != own.key }.joinToString("") { "$it\n" } else ""
+            return write(File(shared, "RetroArch/config/${own.folder}/$folder.opt"), own, others)
+        }
         val option = Needed[core] ?: return false
-        val file = File(shared, "RetroArch/config/${option.folder}/${option.folder}.opt")
-        val now = if (file.isFile) file.readText() else ""
-        if (now.lineSequence().any { it.substringBefore('=').trim() == option.key }) return false
+        return write(File(shared, "RetroArch/config/${option.folder}/${option.folder}.opt"), option)
+    }
+
+    private fun keyOf(line: String) = line.substringBefore('=').trim()
+
+    /** Adds [option] to [file], which starts as [new] when it is not there yet. */
+    private fun write(file: File, option: Option, new: String = ""): Boolean {
+        val now = if (file.isFile) file.readText() else new
+        if (now.lineSequence().any { keyOf(it) == option.key }) return false
         file.parentFile?.mkdirs()
-        file.appendText((if (now.isEmpty() || now.endsWith("\n")) "" else "\n") + "${option.key} = \"${option.value}\"\n")
+        file.writeText(now + (if (now.isEmpty() || now.endsWith("\n")) "" else "\n") + "${option.key} = \"${option.value}\"\n")
         return true
     }
 }

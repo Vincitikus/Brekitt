@@ -81,7 +81,8 @@ object FolderScanner {
      */
     private fun isUnpackedGame(entries: List<RemoteEntry>, gameFiles: List<RemoteEntry>): Boolean {
         if (entries.size > 1 && entries.any { !it.isDirectory && it.name.lowercase() in Programs }) return true
-        if (gameFiles.size == 1 && FileNameTags.extension(gameFiles[0].name) in setOf("xex", "xbe", "rpx") && entries.size > 1) return true
+        // A ScummVM game is its data files; the file with that ending only names the game.
+        if (gameFiles.size == 1 && FileNameTags.extension(gameFiles[0].name) in setOf("xex", "xbe", "rpx", "scummvm") && entries.size > 1) return true
         val folders = entries.filter { it.isDirectory }.mapTo(HashSet()) { it.name.lowercase() }
         return "ps3_game" in folders || folders.containsAll(listOf("code", "content", "meta"))
     }
