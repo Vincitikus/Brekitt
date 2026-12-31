@@ -53,6 +53,8 @@ import com.vincitikus.brekitt.ui.components.LocalControllerStyle
 import com.vincitikus.brekitt.ui.detail.GameDetailScreen
 import com.vincitikus.brekitt.ui.downloads.DownloadsScreen
 import com.vincitikus.brekitt.ui.home.HomeScreen
+import com.vincitikus.brekitt.ui.home.continueGames
+import com.vincitikus.brekitt.ui.home.nextGames
 import com.vincitikus.brekitt.ui.library.LibraryScreen
 import com.vincitikus.brekitt.ui.onboarding.OnboardingScreen
 import com.vincitikus.brekitt.ui.onboarding.RetroSetupScreen
@@ -1101,6 +1103,58 @@ class ScreenshotTest {
         homeWith(com.vincitikus.brekitt.data.settings.HomeLayout.Continue)
         shoot("02-home-continue", "Chrono Trigger") { HomeScreen({}, {}, {}, {}, {}, {}) }
     }
+
+    /** Right goes from the large game to each of the ones beside it, and never up to the buttons at the top. */
+    private fun rightInContinue(name: String) {
+        listOf("Crazy Taxi", "Super").forEach { runCatching { downloaded(it) } }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        homeWith(HomeLayout.Continue)
+        shoot(name, "Chrono Trigger") {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) { HomeScreen({}, {}, {}, {}, {}, {}) }
+        }
+        // A game without a cover says its title as text, one with a cover as the picture's description.
+        fun selected() = compose.onAllNodes(androidx.compose.ui.test.isFocused()).fetchSemanticsNodes().firstNotNullOfOrNull { node ->
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.firstOrNull()?.text
+                ?: node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.firstOrNull()
+        }
+        compose.waitUntil(5_000) { selected() == "Chrono Trigger" }
+        val library = runBlocking { container.library.library.first { it != null }!! }
+        val here = runBlocking { container.consoles.first { it != null }!! }.values.flatMap { it.here }
+        val recent = continueGames(library, container.playTimes.played.value)
+        val games = (recent.take(1) + nextGames(recent, here)).map { it.title }
+        check(games.size >= 4) { games.toString() }
+        val right = games.drop(1).map { press(androidx.compose.ui.input.key.Key.DirectionRight); selected() }
+        org.junit.Assert.assertEquals(games.drop(1), right)
+        // At the end the selector stays, and does not go up to the buttons at the top.
+        press(androidx.compose.ui.input.key.Key.DirectionRight)
+        org.junit.Assert.assertEquals(games.last(), selected())
+        val left = games.dropLast(1).map { press(androidx.compose.ui.input.key.Key.DirectionLeft); selected() }
+        org.junit.Assert.assertEquals(games.dropLast(1).reversed(), left)
+        press(androidx.compose.ui.input.key.Key.DirectionLeft)
+        org.junit.Assert.assertEquals(games.first(), selected())
+        // Up still reaches them, and down the consoles.
+        press(androidx.compose.ui.input.key.Key.DirectionUp)
+        check(selected() !in games) { selected().toString() }
+        press(androidx.compose.ui.input.key.Key.DirectionDown)
+        check(selected() in games) { selected().toString() }
+        press(androidx.compose.ui.input.key.Key.DirectionDown)
+        // On a phone the other games stand below the large one, before the consoles.
+        if (selected() in games) press(androidx.compose.ui.input.key.Key.DirectionDown)
+        check(selected() !in games) { selected().toString() }
+    }
+
+    @Test fun gamesOnTheDeviceFollowThePlayedOnesInContinue() {
+        val games = runBlocking { container.library.library.first { it?.games?.isNotEmpty() == true }!! }.games.distinctBy { it.key }.take(5)
+        val played = listOf(games[3], games[1])
+        org.junit.Assert.assertEquals(listOf(games[1]) + listOf(games[0], games[2]).sortedBy { it.title.lowercase() }, nextGames(played, listOf(games[0], games[1], games[2], games[3])))
+        org.junit.Assert.assertEquals(emptyList<Any>(), nextGames(played.take(1), emptyList()))
+    }
+
+    @Test fun rightInContinueGoesToTheNextGame() = rightInContinue("02-home-continue-right")
+
+    @Test @Config(qualifiers = "w640dp-h360dp-xhdpi") fun rightInContinueOnASmallScreen() = rightInContinue("02-home-continue-right-small")
+
+    @Test @Config(qualifiers = "w400dp-h850dp-xhdpi") fun rightInContinueOnAPhone() = rightInContinue("02-home-continue-right-phone")
 
     @Test fun homeSideList() {
         homeWith(com.vincitikus.brekitt.data.settings.HomeLayout.SideList)
