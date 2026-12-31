@@ -111,6 +111,12 @@ class ArtSitesTest {
         assertEquals(server.url("/cartridge.png").toString(), art[ArtKind.Cartridge]!!.first())
         assertEquals(server.url("/cover.png").toString(), art[ArtKind.Cover]!!.first())
         assertTrue("LaunchBox has what the server lacks", "launchbox" in art[ArtKind.Logo]!!.first())
+        val site = "https://site.example/a.png"
+        container.foundArt.put(metroid.key, mapOf(ArtKind.Logo to site, ArtKind.Cartridge to site))
+        container.gameArt.again()
+        val more = container.gameArt.candidates(metroid)
+        assertTrue("the other sites come after LaunchBox", "launchbox" in more[ArtKind.Logo]!!.first() && site in more[ArtKind.Logo]!!)
+        assertEquals(server.url("/cartridge.png").toString(), more[ArtKind.Cartridge]!!.first())
         container.settings.updatePrefs { it.copy(launchBox = false) }
         withTimeout(10_000) { container.settings.settings.first { !it.prefs.launchBox } }
         container.gameArt.again()

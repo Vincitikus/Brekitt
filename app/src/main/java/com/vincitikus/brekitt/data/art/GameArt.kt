@@ -73,7 +73,7 @@ class GameArt(
         val own = own(game)
         val box = if (useLaunchBox() && Steam.appId(game.key) == null) ofLaunchBox(game) else emptyMap()
         return ArtKind.entries.associateWith { kind ->
-            val sites = listOfNotNull(found.of(game.key, kind)) + box[kind].orEmpty()
+            val sites = box[kind].orEmpty() + listOfNotNull(found.of(game.key, kind))
             // The thumbnail library names its covers after the very file, but may not have them; ArtFinder finds that out.
             (own[kind].orEmpty() + if (kind == ArtKind.Cover) thumbnails(game, kind) + sites else sites + thumbnails(game, kind)).distinct()
         }
