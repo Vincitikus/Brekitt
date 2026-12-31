@@ -71,6 +71,8 @@ data class UserPrefs(
     val simultaneousDownloads: Int = 2,
     /** Hold downloads back while the device is hot. */
     val slowWhenHot: Boolean = true,
+    /** Fetch the covers of the whole library ahead of time, on Wi-Fi. */
+    val autoCovers: Boolean = true,
     /** How often the app was opened since it last synced because of an opening. */
     val opensSinceSync: Int = 0,
     /** Show Install in the Updates and DLC lists. Off until an emulator's install has been seen working on a device. */

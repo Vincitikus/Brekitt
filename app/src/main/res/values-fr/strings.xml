@@ -181,9 +181,15 @@
     <string name="detail_screenshots">Captures d\'écran</string>
     <string name="download_all">Tout télécharger</string>
     <string name="download_all_sure">Voulez-vous vraiment télécharger tous les jeux de vos sources ?</string>
+    <string name="auto_covers">Jaquettes automatiques</string>
+    <string name="auto_covers_detail">Télécharge les jaquettes de votre bibliothèque en arrière-plan, en Wi-Fi uniquement.</string>
     <string name="download_covers">Télécharger toutes les jaquettes</string>
     <string name="download_covers_detail">Conserve les jaquettes sur cet appareil pour naviguer hors ligne.</string>
     <string name="download_covers_progress">%1$d jaquettes sur %2$d</string>
+    <string name="saved_pictures">Images enregistrées</string>
+    <string name="saved_pictures_confirm">Les jaquettes et autres images sont supprimées de cet appareil. Elles reviennent en naviguant, tant que le serveur est joignable. Les jaquettes automatiques sont désactivées.</string>
+    <string name="saved_pictures_delete">Supprimer les images</string>
+    <string name="saved_pictures_detail">%1$s sur cet appareil</string>
     <string name="download_retrying">Nouvel essai (%1$d sur %2$d)…</string>
     <string name="downloads_clear">Effacer les terminés</string>
     <string name="downloads_empty">Aucun téléchargement. Choisissez un jeu et appuyez sur Télécharger.</string>

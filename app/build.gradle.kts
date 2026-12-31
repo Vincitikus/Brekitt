@@ -154,7 +154,6 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     implementation(libs.coil.compose)
-    implementation(libs.coil.okhttp)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.zxing.core)
@@ -163,6 +162,7 @@ dependencies {
     implementation(libs.slf4j.nop)
 
     testImplementation(libs.junit)
+    testImplementation(libs.coil.okhttp)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
     testImplementation(libs.robolectric)

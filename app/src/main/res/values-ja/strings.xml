@@ -181,9 +181,15 @@
     <string name="detail_screenshots">スクリーンショット</string>
     <string name="download_all">すべてダウンロード</string>
     <string name="download_all_sure">ソースにあるすべてのゲームをダウンロードしてもよろしいですか？</string>
+    <string name="auto_covers">カバーの自動取得</string>
+    <string name="auto_covers_detail">Wi-Fi 接続時のみ、ライブラリのカバーをバックグラウンドで取得します。</string>
     <string name="download_covers">すべてのカバーをダウンロード</string>
     <string name="download_covers_detail">カバー画像を端末に保存し、オフラインでも表示できるようにします。</string>
     <string name="download_covers_progress">カバー %1$d / %2$d</string>
+    <string name="saved_pictures">保存した画像</string>
+    <string name="saved_pictures_confirm">カバーなどの画像をこの端末から削除します。サーバーに接続できれば、閲覧時に再び保存されます。カバーの自動取得はオフになります。</string>
+    <string name="saved_pictures_delete">画像を削除</string>
+    <string name="saved_pictures_detail">この端末に %1$s</string>
     <string name="download_retrying">再試行中（%1$d / %2$d）…</string>
     <string name="downloads_clear">完了分を消去</string>
     <string name="downloads_empty">ダウンロードはまだありません。ゲームを選んでダウンロードを押してください。</string>

@@ -1,51 +1,79 @@
 package com.vincitikus.brekitt.data.library
 
-import android.content.Context
-import coil3.SingletonImageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
+import com.vincitikus.brekitt.data.art.ArtStore
+import com.vincitikus.brekitt.data.art.ArtStore.Kept
+import com.vincitikus.brekitt.data.util.AppLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.Mutex
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 data class CoverProgress(val running: Boolean = false, val done: Int = 0, val failed: Int = 0, val total: Int = 0)
 
-/** Downloads every game's cover into the image cache, so browsing offline still shows art. */
-class CoverPreloader(private val context: Context, private val library: LibraryRepository, private val scope: CoroutineScope) {
+/** Puts every game's cover on the device, so all of them show at once and without a connection. Those already there are passed over. */
+class CoverPreloader(private val urls: suspend () -> List<String>, private val art: () -> ArtStore, private val scope: CoroutineScope) {
     private val _progress = MutableStateFlow(CoverProgress())
     val progress: StateFlow<CoverProgress> = _progress.asStateFlow()
-    private var job: Job? = null
+    private val lock = Mutex()
+    @Volatile private var job: Job? = null
 
     fun start() {
-        if (job?.isActive == true) return
-        val urls = library.library.value?.games?.mapNotNull { it.coverUrl }?.distinct().orEmpty()
-        _progress.value = CoverProgress(running = true, total = urls.size)
-        val loader = SingletonImageLoader.get(context)
-        job = scope.launch {
-            val gate = Semaphore(6)
-            urls.map { url ->
-                launch {
-                    gate.withPermit {
-                        // Fetch into the disk cache only; decoding thousands of covers would waste memory.
-                        val request = ImageRequest.Builder(context).data(url).memoryCachePolicy(CachePolicy.DISABLED).size(1, 1).build()
-                        val ok = loader.execute(request) is SuccessResult
-                        _progress.update { if (ok) it.copy(done = it.done + 1) else it.copy(failed = it.failed + 1) }
-                    }
-                }
-            }.forEach { it.join() }
+        scope.launch { fill() }
+    }
+
+    /** Returns when all are there, the room for pictures is used up, the server is gone, or someone cancelled. */
+    suspend fun fill() {
+        if (!lock.tryLock()) return
+        try {
+            _progress.value = CoverProgress(running = true)
+            coroutineScope { job = launch { fetchAll() } }
+        } finally {
+            job = null
             _progress.update { it.copy(running = false) }
+            lock.unlock()
         }
     }
 
     fun cancel() {
         job?.cancel()
-        _progress.update { it.copy(running = false) }
+    }
+
+    private suspend fun fetchAll() {
+        val seen = HashSet<String>()
+        val failuresInARow = AtomicInteger()
+        while (true) {
+            // Asked again after each round: a sync may have brought in more games meanwhile.
+            val queue = ConcurrentLinkedQueue(urls().filter(seen::add))
+            if (queue.isEmpty()) return
+            _progress.update { it.copy(total = it.total + queue.size) }
+            coroutineScope {
+                repeat(Parallel) {
+                    launch {
+                        while (failuresInARow.get() < GiveUpAfter && art().hasRoom) {
+                            val kept = art().keep(queue.poll() ?: break)
+                            if (kept == Kept.Failed) failuresInARow.incrementAndGet() else failuresInARow.set(0)
+                            _progress.update { if (kept == Kept.Saved) it.copy(done = it.done + 1) else it.copy(failed = it.failed + 1) }
+                        }
+                    }
+                }
+            }
+            if (queue.isNotEmpty()) {
+                AppLog.info("Art", "Stopped fetching covers with ${queue.size} to go: " + if (art().hasRoom) "the server does not answer" else "the room for pictures is used up")
+                return
+            }
+        }
+    }
+
+    private companion object {
+        /** Few enough that games download and the server answers as usual. */
+        const val Parallel = 4
+        const val GiveUpAfter = 20
     }
 }

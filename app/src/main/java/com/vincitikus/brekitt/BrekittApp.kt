@@ -8,13 +8,17 @@ import android.os.Bundle
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
-import coil3.disk.DiskCache
-import coil3.disk.directory
-import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.vincitikus.brekitt.data.art.artFrom
+import com.vincitikus.brekitt.data.art.forgetArt
+import com.vincitikus.brekitt.data.library.CoverWorker
 import com.vincitikus.brekitt.data.library.LibrarySyncWorker
 import com.vincitikus.brekitt.data.util.AppLog
 import com.vincitikus.brekitt.data.util.CrashLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 class BrekittApp : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
@@ -35,6 +39,16 @@ class BrekittApp : Application(), SingletonImageLoader.Factory {
         // Pick up a queue that was interrupted when the app was last closed.
         container.downloads.startWorker()
         LibrarySyncWorker.schedule(this)
+        // Where versions up to 0.5.2 kept covers, in their full size.
+        container.appScope.launch(Dispatchers.IO) { cacheDir.resolve("covers").deleteRecursively() }
+        // At every start with a library, after every sync, and when the user switches it on.
+        container.appScope.launch {
+            combine(container.settings.settings, container.sync.state) { settings, sync ->
+                Triple(settings.prefs.autoCovers, settings.prefs.lastSyncAt, sync.running)
+            }.distinctUntilChanged().collect { (wanted, syncedAt, syncing) ->
+                if (wanted && syncedAt > 0 && !syncing) CoverWorker.schedule(this@BrekittApp)
+            }
+        }
         AppLog.info("App", "App ready")
     }
 
@@ -67,17 +81,16 @@ class BrekittApp : Application(), SingletonImageLoader.Factory {
             AppLog.info("App", "${activity.localClassName} closed" + if (activity.isFinishing) " (finished)" else " (by the system or a configuration change)")
     }
 
-    /** Covers load through the app's HTTP client, so art hosted on a signed-in server gets its credentials. */
+    /** Pictures come from the app's own store, which loads them through its HTTP client, so a signed-in server gets its credentials. */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.httpClient })) }
-            .diskCache { DiskCache.Builder().directory(cacheDir.resolve("covers")).maxSizeBytes(CoverCacheBytes).build() }
+            .artFrom { container.art }
             .crossfade(true)
             .build()
+            .also { loader -> container.art.onChanged = loader::forgetArt }
 
     companion object {
         const val DownloadChannel = "downloads"
         const val InstallChannel = "installs"
-        const val CoverCacheBytes = 1024L * 1024 * 1024
     }
 }

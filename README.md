@@ -17,7 +17,7 @@ A controller-first Android frontend for your game collection. Connect a self-hos
 
 - **Sources:** RomM servers (scan a QR code, type a pairing code, or use an API token or login), SMB shares, FTP/FTPS servers, web folders and local folders. Add as many as you like; they merge into one library, and the same game on several sources shows as one card with source badges.
 - **Fallback addresses:** give a server a home address and an internet address, and the first one that answers is used. File servers on your network can be found automatically.
-- **Offline library:** the game list is kept on the device and synced in the background, so browsing and searching work without a connection. All covers can be downloaded for offline use.
+- **Offline library:** the game list is kept on the device and synced in the background, so browsing and searching work without a connection. Pictures are kept on the device in a small format, so they show at once and without a connection, and your library's covers are fetched ahead on Wi-Fi.
 - **Home:** every console as a neon carousel or a grid, with empty consoles hidden if you like.
 - **Game lists:** All / Installed / Favorites tabs plus your own shelves, search, sort, five cover sizes, and filters for region, language and source in All Games.
 - **Shelves:** your own collections, filled by rules ("title contains mario", "everything on GBA") and by hand, in the order you choose.

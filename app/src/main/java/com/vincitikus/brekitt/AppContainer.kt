@@ -2,6 +2,7 @@ package com.vincitikus.brekitt
 
 import android.content.Context
 import androidx.room.Room
+import com.vincitikus.brekitt.data.art.ArtStore
 import com.vincitikus.brekitt.data.bios.BiosInstaller
 import com.vincitikus.brekitt.data.bios.BiosRepository
 import com.vincitikus.brekitt.data.db.AppDatabase
@@ -32,6 +33,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -144,9 +147,12 @@ class AppContainer(
     val gameArt = com.vincitikus.brekitt.data.art.GameArt(library, artPicks, appScope)
     val steamGridDb = com.vincitikus.brekitt.data.art.SteamGridDb(httpClient, settings, artSite)
 
-    val missingArt = com.vincitikus.brekitt.data.art.MissingArt(httpClient, gameArt, artPicks, steamGridDb, appScope)
+    /** Every picture the app shows from a server. The backup folder is left out of it: art can be fetched again. */
+    val art by lazy { ArtStore(httpClient, File(context.noBackupFilesDir, "art"), { settings.current.sources }, appScope) }
 
-    val covers = CoverPreloader(context, library, appScope)
+    val missingArt = com.vincitikus.brekitt.data.art.MissingArt(gameArt, artPicks, steamGridDb, { art }, appScope)
+
+    val covers = CoverPreloader({ library.library.filterNotNull().first().games.mapNotNull { it.coverUrl }.filter { it.startsWith("http") }.distinct() }, { art }, appScope)
 
     val backup = ConfigBackup(settings, database, shelves)
 
