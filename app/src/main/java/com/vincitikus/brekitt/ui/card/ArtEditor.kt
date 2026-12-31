@@ -1,5 +1,9 @@
 package com.vincitikus.brekitt.ui.card
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -70,6 +74,14 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 /** Where a new picture comes from. */
+/** Android's file browser rather than its photo picker, so that a picture can lie in any folder. It opens in the storage itself, or where the last one was. */
+internal class OpenPictureFile : ActivityResultContracts.OpenDocument() {
+    override fun createIntent(context: Context, input: Array<String>): Intent = super.createIntent(context, input)
+        .putExtra(DocumentsContract.EXTRA_INITIAL_URI, last ?: DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:"))
+
+    companion object { var last: Uri? = null }
+}
+
 private enum class From(val label: Int) { Romm(R.string.art_from_romm), Site(R.string.art_from_steamgriddb), Device(R.string.art_from_device) }
 
 private val ArtKind.label: Int
@@ -106,8 +118,9 @@ internal fun ArtEditor(target: CardTarget, onDismiss: () -> Unit) {
     var problem by remember { mutableStateOf<Int?>(null) }
     DisposableEffect(Unit) { onDispose { container.missingArt.seen() } }
 
-    val device = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val device = rememberLauncherForActivityResult(OpenPictureFile()) { uri ->
         val kind = last
+        if (uri != null) OpenPictureFile.last = uri
         if (uri != null) scope.launch {
             problem = try {
                 val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Nothing to read")
@@ -129,7 +142,7 @@ internal fun ArtEditor(target: CardTarget, onDismiss: () -> Unit) {
         when (from) {
             From.Romm -> picking = kind
             From.Site -> withKey { picking = kind }
-            From.Device -> if (runCatching { device.launch("image/*") }.isFailure) problem = R.string.art_no_picker
+            From.Device -> if (runCatching { device.launch(arrayOf("image/*")) }.isFailure) problem = R.string.art_no_picker
         }
     }
     fun findMissing() = withKey {
