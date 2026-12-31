@@ -79,7 +79,7 @@ enum class Cartridge(
     ),
     /** SG-1000 cartridge, which the SC-3000 uses too. */
     Sg1000(
-        R.drawable.cart_sg1000, 0.7769f, Rect(0.0572f, 0.0f, 0.9657f, 0.6075f), 0.01f, 0f,
+        R.drawable.cart_sg1000, 0.7769f, Rect(0.0572f, 0.0018f, 0.9886f, 0.6075f), 0.01f, 0f,
         "sg1000", "sc3000",
     ),
     /** Master System cartridge. */

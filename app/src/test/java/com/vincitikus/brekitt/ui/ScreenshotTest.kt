@@ -1835,7 +1835,7 @@ class ScreenshotTest {
     @Test fun everyCartridge() {
         val art = picture("hills")
         shoot("37-every-cartridge", "Nes") {
-            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(9)) {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(12)) {
                 items(com.vincitikus.brekitt.ui.console.Cartridge.entries.size) { at ->
                     val one = com.vincitikus.brekitt.ui.console.Cartridge.entries[at]
                     com.vincitikus.brekitt.ui.console.CartridgeCard(

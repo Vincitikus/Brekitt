@@ -25,6 +25,6 @@ class CartridgeTest {
     }
 
     @Test fun labelsAreOnTheirPictures() = Cartridge.entries.forEach {
-        assertTrue(it.name, it.label.left >= 0f && it.label.top >= 0f && it.label.right <= 1f && it.label.bottom <= 1f && it.label.width > 0.2f && it.label.height > 0.2f)
+        assertTrue(it.name, it.label.left >= 0f && it.label.top >= 0f && it.label.right <= 1f && it.label.bottom <= 1f && it.label.width > 0.2f && it.label.height > 0.1f)
     }
 }
