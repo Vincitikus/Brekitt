@@ -597,6 +597,43 @@ class ScreenshotTest {
         File(dir, "06-console-games-shelves.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** The snes games in the download queue. Nothing of them is there before a test asks for it. */
+    private fun queuedSnes() = runBlocking { container.database.downloads().observeAll().first() }.filter { it.system == "snes" }
+
+    private fun openDownloadAll() {
+        runBlocking { queuedSnes().forEach { container.database.downloads().delete(it.gameKey) } }
+        shoot("06-console-games", "Chrono Trigger") { LibraryScreen("snes", null, {}, {}, {}, {}) }
+        compose.onNodeWithContentDescription("Download All").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(inPopup("Download")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Downloading a console's whole list asks a second time, and only that answer starts it. */
+    @Test fun downloadAllOfAConsoleAsksTwice() {
+        // The queue wants its worker; this one takes the work and never runs it.
+        if (!androidx.work.WorkManager.isInitialized()) androidx.work.WorkManager.initialize(
+            ApplicationProvider.getApplicationContext(), androidx.work.Configuration.Builder().setExecutor { }.setTaskExecutor { }.build(),
+        )
+        openDownloadAll()
+        shootPopup("06-console-games-download-all-1", "to the download queue?")
+        compose.onNode(inPopup("Download")).performClick()
+        shootPopup("06-console-games-download-all-2", "Are you sure you want to download all games from your sources?")
+        compose.onNodeWithText("to the download queue?", substring = true).assertDoesNotExist()
+        org.junit.Assert.assertEquals(emptyList<Any>(), queuedSnes())
+        compose.onNode(inPopup("Download")).performClick()
+        compose.waitUntil(10_000) { compose.waitForIdle(); queuedSnes().isNotEmpty() }
+    }
+
+    /** Back on the second question closes it and downloads nothing. */
+    @Test fun downloadAllStopsAtTheSecondQuestion() {
+        openDownloadAll()
+        compose.onNode(inPopup("Download")).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(inPopup("Are You Sure?")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(inPopup("Back")).performClick()
+        compose.waitForIdle()
+        compose.onNode(androidx.compose.ui.test.isDialog()).assertDoesNotExist()
+        org.junit.Assert.assertEquals(emptyList<Any>(), queuedSnes())
+    }
+
     /** The BIOS button on a console's page opens the list of its BIOS files, one in each state. */
     @Test fun systemGamesBios() {
         fun file(name: String, size: Long) = com.vincitikus.brekitt.data.bios.BiosFile("romm", "psx", name, name, size)

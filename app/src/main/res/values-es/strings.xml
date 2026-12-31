@@ -129,6 +129,7 @@
     <string name="detail_reviews">Reseñas</string>
     <string name="detail_screenshots">Capturas</string>
     <string name="download_all">Descargar todo</string>
+    <string name="download_all_sure">¿Seguro que quieres descargar todos los juegos de tus fuentes?</string>
     <string name="download_covers">Descargar todas las carátulas</string>
     <string name="download_covers_detail">Guarda las carátulas en este dispositivo para navegar sin conexión.</string>
     <string name="download_covers_progress">%1$d de %2$d carátulas</string>
