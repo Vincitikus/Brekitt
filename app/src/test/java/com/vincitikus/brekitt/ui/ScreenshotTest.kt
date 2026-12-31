@@ -1842,6 +1842,25 @@ class ScreenshotTest {
         compose.waitUntil(5_000) { container.settings.current.prefs.gameView == GameView.Cartridges }
     }
 
+    /** A pick in Views takes the selected item away; the same game is selected again once the popup is closed. */
+    @Test fun aNewViewKeepsTheChosenGame() {
+        installSnes()
+        console("39-view-changed", "4 Installed", GameView.Titles) {}
+        compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
+        press(androidx.compose.ui.input.key.Key.DirectionDown)
+        val chosen = "Donkey Kong Country"
+        for (view in listOf("Covers", "Titles")) {
+            press(com.vincitikus.brekitt.ui.components.PadButton.X)
+            compose.onNode(inPopup(view)).performClick()
+            compose.waitUntil(5_000) { container.settings.current.gameView == GameView.valueOf(view) }
+            compose.waitForIdle()
+            press(com.vincitikus.brekitt.ui.components.PadButton.X)
+            compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.isDialog()).fetchSemanticsNodes().isEmpty() }
+            repeat(12) { compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
+            org.junit.Assert.assertTrue("$view: ${focusedTexts()} instead of $chosen", chosen in focusedTexts())
+        }
+    }
+
     @Test fun wavesInEveryTheme() {
         val palettes = com.vincitikus.brekitt.data.settings.AppTheme.entries
         palettes.forEach { theme ->

@@ -231,7 +231,7 @@ private fun TitleReel(
     }
 }
 
-/** The cards in rows, starting on [current]. */
+/** The cards in rows, starting on [current], which gets the focus back after a popup too. */
 @Composable
 private fun CardGrid(cards: List<String>, current: String, size: Dp, card: @Composable (String, Modifier) -> Unit) {
     val start = remember { current }
@@ -242,21 +242,22 @@ private fun CardGrid(cards: List<String>, current: String, size: Dp, card: @Comp
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = systemBarHeight() + 44.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(cards, key = { it }) { key -> card(key, if (key == start) Modifier.focusRequester(focus) else Modifier) }
+        items(cards, key = { it }) { key -> card(key, if (key == current) Modifier.focusRequester(focus) else Modifier) }
     }
 }
 
 /**
- * Gives a page's first item the focus, and gives it back for a short while: when the page before this one is gone,
- * the focus it held falls to the back arrow. The result goes on what holds the items: while one of them has the focus, nothing is moved.
+ * Gives the chosen item the focus, and gives it back for a short while: when the page before this one is gone, or
+ * a popup closes that changed the view, the focus falls to the back arrow. The result goes on what holds the items: while one of them has the focus, nothing is moved.
  */
 @Composable
 private fun holdFocus(focus: FocusRequester): Modifier {
     val keys = keysInUse()
+    val popup = OpenPopups.any
     var inside by remember { mutableStateOf(false) }
-    LaunchedEffect(keys) {
+    LaunchedEffect(keys, popup) {
+        if (popup) return@LaunchedEffect
         repeat(10) {
-            if (OpenPopups.any) return@LaunchedEffect
             if (!inside) focus.requestPageFocus()
             delay(100)
         }
