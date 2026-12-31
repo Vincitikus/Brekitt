@@ -164,7 +164,7 @@ data class AppSettings(
 
     fun source(id: String): Source? = sources.firstOrNull { it.id == id }
 
-    val gameView: GameView get() = prefs.gameView ?: if (prefs.homeLayout == HomeLayout.ConsoleList) GameView.Titles else GameView.Covers
+    val gameView: GameView get() = prefs.gameView ?: if (prefs.homeLayout == HomeLayout.ConsoleList || prefs.homeLayout == HomeLayout.Carousel) GameView.Titles else GameView.Covers
 
     /** The id of the emulator chosen for a game: its own, else its console's. */
     fun emulatorFor(gameKey: String, system: String): String? = prefs.gameEmulators[gameKey] ?: prefs.emulators[system]

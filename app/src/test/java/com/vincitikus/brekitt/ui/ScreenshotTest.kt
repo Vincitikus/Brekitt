@@ -201,8 +201,7 @@ class ScreenshotTest {
         Unit
     }
 
-    /** Without [waves] the test's clock stands still between two keys, so nothing takes the focus in the meantime. */
-    private fun shoot(name: String, waitFor: String, waves: Boolean = true, content: @Composable () -> Unit) {
+    private fun shoot(name: String, waitFor: String, content: @Composable () -> Unit) {
         compose.setContent {
             BrekittTheme {
                 CompositionLocalProvider(
@@ -210,7 +209,7 @@ class ScreenshotTest {
                     LocalControllerConnected provides true,
                     LocalControllerStyle provides container.settings.current.prefs.controllerStyle,
                 ) {
-                    Box(Modifier.fillMaxSize()) { if (waves) if (waves) com.vincitikus.brekitt.ui.components.AppBackdrop(); content() }
+                    Box(Modifier.fillMaxSize()) { com.vincitikus.brekitt.ui.components.AppBackdrop(); content() }
                 }
             }
         }
@@ -376,30 +375,40 @@ class ScreenshotTest {
 
     @Test fun onboardingSources() = shoot("01-onboarding-5-sources", "Where Your Games Come From") { OnboardingScreen({ _, _ -> }, {}, startPage = 4) }
 
-    @Test fun homeCarousel() = shoot("02-home-carousel", "All Games") { HomeScreen({}, {}, {}, {}, {}, {}) }
-
     @Test fun homeGrid() {
         runBlocking { container.settings.updatePrefs { it.copy(homeLayout = HomeLayout.Grid) } }
         shoot("03-home-grid", "Super Nintendo") { HomeScreen({}, {}, {}, {}, {}, {}) }
     }
 
+    /** The console list on its side: left and right move, up leaves for the icons at the top. */
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @Test fun homeCarouselTurned() {
+    @Test fun homeCarousel() {
+        homeWith(HomeLayout.Carousel)
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         var opened: String? = null
-        shoot("02-home-carousel", "All Games", waves = false) { HomeScreen({ opened = it }, {}, {}, {}, {}, {}) }
-        // The first press only gives the row the focus, as on a device that was last touched.
-        repeat(3) {
-            compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }
-            compose.waitForIdle()
+        shoot("02-home-carousel", "Edit Console") {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) { HomeScreen({ opened = it }, { opened = "all" }, {}, {}, {}, {}) }
         }
+        val systems = container.library.library.value!!.systems
+        compose.waitUntil(5_000) { systems.first().name in focusedTexts() }
+        press(androidx.compose.ui.input.key.Key.DirectionRight)
+        press(androidx.compose.ui.input.key.Key.DirectionCenter)
+        org.junit.Assert.assertEquals(systems[1].slug, opened)
+        repeat(5) { compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
         save("02-home-carousel-turned")
-        compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionCenter) }
-        compose.waitForIdle()
-        org.junit.Assert.assertEquals("n64", opened)
-        repeat(3) { compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionLeft) } }
-        compose.waitForIdle()
-        save("02-home-carousel-wrapped")
+        repeat(2) { press(androidx.compose.ui.input.key.Key.DirectionLeft) }
+        press(androidx.compose.ui.input.key.Key.DirectionCenter)
+        org.junit.Assert.assertEquals("all", opened)
+        press(androidx.compose.ui.input.key.Key.DirectionUp)
+        org.junit.Assert.assertFalse("${focusedTexts()}", "All Games" in focusedTexts())
     }
+
+    @Config(qualifiers = "w640dp-h360dp-xhdpi")
+    @Test fun homeCarouselSmall() { homeWith(HomeLayout.Carousel); shoot("02-home-carousel-small", "Edit Console") { HomeScreen({}, {}, {}, {}, {}, {}) } }
+
+    /** Tall and narrow, as a phone is held. */
+    @Config(qualifiers = "w400dp-h850dp-xhdpi")
+    @Test fun homeCarouselPhone() { homeWith(HomeLayout.Carousel); shoot("02-home-carousel-phone", "Edit Console") { HomeScreen({}, {}, {}, {}, {}, {}) } }
 
     @Test fun homeQuickMenu() = shoot("03-home-quick-menu", "Quick Menu") {
         HomeScreen({}, {}, {}, {}, {}, {})
@@ -1199,25 +1208,22 @@ class ScreenshotTest {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         shoot("02-home-carousel-fewer", "All Games") {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) {
-                com.vincitikus.brekitt.ui.home.HomeCarousel(shown.value, 1, { opened = it }, { opened = "all" }, {}, {})
+                com.vincitikus.brekitt.ui.home.HomeConsoleList(shown.value, { opened = it }, { opened = "all" }, {}, {}, carousel = true)
             }
         }
-        // The first press only gives the row the focus.
-        compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }
-        compose.waitForIdle()
-        org.junit.Assert.assertEquals("all", openMiddle())
+        compose.waitUntil(5_000) { all.first().name in focusedTexts() }
+        press(androidx.compose.ui.input.key.Key.DirectionRight)
+        org.junit.Assert.assertEquals(all[1].slug, openMiddle())
         shown.value = all.drop(1)
         compose.waitForIdle()
-        org.junit.Assert.assertEquals("all", openMiddle())
-        repeat(2) { compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }; compose.waitForIdle() }
-        org.junit.Assert.assertEquals(all[2].slug, openMiddle())
+        org.junit.Assert.assertEquals(all[1].slug, openMiddle())
         shown.value = all
         compose.waitForIdle()
-        org.junit.Assert.assertEquals(all[2].slug, openMiddle())
-        // Its console is gone: back to all games.
-        shown.value = all.filter { it.slug != all[2].slug }
+        org.junit.Assert.assertEquals(all[1].slug, openMiddle())
+        // Its console is gone: back to the first one.
+        shown.value = all.filter { it.slug != all[1].slug }
         compose.waitForIdle()
-        org.junit.Assert.assertEquals("all", openMiddle())
+        org.junit.Assert.assertEquals(all.first().slug, openMiddle())
     }
 
     @Test fun gridSelectorComesBack() = selectorComesBack(HomeLayout.Grid, "All Games")
@@ -1779,15 +1785,14 @@ class ScreenshotTest {
         installSnes()
         homeWith(layout)
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
-        shoot("35-select-$layout", "All Games") {
+        shoot("35-select-$layout", if (layout == HomeLayout.Carousel) "Edit Console" else "All Games") {
             CompositionLocalProvider(
                 com.vincitikus.brekitt.ui.components.LocalPad provides pad, androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch,
             ) { HomeScreen({}, {}, {}, {}, {}, {}) }
         }
-        compose.waitUntil(5_000) { focusedTexts().isNotEmpty() || layout == HomeLayout.Carousel }
-        // These start on All Games, which has no menu.
-        if (layout == HomeLayout.Carousel || layout == HomeLayout.Grid) press(androidx.compose.ui.input.key.Key.DirectionRight)
-        if (layout == HomeLayout.Carousel) press(androidx.compose.ui.input.key.Key.DirectionRight)
+        compose.waitUntil(5_000) { focusedTexts().isNotEmpty() }
+        // The grid starts on All Games, which has no menu.
+        if (layout == HomeLayout.Grid) press(androidx.compose.ui.input.key.Key.DirectionRight)
         press(com.vincitikus.brekitt.ui.components.PadButton.Select)
         shootPopup("35-select-$layout-menu", "Edit Art")
         compose.onNode(inPopup(expected)).assertExists()

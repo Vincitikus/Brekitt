@@ -45,6 +45,7 @@ import com.vincitikus.brekitt.ui.components.LocalControllerConnected
 import com.vincitikus.brekitt.ui.components.LocalControllerStyle
 import com.vincitikus.brekitt.ui.components.LocalPad
 import com.vincitikus.brekitt.ui.components.LocalPadKeys
+import com.vincitikus.brekitt.ui.components.OpenPopups
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadKeys
 import com.vincitikus.brekitt.ui.components.leaveTouchMode
@@ -210,7 +211,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Gamepad buttons are translated by [PadKeys], so every screen works with a controller. */
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = padKeys.onKey(event, { super.dispatchKeyEvent(it) }) { window.decorView.leaveTouchMode() }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = padKeys.onKey(event, { OpenPopups.misses(null, it) || super.dispatchKeyEvent(it) }) { window.decorView.leaveTouchMode() }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         padKeys.onMotion(event)

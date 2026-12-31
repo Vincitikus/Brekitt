@@ -224,6 +224,19 @@ object OpenPopups {
 
     /** Whether a handler living in [popup] (null for a normal screen) gets the pad buttons right now. */
     fun accepts(popup: Any?): Boolean = if (popup == null) stack.isEmpty() else stack.lastOrNull() === popup
+
+    /**
+     * True for a press that belongs to a popup opened over the window of [popup] (null for the activity's). A new popup
+     * takes a moment to get the keys, and until then they still come to the window behind it: a quick confirm would start
+     * the game there. Releases go through, so a button held while the popup opened does not stay down.
+     */
+    fun misses(popup: Any?, event: KeyEvent): Boolean = event.action == KeyEvent.ACTION_DOWN && event.keyCode in PopupKeys && !accepts(popup)
+
+    private val PopupKeys = setOf(
+        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE,
+        KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE,
+    )
 }
 
 /**
@@ -264,6 +277,7 @@ private class PadWindowCallback(
     val original: Window.Callback,
     private val keys: PadKeys?,
     private val unused: () -> Unit,
+    private val popup: Any?,
     private val onBack: () -> (() -> Unit)?,
 ) : Window.Callback by original {
     private var backDown = false
@@ -271,6 +285,7 @@ private class PadWindowCallback(
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = keys?.onKey(event, ::deliver, unused) ?: deliver(event)
 
     private fun deliver(event: KeyEvent): Boolean {
+        if (OpenPopups.misses(popup, event)) return true
         val back = onBack()
         if (back == null || (event.keyCode != KeyEvent.KEYCODE_BACK && event.keyCode != KeyEvent.KEYCODE_ESCAPE)) {
             return original.dispatchKeyEvent(event)
@@ -305,7 +320,7 @@ private class PadWindowCallback(
  * gamepad) calls it without relying on the system to dismiss the popup.
  */
 @Composable
-fun DialogPadKeys(onBack: (() -> Unit)? = null) {
+fun DialogPadKeys(popup: Any? = null, onBack: (() -> Unit)? = null) {
     val keys = LocalPadKeys.current
     val view = LocalView.current
     val back by rememberUpdatedState(onBack)
@@ -315,7 +330,7 @@ fun DialogPadKeys(onBack: (() -> Unit)? = null) {
         if (window == null || original == null || original is PadWindowCallback) {
             onDispose { }
         } else {
-            val wrapped = PadWindowCallback(original, keys, { window.decorView.leaveTouchMode() }) { back }
+            val wrapped = PadWindowCallback(original, keys, { window.decorView.leaveTouchMode() }, popup) { back }
             window.callback = wrapped
             onDispose { if (window.callback === wrapped) window.callback = original }
         }
@@ -334,7 +349,7 @@ fun PadDialog(onDismissRequest: () -> Unit, properties: DialogProperties = Dialo
         onDispose { OpenPopups.closed(popup) }
     }
     Dialog(onDismissRequest, properties) {
-        DialogPadKeys(onBack = onDismissRequest.takeIf { properties.dismissOnBackPress })
+        DialogPadKeys(popup, onBack = onDismissRequest.takeIf { properties.dismissOnBackPress })
         // The keyboard pushes a popup up too, so what is typed and the popup's buttons stay in view.
         androidx.compose.foundation.layout.Box(Modifier.imePadding()) {
             CompositionLocalProvider(LocalPopup provides popup, content = content)

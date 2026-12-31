@@ -205,8 +205,8 @@ fun HomeScreen(
                     // Another layout says anew which card it starts on.
                     val onFocus = { key: String -> focused = key }
                     when (settings.prefs.homeLayout) {
-                        HomeLayout.ConsoleList -> HomeConsoleList(shown, onOpenSystem, onOpenLibrary, onFocus, ::openMenu)
-                        HomeLayout.Carousel -> HomeCarousel(shown, current.games.size, onOpenSystem, onOpenLibrary, onFocus, ::openMenu)
+                        HomeLayout.ConsoleList, HomeLayout.Carousel ->
+                            HomeConsoleList(shown, onOpenSystem, onOpenLibrary, onFocus, ::openMenu, carousel = settings.prefs.homeLayout == HomeLayout.Carousel)
                         HomeLayout.Grid -> SystemGrid(shown, current.games.size, onOpenSystem, onOpenLibrary, onFocus, ::openMenu)
                         HomeLayout.Continue -> HomeContinue(current, shown, onOpenGame, onOpenSystem, onOpenLibrary, onFocus, ::openMenu)
                         HomeLayout.SideList -> HomeSideList(current, shown, onOpenGame, onOpenSystem, onOpenLibrary, onOpenShop, onFocus, ::openMenu)

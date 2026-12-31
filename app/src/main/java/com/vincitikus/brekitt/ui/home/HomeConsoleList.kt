@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vincitikus.brekitt.R
@@ -40,11 +41,17 @@ internal val ReelHints = 30.dp
 /** Where the logos stand across the screen: the middle of its second quarter. */
 private const val ListAt = 0.375f
 
-/** Layout "Console List": one console's logo in front of the moving background, with the one before and after it small above and below. */
+/** How far the logos beside the middle one are from it in the carousel, as a part of the screen's width. */
+private const val CarouselApart = 0.37f
+
+/**
+ * Layouts "Console List" and "Carousel": one console's logo in front of the moving background, with the one before
+ * and after it small above and below, or left and right in the [carousel].
+ */
 @Composable
 internal fun HomeConsoleList(
     systems: List<LibrarySystem>, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit,
-    onFocus: (String) -> Unit, onMenu: (String) -> Unit,
+    onFocus: (String) -> Unit, onMenu: (String) -> Unit, carousel: Boolean = false,
 ) {
     // All Games comes after the last console.
     val slugs = systems.map { it.slug } + LibraryKey
@@ -52,18 +59,20 @@ internal fun HomeConsoleList(
     val selected = slugs.indexOf(chosen).coerceAtLeast(0)
     val focus = remember { FocusRequester() }
     val keys = keysInUse()
-    LaunchedEffect(keys) { focus.takePageFocus() }
+    LaunchedEffect(keys, carousel) { focus.takePageFocus() }
     LaunchedEffect(slugs[selected]) { onFocus(slugs[selected]) }
     val all = str(R.string.library)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = (maxWidth * 0.27f).coerceAtMost(maxHeight * 0.6f).coerceAtLeast(200.dp)
+        val wide = (maxWidth * if (carousel) 0.36f else 0.27f).coerceAtMost(maxHeight * if (carousel) 0.8f else 0.6f).coerceAtLeast(200.dp)
         val high = wide * 0.39f
         Reel(
             slugs.size, selected, { chosen = slugs[it] },
             onOpen = { if (slugs[it] == LibraryKey) onOpenLibrary() else onOpenSystem(slugs[it]) },
             onMenu = { onMenu(slugs[it]) },
-            focus = focus, at = ListAt, title = { systems.getOrNull(it)?.name ?: all },
-            below = systemBarHeight() + ReelHints, itemKey = { slugs[it] },
+            focus = focus, at = if (carousel) 0.5f else ListAt, title = { systems.getOrNull(it)?.name ?: all },
+            below = systemBarHeight() + ReelHints, itemKey = { slugs[it] }, sideways = carousel,
+            // On a narrow screen the logos beside the middle one stand partly outside it, rather than on top of it.
+            apart = if (carousel) (maxWidth * CarouselApart).coerceAtLeast(wide * 0.82f) else Dp.Unspecified,
         ) { index, middle ->
             val system = systems.getOrNull(index)
             Box(contentAlignment = Alignment.Center) {

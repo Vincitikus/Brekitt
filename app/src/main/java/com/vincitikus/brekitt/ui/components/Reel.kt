@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -45,7 +45,8 @@ import kotlin.math.roundToInt
 
 /**
  * Shows one item large and the ones before and after it small and faded above and below, never more than three.
- * It is one focus stop: up and down move through the items, confirm opens the middle one, and it can be
+ * With [sideways] they stand left and right of it instead.
+ * It is one focus stop: up and down (or left and right) move through the items, confirm opens the middle one, and it can be
  * swiped and tapped too. With three items or more it goes round.
  *
  * [at] is where the items stand across the width, from 0 to 1. [below] stays free at the bottom.
@@ -63,6 +64,9 @@ fun Reel(
     modifier: Modifier = Modifier,
     below: Dp = 0.dp,
     round: Boolean = true,
+    sideways: Boolean = false,
+    /** How far the items beside the middle are from it. */
+    apart: Dp = Dp.Unspecified,
     /** How large an item is beside the middle, as a part of its full size. */
     small: (Int) -> Float = { 0.52f },
     /** What makes an item itself, so its picture stays when others come or go. */
@@ -86,6 +90,8 @@ fun Reel(
         select(next.mod(count))
     }
     val stepNow by rememberUpdatedState(::step)
+    val back = if (sideways) Key.DirectionLeft else Key.DirectionUp
+    val on = if (sideways) Key.DirectionRight else Key.DirectionDown
     var confirmDown by remember { mutableStateOf(false) }
     BoxWithConstraints(
         modifier.fillMaxSize().focusRequester(focus)
@@ -97,8 +103,8 @@ fun Reel(
             .onKeyEvent { event ->
                 val down = event.type == KeyEventType.KeyDown
                 when (event.key) {
-                    Key.DirectionUp -> { if (down) step(-1); true }
-                    Key.DirectionDown -> { if (down) step(1); true }
+                    back -> { if (down) step(-1); true }
+                    on -> { if (down) step(1); true }
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
                         // Only a press that started here counts, not the end of one from another screen.
                         if (down) confirmDown = true
@@ -109,29 +115,32 @@ fun Reel(
                 }
             }
             .focusable()
-            .pointerInput(Unit) {
+            .pointerInput(sideways) {
                 detectTapGestures(
                     onLongPress = { menu(place.mod(count)) },
                     onTap = {
                         runCatching { focus.requestFocus() }
-                        if (it.y < size.height * 0.3f) stepNow(-1) else if (it.y > size.height * 0.7f) stepNow(1) else open(place.mod(count))
+                        val where = if (sideways) it.x / size.width else it.y / size.height
+                        if (where < 0.3f) stepNow(-1) else if (where > 0.7f) stepNow(1) else open(place.mod(count))
                     },
                 )
             }
-            .pointerInput(Unit) {
-                val stride = size.height * 0.22f
-                detectVerticalDragGestures(onDragEnd = { drag = 0f }, onDragCancel = { drag = 0f }) { change, by ->
-                    change.consume()
+            .pointerInput(sideways) {
+                val stride = if (sideways) size.width * 0.18f else size.height * 0.22f
+                fun moved(by: Float) {
                     drag += by
                     while (abs(drag) > stride) { stepNow(if (drag > 0) -1 else 1); drag -= if (drag > 0) stride else -stride }
                 }
+                val end = { drag = 0f }
+                if (sideways) detectHorizontalDragGestures(onDragEnd = end, onDragCancel = end) { change, by -> change.consume(); moved(by) }
+                else detectVerticalDragGestures(onDragEnd = end, onDragCancel = end) { change, by -> change.consume(); moved(by) }
             },
     ) {
         val free = maxHeight - below
         val across = maxWidth
         val down = maxHeight
         // Far enough apart for the neighbours to sit at the edges of the free part.
-        val stride = free * 0.405f
+        val stride = if (apart != Dp.Unspecified) apart else free * 0.405f
         val near = moving.roundToInt()
         for (at3 in near - 2..near + 2) {
             if (!endless && at3 !in 0 until count) continue
@@ -139,8 +148,11 @@ fun Reel(
             // In a short list that goes round, one item can be on both sides at once.
             key(if (count > 4) itemKey(index) else at3) {
                 Box(
-                    Modifier.fillMaxSize().offset { IntOffset(0, ((at3 - moving) * stride.toPx() + (free.toPx() - down.toPx()) / 2).roundToInt()) }
-                        .wrapContentSize(BiasAlignment(0f, 0f), unbounded = true),
+                    Modifier.fillMaxSize().offset {
+                        val away = (at3 - moving) * stride.toPx()
+                        val middle = (free.toPx() - down.toPx()) / 2
+                        if (sideways) IntOffset(away.roundToInt(), middle.roundToInt()) else IntOffset(0, (away + middle).roundToInt())
+                    }.wrapContentSize(Alignment.Center, unbounded = true),
                 ) {
                     Box(
                         Modifier.offset { IntOffset((across.toPx() * (at - 0.5f)).roundToInt(), 0) }.graphicsLayer {
