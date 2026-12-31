@@ -210,7 +210,7 @@ class ScreenshotTest {
                     LocalControllerConnected provides true,
                     LocalControllerStyle provides container.settings.current.prefs.controllerStyle,
                 ) {
-                    Box(Modifier.fillMaxSize()) { if (waves) com.vincitikus.brekitt.ui.components.AppBackdrop(); content() }
+                    Box(Modifier.fillMaxSize()) { if (waves) if (waves) com.vincitikus.brekitt.ui.components.AppBackdrop(); content() }
                 }
             }
         }
