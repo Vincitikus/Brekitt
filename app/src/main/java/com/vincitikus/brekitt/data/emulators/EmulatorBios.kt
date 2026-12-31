@@ -86,8 +86,7 @@ object EmulatorBios {
     /** Emulators the user has to set up by hand for [system]. */
     fun hints(system: String): List<Hint> = when (system) {
         "nds" -> listOf(Hint("melonDS", Advice.PickOurFolder))
-        "ps2" -> listOf(Hint("ARMSX2", Advice.PickOurFolder), Hint("NetherSX2", Advice.ImportInside))
-        "psx" -> listOf(Hint("DuckStation", Advice.ImportInside))
+        "ps2" -> listOf(Hint("ARMSX2", Advice.PickOurFolder))
         "dc", "dreamcast" -> listOf(Hint("Flycast", Advice.ImportInside))
         "ps3" -> listOf(Hint("ARMSX3", Advice.ImportInside))
         "psvita", "vita" -> listOf(Hint("Vita3K", Advice.ImportInside))
