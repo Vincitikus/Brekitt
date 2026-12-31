@@ -1,10 +1,12 @@
 package com.vincitikus.brekitt.ui.home
 
 import com.vincitikus.brekitt.ui.components.keysInUse
+import com.vincitikus.brekitt.ui.components.requestPageFocus
 import com.vincitikus.brekitt.ui.components.takePageFocus
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -249,6 +253,9 @@ fun HomeContinue(
     }
 }
 
+/** The ways the pad moves the selector. A page that gives an item the focus itself has another direction. */
+private val ArrowKeys = setOf(FocusDirection.Left, FocusDirection.Right, FocusDirection.Up, FocusDirection.Down)
+
 /** Layout "Side List": the consoles down the left, and the games of the one in focus beside them. */
 @Composable
 fun HomeSideList(
@@ -270,11 +277,16 @@ fun HomeSideList(
         place = placeInView(selected.ifEmpty { LibraryKey }, state.layoutInfo.visibleItemsInfo.map { it.key })
         first.takePageFocus()
     }
-    fun start(key: String) = if (key == place) Modifier.focusRequester(first) else Modifier
+    // The chosen console. Moving from the games into the list goes to it, not to the console level with the game.
+    val chosen = remember { FocusRequester() }
+    fun start(key: String) = (if (key == place) Modifier.focusRequester(first) else Modifier)
+        .then(if (key == selected.ifEmpty { LibraryKey }) Modifier.focusRequester(chosen) else Modifier)
 
     Row(Modifier.fillMaxSize().padding(start = 14.dp, top = 4.dp)) {
         LazyColumn(
-            Modifier.width(170.dp), state, verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.width(170.dp).focusProperties {
+                onEnter = { if (requestedFocusDirection in ArrowKeys) chosen.requestPageFocus() }
+            }.focusGroup(), state, verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(top = 2.dp, bottom = systemBarHeight() + 40.dp, start = 2.dp, end = 2.dp),
         ) {
             items(systems, key = { it.slug }) { system ->

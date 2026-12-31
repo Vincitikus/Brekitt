@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -1074,6 +1076,68 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals("snes", open.value)
         open.value = null
         compose.waitUntil(5_000) { isSelected("Super Nintendo") }
+    }
+
+    /** From any game, moving left goes back to the console whose games these are, not to the one level with the game. */
+    @Test fun sideListGoesBackToItsConsole() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        // Enough games that the grid scrolls: the last row is far below the console, which is at the top of the list.
+        val console = runBlocking {
+            val library = container.library.library.first { it?.systems?.isNotEmpty() == true }!!
+            val system = library.systems.first()
+            val some = container.database.games().byKey(library.games.first { it.system == system.slug }.key).first()
+            container.database.games().replaceSystem("romm", system.slug, (10..49).map {
+                some.copy(id = 0, remoteKey = "many-$it", fileName = "Many $it.zip", title = "Many $it", gameKey = GameEntity.keyOf(system.slug, "Many $it.zip"))
+            })
+            container.library.library.first { all -> all!!.games.count { it.system == system.slug } >= 40 }
+            system
+        }
+        homeWith(HomeLayout.SideList)
+        shoot("02-home-side-list-many", "Many 10") {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) { HomeScreen({}, {}, {}, {}, {}, {}) }
+        }
+        fun focused() = compose.onAllNodes(androidx.compose.ui.test.isFocused()).fetchSemanticsNodes().flatMap { node ->
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } +
+                node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty()
+        }
+        fun press(key: androidx.compose.ui.input.key.Key) { compose.onRoot().performKeyInput { pressKey(key) }; compose.waitForIdle() }
+        compose.waitUntil(5_000) { console.name in focused() }
+        for (rows in listOf(0, 1, 2, 7)) {
+            press(androidx.compose.ui.input.key.Key.DirectionRight)
+            repeat(rows) { press(androidx.compose.ui.input.key.Key.DirectionDown) }
+            org.junit.Assert.assertTrue("on a game after $rows rows: ${focused()}", focused().any { it.startsWith("Many") })
+            // Once more than it takes, so a game in the middle of a row is no problem either.
+            repeat(5) { if (console.name !in focused() && focused().any { it.startsWith("Many") }) press(androidx.compose.ui.input.key.Key.DirectionLeft) }
+            org.junit.Assert.assertTrue("back on ${console.name} after $rows rows: ${focused()}", console.name in focused())
+        }
+        // The list itself still moves one console at a time, and the next console is then the one to go back to.
+        press(androidx.compose.ui.input.key.Key.DirectionDown)
+        val next = focused()
+        org.junit.Assert.assertFalse(console.name in next)
+        press(androidx.compose.ui.input.key.Key.DirectionRight)
+        org.junit.Assert.assertNotEquals(next, focused())
+        press(androidx.compose.ui.input.key.Key.DirectionLeft)
+        org.junit.Assert.assertEquals(next, focused())
+    }
+
+    /** When the console was scrolled out of the list, left still gets into the list. */
+    @Test fun sideListIsReachedWhenItsConsoleIsOffTheScreen() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val library = runBlocking { container.library.library.first { it?.systems?.isNotEmpty() == true } }!!
+        val systems = library.systems + (1..40).map { library.systems.last().copy(slug = "more-$it", name = "More $it") }
+        shoot("02-home-side-list-scrolled", "Chrono Trigger") {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) {
+                com.vincitikus.brekitt.ui.home.HomeSideList(library, systems, {}, {}, {})
+            }
+        }
+        compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }
+        compose.waitForIdle()
+        val list = compose.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst()
+        list.performScrollToIndex(35)
+        compose.waitForIdle()
+        compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionLeft) }
+        compose.waitForIdle()
+        list.assert(androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.isFocused()))
     }
 
     /** A sync that adds or takes away consoles leaves the carousel on the card it was on. */
