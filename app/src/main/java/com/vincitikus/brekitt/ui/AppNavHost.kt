@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -80,6 +81,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -148,6 +151,14 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
         nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
     }
 
+    /**
+     * Closes [page], if it is still the one in front. A page keeps taking touches while it fades out, so a second tap on
+     * its back arrow would close the page behind it as well, and after the first page there is only the empty background.
+     */
+    fun goBack(page: NavBackStackEntry) {
+        if (nav.currentBackStackEntry?.id == page.id && nav.previousBackStackEntry != null) nav.popBackStack()
+    }
+
     /** Setup ends on the RetroAchievements page, once; every way out of setup comes through here. */
     fun finishSetup() {
         if (container.settings.current.prefs.raAsked) openHome() else nav.navigate(RetroSetupRoute) { popUpTo(0) { inclusive = true } }
@@ -158,6 +169,15 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
             quickMenu = !quickMenu
             AppLog.info("Menu", if (quickMenu) "Quick menu opened" else "Quick menu closed with Start")
         }
+    }
+
+    DisposableEffect(nav) {
+        // Only the kind of page, without what it shows.
+        val log = NavController.OnDestinationChangedListener { _, page, _ ->
+            AppLog.info("Page", page.route.orEmpty().substringBefore('/').substringBefore('?').substringAfterLast('.'))
+        }
+        nav.addOnDestinationChangedListener(log)
+        onDispose { nav.removeOnDestinationChangedListener(log) }
     }
 
     LaunchedEffect(Unit) {
@@ -215,7 +235,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                 LibraryScreen(
                     system = route.system,
                     initialTab = route.tab,
-                    onBack = { nav.popBackStack() },
+                    onBack = { goBack(entry) },
                     onOpenGame = { nav.navigate(DetailRoute(it)) },
                     onSearch = { nav.navigate(SearchRoute) },
                     onEditShelf = { nav.navigate(ShelfEditRoute(it)) },
@@ -225,26 +245,26 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
             composable<DetailRoute> { entry ->
                 GameDetailScreen(
                     gameKey = entry.toRoute<DetailRoute>().gameKey,
-                    onBack = { nav.popBackStack() },
+                    onBack = { goBack(entry) },
                     onOpenGame = { nav.navigate(DetailRoute(it)) },
                     onDownloads = { nav.navigate(DownloadsRoute) },
                 )
             }
-            composable<DownloadsRoute> { DownloadsScreen(onBack = { nav.popBackStack() }, onOpenGame = { nav.navigate(DetailRoute(it)) }) }
-            composable<SearchRoute> { SearchScreen(onBack = { nav.popBackStack() }, onOpenGame = { nav.navigate(DetailRoute(it)) }) }
-            composable<SettingsRoute> {
+            composable<DownloadsRoute> { entry -> DownloadsScreen(onBack = { goBack(entry) }, onOpenGame = { nav.navigate(DetailRoute(it)) }) }
+            composable<SearchRoute> { entry -> SearchScreen(onBack = { goBack(entry) }, onOpenGame = { nav.navigate(DetailRoute(it)) }) }
+            composable<SettingsRoute> { entry ->
                 SettingsScreen(
-                    onBack = { nav.popBackStack() },
+                    onBack = { goBack(entry) },
                     onSources = { nav.navigate(SourcesRoute) },
                     onConsoles = { nav.navigate(ConsolesRoute) },
                     onReset = { setupPage = 0; nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } },
                 )
             }
-            composable<AppsRoute> { AppsScreen(onBack = { nav.popBackStack() }) }
-            composable<ConsolesRoute> { ConsolesScreen(onBack = { nav.popBackStack() }) }
-            composable<SourcesRoute> {
+            composable<AppsRoute> { entry -> AppsScreen(onBack = { goBack(entry) }) }
+            composable<ConsolesRoute> { entry -> ConsolesScreen(onBack = { goBack(entry) }) }
+            composable<SourcesRoute> { entry ->
                 SourcesScreen(
-                    onBack = { nav.popBackStack() },
+                    onBack = { goBack(entry) },
                     onAdd = { type, scan -> nav.navigate(SourceEditRoute(type = type.name, scan = scan)) },
                     onEdit = { nav.navigate(SourceEditRoute(id = it)) },
                 )
@@ -255,12 +275,12 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                     sourceId = route.id,
                     type = runCatching { SourceType.valueOf(route.type) }.getOrDefault(SourceType.RomM),
                     startScanning = route.scan,
-                    onBack = { nav.popBackStack() },
-                    onSaved = { if (route.firstRun) { setupPage = EmulatorsPage; nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } } else nav.popBackStack() },
+                    onBack = { goBack(entry) },
+                    onSaved = { if (route.firstRun) { setupPage = EmulatorsPage; nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } } else goBack(entry) },
                 )
             }
             composable<ShelfEditRoute> { entry ->
-                ShelfEditScreen(shelfId = entry.toRoute<ShelfEditRoute>().id, onBack = { nav.popBackStack() })
+                ShelfEditScreen(shelfId = entry.toRoute<ShelfEditRoute>().id, onBack = { goBack(entry) })
             }
         }
     }
