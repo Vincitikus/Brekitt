@@ -7,7 +7,7 @@ A work-in-progress controller-first Android frontend for your game collection. C
 ## Planned features
 
 - **Saves Sync:** Save your game or emulator state for quick resume across different devices
-- **Controllers Management:** Connect controllers while in the Brekitt app to relay those settings over to an emulator so you only have to manage player assignments for your controllers once, without having to tinker with each emulator. Set it once and Brekitt will handle configuring the emulators for you. Some emulators already support this (including: ) but it has not been released in any build yet; while others do not have a way for Brekitt to handle the controllers yet, this includes: HakuX (Xbox), Xendroid+ (Xbox 360), ARMSX2 (PS2), ARMSX3 (PS3), Flycast (Dreamcast), M64Plus FZ (N64). An issue was raised for each of the non-supported emulators in their github pages to request access to this feature.
+- **Controllers Management:** Connect controllers while in the Brekitt app to relay those settings over to an emulator so you only have to manage player assignments for your controllers once, without having to tinker with each emulator. Set it once and Brekitt will handle configuring the emulators for you. Some emulators already support this (including: ARMSX3 (PS3), RetroArch (1.20 or newer), Dolphin (GameCube, Wii), Eden (Switch), Cemu (Wii U)) but it has not been released in any build yet; while others do not have a way for Brekitt to handle the controllers yet, this includes: ARMSX2 (PS2), HakuX (Xbox), Xendroid+ (Xbox 360), Flycast (Dreamcast), M64Plus FZ (N64). An issue was raised for each of the non-supported emulators in their github pages to request access to this feature.
 
 ## Current Features
 
