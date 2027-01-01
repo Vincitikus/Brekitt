@@ -716,6 +716,7 @@
     <string name="guide_allow">勾选“始终允许”，再点“允许”</string>
     <string name="guide_pair">点按“使用配对码配对设备”</string>
     <string name="guide_code_comes">随后会显示一个代码。</string>
+    <string name="guide_scroll">没看到？请向下滚动一点。</string>
     <string name="guide_type">输入显示的代码</string>
     <string name="guide_again">没有成功。请再试一次代码。</string>
     <string name="guide_working">马上就好…</string>

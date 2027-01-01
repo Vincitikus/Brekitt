@@ -724,6 +724,7 @@
     <string name="guide_allow">Marque “Sempre permitir” e toque em “Permitir”</string>
     <string name="guide_pair">Toque em “Parear com código de pareamento”</string>
     <string name="guide_code_comes">Depois aparece um código.</string>
+    <string name="guide_scroll">Não aparece? Role um pouco para baixo.</string>
     <string name="guide_type">Digite o código que aparece</string>
     <string name="guide_again">Não funcionou. Tente o código mais uma vez.</string>
     <string name="guide_working">Quase lá…</string>

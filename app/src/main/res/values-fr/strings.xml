@@ -724,6 +724,7 @@
     <string name="guide_allow">Cochez « Toujours autoriser », puis « Autoriser »</string>
     <string name="guide_pair">Touchez « Associer l’appareil avec un code »</string>
     <string name="guide_code_comes">Un code s’affiche alors.</string>
+    <string name="guide_scroll">Pas visible ? Faites défiler un peu vers le bas.</string>
     <string name="guide_type">Saisissez le code affiché</string>
     <string name="guide_again">Ça n’a pas marché. Réessayez avec le code.</string>
     <string name="guide_working">On y est presque…</string>

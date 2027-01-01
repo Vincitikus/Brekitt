@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the person has to do next in Android's settings. */
 enum class GuideStep {
@@ -38,12 +39,13 @@ enum class GuideStep {
     Working,
 }
 
-data class GuideState(val step: GuideStep, val typed: String = "", /** The last code did not work. */ val again: Boolean = false)
+data class GuideState(val step: GuideStep, val typed: String = "", /** The last code did not work. */ val again: Boolean = false, /** Wireless Debugging is on. */ val on: Boolean = false)
 
 /** What the guide sees of the device; tests put a stand-in in its place. */
 interface GuidePlace {
     fun onWifi(): Boolean
     fun developerOptions(): Boolean
+    fun switchedOn(): Boolean
     /** Tells the port Android waits for a code on, and -1 once it no longer does, until the returned function is called. */
     fun watchPairing(onPort: (Int) -> Unit): () -> Unit
     suspend fun pair(port: Int, code: String): Boolean
@@ -99,6 +101,7 @@ class SetupGuide(
                             else -> GuideStep.Switch
                         }
                         if (now?.step != step) go(step, now)
+                        if (step == GuideStep.Switch) place.switchedOn().let { on -> _state.update { if (it?.step == step) it.copy(on = on) else it } }
                     }
                     delay(checkEveryMs)
                 }
@@ -181,6 +184,8 @@ class DeviceGuidePlace(private val context: Context, private val bridge: Bridge)
 
     override fun developerOptions() = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
 
+    override fun switchedOn() = bridge.switchedOn
+
     override fun watchPairing(onPort: (Int) -> Unit): () -> Unit {
         val watch = AdbMdns(context, AdbMdns.SERVICE_TYPE_TLS_PAIRING) { _, port -> onPort(port) }
         watch.start()
@@ -191,22 +196,22 @@ class DeviceGuidePlace(private val context: Context, private val bridge: Bridge)
 
     override suspend fun giveRights() {
         val me = context.packageName
-        // Android closes the app when it may install others, and closing Wireless Debugging ends the connection. So these
-        // come last and by themselves, and the app is opened again, over the whole screen.
-        val last = listOf(
-            "sleep 2", "appops set $me REQUEST_INSTALL_PACKAGES allow", "settings put global ${Bridge.WirelessDebugging} 0", "sleep 1",
+        // All in one go that runs by itself, as Android can close the app in the middle of it. What "ready" stands for comes after
+        // everything else. Closing Wireless Debugging ends all that runs through it, so that is the very last.
+        val all = listOfNotNull(
+            "cmd deviceidle whitelist +$me",
+            "pm grant $me android.permission.POST_NOTIFICATIONS".takeIf { Build.VERSION.SDK_INT >= 33 },
+            "pm grant $me android.permission.BLUETOOTH_CONNECT".takeIf { Build.VERSION.SDK_INT >= 31 },
+            "appops set --uid $me MANAGE_EXTERNAL_STORAGE allow",
+            "pm grant $me android.permission.WRITE_SECURE_SETTINGS",
+            // Time for the app to see that it worked.
+            "sleep 2", "appops set $me REQUEST_INSTALL_PACKAGES allow", "sleep 1",
+            // Over the whole screen again.
             "am start --windowingMode 1 -n $me/com.vincitikus.brekitt.MainActivity",
+            "sleep 3", "settings put global ${Bridge.WirelessDebugging} 0",
         ).joinToString("; ")
-        val printed = bridge.run(
-            listOf(
-                "pm grant $me android.permission.WRITE_SECURE_SETTINGS",
-                "appops set --uid $me MANAGE_EXTERNAL_STORAGE allow",
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) "pm grant $me android.permission.POST_NOTIFICATIONS" else "true",
-                "cmd deviceidle whitelist +$me",
-                "setsid nohup sh -c '$last' >/dev/null 2>&1 &",
-            ),
-        )
-        check(bridge.ready) { "Android kept the right to itself: ${printed.first()}" }
+        bridge.run(listOf("setsid nohup sh -c '$all' >/dev/null 2>&1 &"))
+        withTimeoutOrNull(RightsWithinMs) { while (!bridge.ready) delay(100) } ?: error("Android kept the rights to itself")
     }
 
     override fun pagesFor(step: GuideStep): List<Intent> = when (step) {
@@ -225,6 +230,7 @@ class DeviceGuidePlace(private val context: Context, private val bridge: Bridge)
     private fun marked(action: String, line: String) = Intent(action).putExtra(LineKey, line).putExtra(":settings:show_fragment_args", Bundle().apply { putString(LineKey, line) })
 
     private companion object {
+        const val RightsWithinMs = 15_000L
         const val SettingsApp = "com.android.settings"
         const val TilePage = "android.service.quicksettings.action.QS_TILE_PREFERENCES"
         const val WirelessTile = "com.android.settings.development.qstile.DevelopmentTiles\$WirelessDebugging"

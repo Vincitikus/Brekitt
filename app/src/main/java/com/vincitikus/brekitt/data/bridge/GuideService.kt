@@ -51,7 +51,7 @@ class GuideService : Service() {
                 guide.active.first { !it }
                 stopSelf()
             }
-            combine(guide.state, guide.inView) { state, inView -> state.takeUnless { inView } }.collectLatest { if (it == null) notifications.cancel(StepId) else show(it) }
+            combine(guide.state, guide.inView) { state, inView -> state.takeUnless { inView || it?.step == GuideStep.Working } }.collectLatest { if (it == null) notifications.cancel(StepId) else show(it) }
         }
         return START_NOT_STICKY
     }
@@ -68,7 +68,7 @@ class GuideService : Service() {
             GuideStep.SecretMenu -> R.string.guide_build_number to words.getString(R.string.guide_hidden)
             GuideStep.Switch -> R.string.guide_cheat_code to listOf(R.string.guide_switch, R.string.guide_allow, R.string.guide_pair).withIndex().joinToString("\n") { "${it.index + 1}. ${words.getString(it.value)}" }
             GuideStep.Code -> R.string.guide_type to words.getString(if (state.again) R.string.guide_again else R.string.guide_cheat_code)
-            GuideStep.Working -> R.string.guide_working to ""
+            GuideStep.Working -> return
         }
         val step = base(BrekittApp.InstallChannel, title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setPriority(NotificationCompat.PRIORITY_HIGH)
         if (state.step == GuideStep.Code) {

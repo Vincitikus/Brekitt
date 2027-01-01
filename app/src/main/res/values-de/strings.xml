@@ -724,6 +724,7 @@
     <string name="guide_allow">„Immer zulassen“ anhaken, dann „Zulassen“</string>
     <string name="guide_pair">„Gerät über einen Kopplungscode koppeln“ antippen</string>
     <string name="guide_code_comes">Dann erscheint ein Code.</string>
+    <string name="guide_scroll">Nicht zu sehen? Scrolle ein wenig nach unten.</string>
     <string name="guide_type">Gib den angezeigten Code ein</string>
     <string name="guide_again">Das hat nicht geklappt. Versuch es noch einmal.</string>
     <string name="guide_working">Gleich geschafft…</string>

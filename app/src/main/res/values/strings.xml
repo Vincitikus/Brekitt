@@ -728,6 +728,7 @@
     <string name="guide_allow">Tick Always allow, then tap Allow</string>
     <string name="guide_pair">Tap Pair device with pairing code</string>
     <string name="guide_code_comes">Then a code shows up.</string>
+    <string name="guide_scroll">Not there? Scroll down a little.</string>
     <string name="guide_type">Type the code you see</string>
     <string name="guide_again">That didn’t work. Try the code once more.</string>
     <string name="guide_working">Almost there…</string>

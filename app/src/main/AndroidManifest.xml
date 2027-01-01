@@ -24,6 +24,9 @@
     <!-- Updating the app and installing emulators from their releases; Android still asks the user each time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Tells Bluetooth controllers from the ones built in. Given by the guided setup, never asked for. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Given by the guided setup, never asked for: switches Wireless Debugging on for the moment it is needed. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

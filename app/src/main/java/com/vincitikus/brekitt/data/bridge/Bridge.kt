@@ -19,6 +19,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 
@@ -34,6 +35,9 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
     /** Whether the guided setup was finished, so that commands can run without the person. */
     val ready: Boolean
         get() = supported && context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
+    /** Whether Wireless Debugging is on right now, as far as the device tells. */
+    val switchedOn: Boolean get() = runCatching { Settings.Global.getInt(context.contentResolver, WirelessDebugging, 0) == 1 }.getOrDefault(false)
 
     /** Whether a command can run now: Wireless Debugging only works on Wi-Fi. */
     val reachable: Boolean get() = ready && context.onWifi()
@@ -70,7 +74,7 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         runInterruptible {
             stream("exec:cmd package install -r -i ${context.packageName} -S ${apk.length()}") { stream ->
                 stream.openOutputStream().let { out -> apk.inputStream().use { it.copyTo(out, 64 * 1024) }; out.flush() }
-                stream.openInputStream().readBytes().decodeToString().trim()
+                stream.readAll().decodeToString().trim()
             }
         }
     }
@@ -80,7 +84,7 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         val root = "/storage/emulated/0/Android/data/$packageName/files"
         var changed = false
         fun quoted(path: String) = "'" + "$root/$path".replace("'", "'\\''") + "'"
-        fun shell(line: String) = stream("shell:$line") { it.openInputStream().readBytes() }
+        fun shell(line: String) = stream("shell:$line") { it.readAll() }
         fun sure(line: String) { shell("$line && echo done").decodeToString().trim().let { if (it != "done") throw IOException(it) } }
         work(object : EmulatorFiles {
             override suspend fun read(path: String): String? = runInterruptible {
@@ -116,7 +120,7 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
                 val said = stream(
                     "shell:rm -f $PadsProgram; unzip -p '${context.applicationInfo.sourceDir}' assets/pads/${Build.SUPPORTED_ABIS.first()} > $PadsProgram && " +
                         "chmod 700 $PadsProgram && BREKITT_WORD=$word $PadsProgram 2>&1",
-                ) { it.openInputStream().readBytes().decodeToString().trim() }
+                ) { it.readAll().decodeToString().trim() }
                 said.lines().last().removePrefix("port ").toIntOrNull() ?: throw IOException(said)
             }
         }
@@ -137,7 +141,7 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
     private suspend fun <T> use(work: suspend () -> T): T = oneAtATime.withLock {
         withContext(Dispatchers.IO) {
             val settings = context.contentResolver
-            val wasOn = runCatching { Settings.Global.getInt(settings, WirelessDebugging, 0) == 1 }.getOrDefault(false)
+            val wasOn = switchedOn
             if (!wasOn) Settings.Global.putInt(settings, WirelessDebugging, 1)
             try {
                 connect()
@@ -153,8 +157,20 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         if (!runInterruptible { link.connectTls(context, ConnectMs) }) throw IOException("Wireless Debugging did not answer")
     }
 
-    private fun command(line: String): String = stream("shell:$line") { it.openInputStream().readBytes().decodeToString().trim() }
+    private fun command(line: String): String = stream("shell:$line") { it.readAll().decodeToString().trim() }
         .also { AppLog.info(Tag, "$line -> ${it.ifEmpty { "done" }}") }
+
+    /** Everything until the other side is done. The library calls that an error, and not the end. */
+    private fun AdbStream.readAll(): ByteArray {
+        val all = ByteArrayOutputStream()
+        val part = ByteArray(16 * 1024)
+        val from = openInputStream()
+        while (true) {
+            val count = try { from.read(part) } catch (e: IOException) { if (isClosed) -1 else throw e }
+            if (count < 0) return all.toByteArray()
+            all.write(part, 0, count)
+        }
+    }
 
     private fun <T> stream(service: String, work: (AdbStream) -> T): T = link.openStream(service).use(work)
 

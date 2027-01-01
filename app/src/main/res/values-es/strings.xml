@@ -724,6 +724,7 @@
     <string name="guide_allow">Marca «Permitir siempre» y toca «Permitir»</string>
     <string name="guide_pair">Toca «Vincular dispositivo con código»</string>
     <string name="guide_code_comes">Luego aparece un código.</string>
+    <string name="guide_scroll">¿No lo ves? Desplázate un poco hacia abajo.</string>
     <string name="guide_type">Escribe el código que ves</string>
     <string name="guide_again">No ha funcionado. Prueba con el código otra vez.</string>
     <string name="guide_working">Ya casi está…</string>

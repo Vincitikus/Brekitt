@@ -1,5 +1,7 @@
 package com.vincitikus.brekitt.data.controllers
 
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.hardware.input.InputManager
 import android.hardware.usb.UsbManager
@@ -89,6 +91,9 @@ class Pads(
         val pads = runCatching(read).map { all -> all.filter { it.deviceId !in ignored } }.onFailure { AppLog.warn(Tag, "The controllers could not be read", it) }.getOrNull() ?: return
         val before = _state.value
         change { PadsState(pads, it.lineup.with(pads.map(Pad::id), pads.filter { pad -> pad.link == PadLink.BuiltIn }.mapTo(HashSet()) { pad -> pad.id })) }
+        // The controls of the device itself never leave.
+        val gone = before.pads.map(Pad::descriptor) - pads.mapTo(HashSet(), Pad::descriptor)
+        if (gone.isNotEmpty()) kept.edit().putStringSet(LeftKey, kept.getStringSet(LeftKey, null).orEmpty() + gone).apply()
         if (before.pads.map(Pad::id) != pads.map(Pad::id)) AppLog.info(Tag, "Connected: " + pads.joinToString { "${it.name} (${it.link})" }.ifEmpty { "none" })
     }
 
@@ -123,6 +128,8 @@ class Pads(
         private fun connectedPads(context: Context): List<Pad> {
             val cables = runCatching { context.getSystemService(UsbManager::class.java).deviceList.values.map { it.vendorId to it.productId } }.getOrDefault(emptyList())
             val seen = HashMap<String, Int>()
+            val paired = pairedNames(context)
+            val left = context.getSharedPreferences("controllers", Context.MODE_PRIVATE).getStringSet(LeftKey, null).orEmpty()
             val listed = InputDevice.getDeviceIds().filter { id -> InputDevice.getDevice(id)?.let(::hasControls) == true }
             return InputDevice.getDeviceIds().sorted().mapNotNull(InputDevice::getDevice).filter(::isPad).map { device ->
                 // Two controllers of the same kind can have the same descriptor.
@@ -131,7 +138,9 @@ class Pads(
                 val link = when {
                     !isExternal(device) -> PadLink.BuiltIn
                     (device.vendorId to device.productId) in cables -> PadLink.Wired
-                    else -> PadLink.Bluetooth
+                    // Many handhelds pass their own controls off as a controller on a cable that isn't there.
+                    wireless(device, paired, left) -> PadLink.Bluetooth
+                    else -> PadLink.BuiltIn
                 }
                 Pad(
                     if (nth == 1) device.descriptor else "${device.descriptor}#$nth", device.descriptor, device.id, device.name, link,
@@ -166,6 +175,17 @@ class Pads(
         private fun isExternal(device: InputDevice): Boolean =
             if (Build.VERSION.SDK_INT >= 29) device.isExternal
             else runCatching { InputDevice::class.java.getMethod("isExternal").invoke(device) as Boolean }.getOrDefault(true)
+
+        /** Whether [device], which is not on a cable, is a Bluetooth one. [paired] is null where Android doesn't tell, and [left] has those that were gone once. */
+        private fun wireless(device: InputDevice, paired: Set<String>?, left: Set<String>): Boolean =
+            battery(device) != null || device.vendorId == Nintendo || if (paired != null) device.name in paired else device.descriptor in left
+        // Its controllers get another name from Linux than the one they are paired by.
+        private const val Nintendo = 0x057e
+        private const val LeftKey = "left"
+
+        @SuppressLint("MissingPermission")
+        private fun pairedNames(context: Context): Set<String>? =
+            runCatching { context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty().mapNotNullTo(HashSet()) { it.name } }.getOrNull()
 
         private fun battery(device: InputDevice): Int? = if (Build.VERSION.SDK_INT < 31) null else runCatching {
             device.batteryState.takeIf { it.isPresent && !it.capacity.isNaN() }?.let { (it.capacity * 100).toInt() }

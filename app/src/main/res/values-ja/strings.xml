@@ -716,6 +716,7 @@
     <string name="guide_allow">「常に許可」にチェックして「許可」</string>
     <string name="guide_pair">「ペア設定コードによるデバイスのペア設定」をタップ</string>
     <string name="guide_code_comes">するとコードが表示されます。</string>
+    <string name="guide_scroll">見つからないときは、少し下にスクロールしてください。</string>
     <string name="guide_type">表示されたコードを入力</string>
     <string name="guide_again">うまくいきませんでした。もう一度お試しください。</string>
     <string name="guide_working">もう少しです…</string>

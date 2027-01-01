@@ -219,10 +219,10 @@ internal fun GuideBeside(state: GuideState, onDigit: (Char) -> Unit, onDelete: (
                 }
                 Text(str(R.string.guide_build_number), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
-            GuideStep.Switch -> Steps(onOpenAgain, str(R.string.guide_code_comes).takeIf { !low }) {
+            GuideStep.Switch -> Steps(onOpenAgain, str(if (state.on) R.string.guide_scroll else R.string.guide_code_comes).takeIf { !low }) {
                 listOf(R.string.guide_switch, R.string.guide_allow, R.string.guide_pair).forEachIndexed { i, text ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Neon.PanelHigh, RoundedCornerShape(14.dp)).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (i == 0) ToSettings(24) else Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Text("${i + 1}", color = Neon.Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall) }
+                        if (i == (if (state.on) 2 else 0)) ToSettings(24) else if (state.on) Icon(Icons.Filled.Check, null, tint = Neon.Success, modifier = Modifier.size(24.dp)) else Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Text("${i + 1}", color = Neon.Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall) }
                         Text(str(text), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp))
                     }
                 }

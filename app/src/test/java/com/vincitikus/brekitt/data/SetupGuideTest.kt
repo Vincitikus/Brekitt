@@ -41,12 +41,14 @@ class SetupGuideTest {
     private val device = object : GuidePlace {
         @Volatile var wifi = true
         @Volatile var developer = false
+        @Volatile var switched = false
         @Volatile var refuses = false
         @Volatile var savedBefore = false
         @Volatile var port: (Int) -> Unit = {}
         val tried = CopyOnWriteArrayList<String>()
         override fun onWifi() = wifi
         override fun developerOptions() = developer
+        override fun switchedOn() = switched
         override fun watchPairing(onPort: (Int) -> Unit): () -> Unit { port = onPort; return { port = {} } }
         override suspend fun pair(port: Int, code: String): Boolean { tried += "$port/$code"; return code == "482917" }
         override suspend fun giveRights() {
@@ -71,7 +73,9 @@ class SetupGuideTest {
         device.wifi = true
         at(GuideStep.SecretMenu)
         device.developer = true
-        at(GuideStep.Switch)
+        assertFalse(at(GuideStep.Switch)!!.on)
+        device.switched = true
+        until { it?.step == GuideStep.Switch && it.on }
         device.port(4001)
         at(GuideStep.Code)
         "4829170".forEach(guide::type)
