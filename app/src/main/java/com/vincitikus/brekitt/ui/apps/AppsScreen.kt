@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +56,7 @@ import com.vincitikus.brekitt.ui.components.MessageState
 import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.NeonTopBar
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadGrid
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
@@ -113,7 +113,7 @@ fun AppsScreen(onBack: () -> Unit) {
                 PopupFocus(targetFocus, list.size)
                 val grid = rememberLazyGridState()
                 val rows = rememberGridRows(grid)
-                LazyVerticalGrid(
+                PadGrid(
                     columns = GridCells.Adaptive(112.dp), modifier = rows.rows(), state = grid,
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 44.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

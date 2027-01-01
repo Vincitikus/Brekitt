@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
@@ -51,6 +49,7 @@ import com.vincitikus.brekitt.data.updates.QueuedInstall
 import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadColumn
 import com.vincitikus.brekitt.ui.components.Pill
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
@@ -58,6 +57,7 @@ import com.vincitikus.brekitt.ui.components.PopupOption
 import com.vincitikus.brekitt.ui.components.SectionTitle
 import com.vincitikus.brekitt.ui.components.SystemIcon
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.systemLook
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
@@ -115,7 +115,7 @@ internal fun EmulatorList(choices: List<EmulatorChoice>, ticked: Set<String>, mo
     val found = choices.filter { it.consoles.isNotEmpty() }
     Column(modifier) {
         Text(str(if (found.isEmpty()) R.string.setup_emulators_none else R.string.setup_emulators_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
-        LazyColumn(Modifier.fillMaxWidth().padding(top = 8.dp), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PadColumn(Modifier.fillMaxWidth().padding(top = 8.dp), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp), barAt = 10.dp) {
             items(found, key = { it.state.app.id }) { EmulatorRow(it, it.state.app.id in ticked, storeName, done) { onToggle(it) } }
             if (found.isNotEmpty()) item(key = "more") { SectionTitle(str(R.string.setup_emulators_more)) }
             items(choices - found.toSet(), key = { it.state.app.id }) { EmulatorRow(it, it.state.app.id in ticked, storeName, done) { onToggle(it) } }
@@ -197,7 +197,7 @@ internal fun InstallQueuePopup(state: InstallQueueState, onDone: () -> Unit) {
         if (item.step == InstallStep.Choose) {
             val focus = remember { FocusRequester() }
             PopupFocus(focus, item.app.id)
-            Column(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.heightIn(max = 180.dp).padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 item.choices.forEachIndexed { index, file -> PopupOption(file.name, false, if (index == 0) Modifier.focusRequester(focus) else Modifier) { queue.pick(file) } }
             }
         } else {
@@ -213,7 +213,7 @@ internal fun InstallQueuePopup(state: InstallQueueState, onDone: () -> Unit) {
 /** Every app of a finished queue and what became of it. */
 @Composable
 private fun QueueRows(state: InstallQueueState) {
-    Column(Modifier.heightIn(max = 210.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.heightIn(max = 210.dp).padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // What is missing comes first, where it is seen without scrolling.
         state.items.sortedBy { it.step == InstallStep.Installed }.forEach { QueueRow(it) }
     }

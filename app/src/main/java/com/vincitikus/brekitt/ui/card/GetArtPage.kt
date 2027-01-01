@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import com.vincitikus.brekitt.ui.components.Hint
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PopupFocus
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.library.TabChip
 import com.vincitikus.brekitt.ui.settings.ArtKeyDialog
 import com.vincitikus.brekitt.ui.settings.ScreenScraperDialog
@@ -83,7 +83,7 @@ internal fun GetArtPage(target: CardTarget, onDismiss: () -> Unit) {
                 TabChip(str(R.string.get_art_console, target.game.systemName), whole) { whole = true }
             }
         } else Text(target.name, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(3.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padScroll(rememberScrollState()).padding(3.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val now = progress
             if (now?.running == true) {
                 MenuRow(str(R.string.art_stop), said(now), Modifier.focusRequester(focus)) { container.missingArt.stop() }

@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.search
 
+import com.vincitikus.brekitt.ui.components.PadGrid
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.requestPageFocus
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -109,7 +109,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             when {
                 words.isEmpty() -> MessageState(str(R.string.search_prompt))
                 results.isEmpty() -> MessageState(str(R.string.search_none, query.trim()))
-                else -> LazyVerticalGrid(
+                else -> PadGrid(
                     columns = GridCells.Adaptive(140.dp), modifier = rows.rows(), state = grid,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),

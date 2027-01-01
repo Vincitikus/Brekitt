@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +56,7 @@ import com.vincitikus.brekitt.ui.card.CardMenu
 import com.vincitikus.brekitt.ui.card.CardTarget
 import com.vincitikus.brekitt.ui.components.ConsoleLogo
 import com.vincitikus.brekitt.ui.components.ControllerHints
+import com.vincitikus.brekitt.ui.components.CoverAspect
 import com.vincitikus.brekitt.ui.components.CoverImage
 import com.vincitikus.brekitt.ui.components.GameCover
 import com.vincitikus.brekitt.ui.components.GameLogo
@@ -66,10 +66,10 @@ import com.vincitikus.brekitt.ui.components.MessageState
 import com.vincitikus.brekitt.ui.components.NeonTopBar
 import com.vincitikus.brekitt.ui.components.OpenPopups
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadGrid
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PageBackdrop
 import com.vincitikus.brekitt.ui.components.Reel
-import com.vincitikus.brekitt.ui.components.CoverAspect
 import com.vincitikus.brekitt.ui.components.ShopPicture
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.neonClickable
@@ -246,7 +246,7 @@ private fun CardGrid(cards: List<String>, current: String, size: Dp, room: Dp, c
     val focus = remember { FocusRequester() }
     val state = rememberLazyGridState(cards.indexOf(start).coerceAtLeast(0).let { if (it <= 1) 0 else it })
     val rows = rememberGridRows(state)
-    LazyVerticalGrid(
+    PadGrid(
         GridCells.Adaptive(size), Modifier.fillMaxSize().then(holdFocus(focus)).then(rows.rows()), state,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = room, bottom = systemBarHeight() + HintRoom),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
