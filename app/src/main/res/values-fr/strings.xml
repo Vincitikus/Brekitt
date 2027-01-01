@@ -227,7 +227,6 @@
     <string name="emulators_store">Boutique</string>
     <string name="emulators_play">Google Play</string>
     <string name="emulators_website">Site Web</string>
-    <string name="drivers_by">Par %1$s</string>
     <string name="drivers_choose">Choisir un pilote</string>
     <string name="drivers_downloaded">Téléchargé</string>
     <string name="drivers_failed">Le pilote n\'a pas pu être réglé. Vérifiez la connexion et l\'espace libre, puis réessayez.</string>
@@ -236,8 +235,8 @@
     <string name="drivers_in_use">Utilisé</string>
     <string name="drivers_made_for">Ces pilotes sont faits pour votre %1$s.</string>
     <string name="drivers_no_emulator">Brekitt peut régler un pilote pour Eden, Dufolium et Cemu. Aucun n\'est encore installé.</string>
+    <string name="drivers_no_list">Aucun pilote n\'a pu être affiché. Vérifiez la connexion, puis rouvrez cette page.</string>
     <string name="drivers_not_open">Choisissez un pilote pour autoriser l\'accès une fois</string>
-    <string name="drivers_recommended">Recommandé</string>
     <string name="drivers_set">%1$s utilise maintenant %2$s. Si %1$s est encore ouvert, fermez-le avant de lancer un jeu.</string>
     <string name="drivers_system">Pilote du système</string>
     <string name="drivers_system_detail">Celui fourni avec votre appareil</string>

@@ -26,11 +26,12 @@ import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.Pill
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
+import com.vincitikus.brekitt.ui.components.SectionTitle
 import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.theme.Neon
 
-/** A row of the drivers pages: a name, what is known about it, and up to two marks. */
-internal class DriverRow(val name: String, val detail: String, val marks: List<Pair<String, Boolean>> = emptyList())
+/** A row of the drivers pages: a name, what is known about it, and its marks. A [section] different from the row before gets its name above it. */
+internal class DriverRow(val name: String, val detail: String, val marks: List<Pair<String, Boolean>> = emptyList(), val section: String? = null)
 
 /** A page of rows to pick from. [note] says how the last pick went, and whether that is bad news. */
 @Composable
@@ -41,16 +42,19 @@ internal fun DriverRows(title: String, text: String, action: String, rows: List<
         Text(text, color = Neon.TextDim, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp))
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).focusRequester(focus), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             itemsIndexed(rows) { index, row ->
-                val shape = RoundedCornerShape(10.dp)
-                Row(
-                    Modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f) { onPick(index) }.background(Neon.PanelHigh, shape).padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f).padding(end = 4.dp)) {
-                        Text(row.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                        Text(row.detail, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                Column {
+                    if (row.section != null && row.section != rows.getOrNull(index - 1)?.section) SectionTitle(row.section, Modifier.padding(bottom = 4.dp))
+                    val shape = RoundedCornerShape(10.dp)
+                    Row(
+                        Modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f) { onPick(index) }.background(Neon.PanelHigh, shape).padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f).padding(end = 4.dp)) {
+                            Text(row.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                            Text(row.detail, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                        }
+                        row.marks.forEach { (mark, inUse) -> Pill(mark, if (inUse) Neon.Success else Neon.Highlight) }
                     }
-                    row.marks.forEach { (mark, inUse) -> Pill(mark, if (inUse) Neon.Success else Neon.Highlight) }
                 }
             }
         }

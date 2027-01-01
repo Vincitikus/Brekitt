@@ -25,6 +25,7 @@ import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.str
+import java.text.DateFormat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -49,7 +50,6 @@ fun GpuDriversDialog(onDismiss: () -> Unit) {
         !chip.takesDrivers() -> NeonPopup(str(R.string.drivers_title), onDismiss, text = str(R.string.drivers_unsupported, chip.label), maxWidth = 600.dp)
         emulators.isEmpty() -> NeonPopup(str(R.string.drivers_title), onDismiss, text = str(R.string.drivers_no_emulator), maxWidth = 600.dp)
         target == null -> {
-            val recommended = str(R.string.drivers_recommended)
             DriverRows(
                 str(R.string.drivers_title), chip.label, str(R.string.drivers_choose),
                 emulators.map { emulator ->
@@ -62,7 +62,6 @@ fun GpuDriversDialog(onDismiss: () -> Unit) {
                             stem == null -> str(R.string.drivers_system)
                             else -> drivers.nameOf(stem)
                         },
-                        if (stem != null && "$stem.zip" == emulator.recommended) listOf(recommended to false) else emptyList(),
                     )
                 },
                 onDismiss,
@@ -102,7 +101,7 @@ private fun DriverPicker(emulator: DriverEmulator, chip: GpuChip, onDismiss: () 
     var busy by remember { mutableStateOf<Pair<GpuDriver?, Float>?>(null) }
     var note by remember { mutableStateOf<Said?>(null) }
     val system = str(R.string.drivers_system)
-    val recommended = str(R.string.drivers_recommended)
+    val dates = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     val inUse = str(R.string.drivers_in_use)
     val downloaded = str(R.string.drivers_downloaded)
 
@@ -134,19 +133,23 @@ private fun DriverPicker(emulator: DriverEmulator, chip: GpuChip, onDismiss: () 
 
     val choices = listOf<GpuDriver?>(null) + list.orEmpty()
     DriverRows(
-        str(R.string.drivers_for, emulator.name), if (list == null) str(R.string.emulators_checking) else str(R.string.drivers_made_for, chip.label), str(R.string.drivers_use),
+        str(R.string.drivers_for, emulator.name), when {
+            list == null -> str(R.string.emulators_checking)
+            list.isNullOrEmpty() -> str(R.string.drivers_no_list)
+            else -> str(R.string.drivers_made_for, chip.label)
+        }, str(R.string.drivers_use),
         choices.map { driver ->
             val working = busy?.takeIf { it.first == driver }
             val current = now?.let { it.stem == driver?.file?.removeSuffix(".zip") } == true
             DriverRow(
                 driver?.name ?: system,
                 if (driver == null) str(R.string.drivers_system_detail)
-                else listOfNotNull(str(R.string.drivers_by, driver.author), downloaded.takeIf { driver.file in kept }).joinToString(" · "),
+                else listOfNotNull(driver.publishedAt?.let(dates::format), downloaded.takeIf { driver.file in kept }).joinToString(" · "),
                 listOfNotNull(
-                    (recommended to false).takeIf { driver != null && driver.file == emulator.recommended },
                     working?.let { "${(it.second * 100).toInt()}%" to false }?.takeIf { driver != null },
                     (inUse to true).takeIf { current && working == null },
                 ),
+                driver?.source,
             )
         },
         onDismiss, note?.let { str(it.text, *it.values) to it.bad },

@@ -229,7 +229,6 @@
     <string name="emulators_store">App Store</string>
     <string name="emulators_play">Google Play</string>
     <string name="emulators_website">Website</string>
-    <string name="drivers_by">By %1$s</string>
     <string name="drivers_choose">Choose Driver</string>
     <string name="drivers_downloaded">Downloaded</string>
     <string name="drivers_failed">The driver could not be set. Check your connection and free space, then try again.</string>
@@ -238,8 +237,8 @@
     <string name="drivers_in_use">In Use</string>
     <string name="drivers_made_for">These drivers are made for your %1$s.</string>
     <string name="drivers_no_emulator">Brekitt can set a driver for Eden, Dufolium and Cemu. None of them is installed yet.</string>
+    <string name="drivers_no_list">No drivers could be listed. Check your connection, then open this page again.</string>
     <string name="drivers_not_open">Choose a driver to allow access once</string>
-    <string name="drivers_recommended">Recommended</string>
     <string name="drivers_set">%1$s now uses %2$s. If %1$s is still open, close it before you start a game.</string>
     <string name="drivers_system">System Driver</string>
     <string name="drivers_system_detail">The one your device came with</string>

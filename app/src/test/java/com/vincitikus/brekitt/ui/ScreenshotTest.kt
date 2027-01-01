@@ -1526,18 +1526,21 @@ class ScreenshotTest {
 
     @Test fun gpuDriversPage() = shootPopup("80-graphics-drivers", "Dufolium") {
         com.vincitikus.brekitt.ui.settings.DriverRows("Graphics Drivers", "Adreno 830", "Choose Driver", listOf(
-            com.vincitikus.brekitt.ui.settings.DriverRow("Eden", "Turnip v27.0.0-R4 Unified", listOf("Recommended" to false)),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Eden", "Turnip v27.0.0-R4 Unified"),
             com.vincitikus.brekitt.ui.settings.DriverRow("Cemu", "System Driver"),
             com.vincitikus.brekitt.ui.settings.DriverRow("Dufolium", "Choose a driver to allow access once"),
         ), {}) {}
     }
 
+    @Config(qualifiers = "w832dp-h800dp-xhdpi")
     @Test fun gpuDriversPick() = shootPopup("81-choose-a-driver", "System Driver") {
         com.vincitikus.brekitt.ui.settings.DriverRows("Driver for Eden", "These drivers are made for your Adreno 830.", "Use This Driver", listOf(
             com.vincitikus.brekitt.ui.settings.DriverRow("System Driver", "The one your device came with"),
-            com.vincitikus.brekitt.ui.settings.DriverRow("Turnip v27.0.0-R4 Unified", "By StevenMXZ · Downloaded", listOf("Recommended" to false, "In Use" to true)),
-            com.vincitikus.brekitt.ui.settings.DriverRow("BioSensor MK-VI", "By CamilleLaVey", listOf("42%" to false)),
-            com.vincitikus.brekitt.ui.settings.DriverRow("Turnip T31v2", "By MrPurple666"),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Turnip v27.0.0-R4 Unified", "Dec 13, 2026 · Downloaded", listOf("In Use" to true), "StevenMXZ"),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Turnip T31v2", "Dec 11, 2026", section = "MrPurple666"),
+            com.vincitikus.brekitt.ui.settings.DriverRow("BioSensor MK-VI", "Dec 29, 2026", listOf("42%" to false), "BioSensor"),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Turnip a8xx", "Jan 8, 2026", section = "K11MCH1"),
+            com.vincitikus.brekitt.ui.settings.DriverRow("Qualcomm Driver v849", "Dec 4, 2025", section = "K11MCH1"),
         ), {}, "Eden now uses Turnip v27.0.0-R4 Unified. If Eden is still open, close it before you start a game." to false) {}
     }
 

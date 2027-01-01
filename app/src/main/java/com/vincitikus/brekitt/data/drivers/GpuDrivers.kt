@@ -28,9 +28,6 @@ import okhttp3.Request
 /** An emulator on this device that can be given a graphics driver. */
 data class DriverEmulator(val id: String, val name: String, val packageName: String, val place: DriverPlace) {
     val authority: String get() = packageName + place.suffix
-
-    /** The driver that is recommended for it, by its file. */
-    val recommended: String? get() = DriverCatalog.Recommended.file.takeIf { place == DriverPlace.Zip }
 }
 
 /** The driver an emulator uses: its file's name without the ending, or null for the device's own driver. */
@@ -96,15 +93,15 @@ class GpuDrivers(
     private fun remembered(): List<GpuDriver> = runCatching { Json.decodeFromString<List<GpuDriver>>(known.readText()) }.getOrDefault(emptyList())
 
     /** What a driver by its file's name is called. */
-    fun nameOf(stem: String): String = (listOf(DriverCatalog.Recommended) + remembered()).firstOrNull { it.file == "$stem.zip" }?.name ?: DriverCatalog.name(stem)
+    fun nameOf(stem: String): String = remembered().firstOrNull { it.file == "$stem.zip" }?.name ?: DriverCatalog.name(stem)
 
     /**
-     * The drivers [emulator] can use on this device, the recommended one first and then the newest.
+     * The drivers [emulator] can use on this device, by project and the newest first.
      * A project that cannot be reached is shown as it was last time.
      */
     suspend fun list(emulator: DriverEmulator, chip: GpuChip): List<GpuDriver> = withContext(Dispatchers.IO) {
         val before = remembered()
-        val current = known.isFile && System.currentTimeMillis() - known.lastModified() in 0..FreshMs
+        val current = before.isNotEmpty() && System.currentTimeMillis() - known.lastModified() in 0..FreshMs
         val all = if (current) before else coroutineScope {
             val answers = DriverCatalog.Projects.map { project ->
                 async {
@@ -119,7 +116,7 @@ class GpuDrivers(
                     }.getOrNull()
                 }
             }.awaitAll()
-            val merged = DriverCatalog.Projects.zip(answers).flatMap { (project, now) -> now ?: before.filter { "/${project.owner}/${project.name}/" in it.url } }
+            val merged = DriverCatalog.Projects.zip(answers).flatMap { (project, now) -> now ?: before.filter { it.source == project.label } }
             // Only a full answer is taken for the whole truth; after any other the next visit asks again.
             if (answers.any { it != null }) {
                 known.writeText(Json.encodeToString(merged))
@@ -127,9 +124,9 @@ class GpuDrivers(
             }
             merged
         }
-        (listOf(DriverCatalog.Recommended) + all).distinctBy { it.file }
+        all.distinctBy { it.file }
             .filter { it.fits(chip, Build.VERSION.SDK_INT) && (!it.isSet || emulator.place == DriverPlace.Zip) }
-            .sortedWith(compareByDescending<GpuDriver> { it.file == emulator.recommended }.thenByDescending { it.published })
+            .sortedWith(compareBy<GpuDriver> { driver -> DriverCatalog.Projects.indexOfFirst { it.label == driver.source } }.thenByDescending { it.published })
     }
 
     /** Has [emulator] use [driver], or the device's own when it is null. [progress] runs from 0 to 1 while it is downloaded. Throws when it fails. */

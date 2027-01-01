@@ -227,7 +227,6 @@
     <string name="emulators_store">Tienda</string>
     <string name="emulators_play">Google Play</string>
     <string name="emulators_website">Sitio Web</string>
-    <string name="drivers_by">De %1$s</string>
     <string name="drivers_choose">Elegir controlador</string>
     <string name="drivers_downloaded">Descargado</string>
     <string name="drivers_failed">No se pudo poner el controlador. Revisa la conexión y el espacio libre e inténtalo de nuevo.</string>
@@ -236,8 +235,8 @@
     <string name="drivers_in_use">En uso</string>
     <string name="drivers_made_for">Estos controladores están hechos para tu %1$s.</string>
     <string name="drivers_no_emulator">Brekitt puede poner un controlador en Eden, Dufolium y Cemu. Ninguno está instalado todavía.</string>
+    <string name="drivers_no_list">No se pudo mostrar ningún controlador. Revisa la conexión y abre esta página de nuevo.</string>
     <string name="drivers_not_open">Elige un controlador para permitir el acceso una vez</string>
-    <string name="drivers_recommended">Recomendado</string>
     <string name="drivers_set">%1$s ahora usa %2$s. Si %1$s sigue abierto, ciérralo antes de empezar un juego.</string>
     <string name="drivers_system">Controlador del sistema</string>
     <string name="drivers_system_detail">El que venía con tu dispositivo</string>

@@ -227,7 +227,6 @@
     <string name="emulators_store">ストア</string>
     <string name="emulators_play">Google Play</string>
     <string name="emulators_website">ウェブサイト</string>
-    <string name="drivers_by">作者: %1$s</string>
     <string name="drivers_choose">ドライバーを選ぶ</string>
     <string name="drivers_downloaded">ダウンロード済み</string>
     <string name="drivers_failed">ドライバーを設定できませんでした。接続と空き容量を確認して、もう一度お試しください。</string>
@@ -236,8 +235,8 @@
     <string name="drivers_in_use">使用中</string>
     <string name="drivers_made_for">お使いの %1$s 向けのドライバーです。</string>
     <string name="drivers_no_emulator">Brekitt は Eden、Dufolium、Cemu のドライバーを設定できます。まだどれもインストールされていません。</string>
+    <string name="drivers_no_list">ドライバーを一覧表示できませんでした。接続を確認して、このページを開き直してください。</string>
     <string name="drivers_not_open">ドライバーを選んで一度だけアクセスを許可</string>
-    <string name="drivers_recommended">おすすめ</string>
     <string name="drivers_set">%1$s は %2$s を使うようになりました。%1$s が開いている場合は、ゲームを始める前に閉じてください。</string>
     <string name="drivers_system">システムドライバー</string>
     <string name="drivers_system_detail">端末に最初から入っているもの</string>

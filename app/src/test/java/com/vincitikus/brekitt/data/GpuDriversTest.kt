@@ -97,11 +97,10 @@ class GpuDriversTest {
         assertEquals(setOf(7), all.getValue("v886.6.zip").families)
         assertEquals(33, all.getValue("v886.6.zip").minApi)
         assertEquals(36, all.getValue("891.11.zip").minApi)
-        assertEquals("Qualcomm", all.getValue("v891.17.zip").author)
+        assertEquals("StevenMXZ", all.getValue("v891.17.zip").source)
         assertFalse("Turnip_v27.0.0-R4-Oneui.zip" in all)
         assertTrue(DriverCatalog.parse(releases(), DriverCatalog.Projects[0], "samsung").any { it.file == "Turnip_v27.0.0-R4-Oneui.zip" })
-        // The one written down in the app is the one the project publishes.
-        assertEquals(DriverCatalog.Recommended.copy(minApi = 0), all.getValue(DriverCatalog.Recommended.file))
+        assertEquals(setOf(6, 7, 8), all.getValue("Turnip_v27.0.0-R4-Unified.zip").families)
         assertEquals("Turnip T31v2", DriverCatalog.name("turnip_mrpurple_T31v2-toasted.adpkg.zip"))
         assertEquals(listOf(11, 12, 12, 13, 15, 16), listOf(30, 31, 32, 33, 35, 36).map(DriverCatalog::androidOf))
         assertEquals(listOf(30, 31, 33, 36), listOf(11, 12, 13, 16).map(DriverCatalog::apiOf))
@@ -137,33 +136,42 @@ class GpuDriversTest {
             ),
             all.map { "${it.name} ${it.families.sorted()} ${it.minApi}" },
         )
-        assertEquals(listOf("K11MCH1", "Qualcomm"), all.map { it.author }.distinct())
+        assertEquals(listOf("K11MCH1"), all.map { it.source }.distinct())
         assertEquals(5, all.count { it.isSet })
     }
 
-    @Test fun theListStartsWithTheRecommendedDriverAndSurvivesALostConnection() = runBlocking {
+    @Test fun theListIsSortedByProjectAndSurvivesALostConnection() = runBlocking {
         install("dev.eden.eden_emulator", ".user")
         install("info.cemu.cemu", ".provider")
         MockWebServer().use { server ->
             server.dispatcher = object : mockwebserver3.Dispatcher() {
                 override fun dispatch(request: mockwebserver3.RecordedRequest) =
-                    if ("StevenMXZ" in request.url.encodedPath) answer(releases().toByteArray()) else MockResponse.Builder().code(403).build()
+                    when {
+                        "StevenMXZ" in request.url.encodedPath -> answer(releases().toByteArray())
+                        "BioSensor" in request.url.encodedPath -> answer(
+                            """[{"name":"BioSensor MK-VI","body":"Adreno 6xx, 7xx, and 8xx. Android 13 or later is required.","published_at":"2026-12-29T20:29:37Z","assets":[{"name":"BioSensor-MK-VI.zip","size":5,"browser_download_url":"x"}]}]""".toByteArray(),
+                        )
+                        else -> MockResponse.Builder().code(403).build()
+                    }
             }
             server.start()
             val drivers = GpuDrivers(context, OkHttpClient(), server.url("/").toString().trimEnd('/'), { shared }, { chip })
             assertEquals(chip, drivers.chip())
             val (eden, cemu) = drivers.emulators()
             assertEquals(listOf("eden", "cemu"), listOf(eden.id, cemu.id))
-            val list = drivers.list(eden, chip).map { it.file }
-            assertEquals("Turnip_v27.0.0-R4-Unified.zip", list.first())
-            assertEquals(1, list.count { it == list.first() })
+            val found = drivers.list(eden, chip)
+            val list = found.map { it.file }
+            // The newest driver of all comes last, in the section of its own project.
+            assertEquals(listOf("StevenMXZ", "BioSensor"), found.map { it.source }.distinct())
+            assertEquals("BioSensor-MK-VI.zip", list.last())
+            assertEquals(found.dropLast(1).sortedByDescending { it.published }, found.dropLast(1))
+            assertEquals(java.time.Instant.parse("2026-12-29T20:29:37Z").toEpochMilli(), found.last().publishedAt!!.time)
             assertTrue("Turnip_Gen8_V41.zip" in list)
             // Made for older chips, or for a newer Android than this one.
             assertFalse("Turnip_v27.0.0-R4.zip" in list || "v891.17.zip" in list)
             // Cemu loads a single library, and the maker's drivers are sets of them.
             assertTrue(drivers.list(eden, GpuChip("Adreno (TM) 740")).any { it.isSet })
             assertFalse(drivers.list(cemu, GpuChip("Adreno (TM) 740")).any { it.isSet })
-            assertNull(cemu.recommended)
             server.close()
             assertEquals(list, drivers.list(eden, chip).map { it.file })
         }

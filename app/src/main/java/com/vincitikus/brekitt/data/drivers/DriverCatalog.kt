@@ -1,5 +1,7 @@
 package com.vincitikus.brekitt.data.drivers
 
+import java.time.Instant
+import java.util.Date
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -16,7 +18,10 @@ import kotlinx.serialization.json.longOrNull
 data class GpuDriver(
     /** The zip's name, by which emulators keep it apart from others. */
     val file: String,
-    val name: String, val author: String, val url: String,
+    val name: String,
+    /** The collection it comes from, by [DriverCatalog.Project.label]. */
+    val source: String,
+    val url: String,
     /** The Adreno families it is made for: 8 for the 800s. */
     val families: Set<Int>,
     /** The oldest Android it runs on, as an API level; 0 when nothing is said. */
@@ -28,18 +33,21 @@ data class GpuDriver(
     /** When it was published, in a form that sorts by date. */
     val published: String = "",
 ) {
+    val publishedAt: Date? get() = runCatching { Date.from(Instant.parse(published)) }.getOrNull()
+
     fun fits(chip: GpuChip, api: Int): Boolean = chip.family in families && api >= minApi
 }
 
 /** Reads the drivers out of what their projects publish on GitHub. */
 object DriverCatalog {
-    /** [releases]: how many of the newest are read. [unsaid]: the chips of its Turnip drivers, for a project that names other chips only in passing. */
-    class Project(val owner: String, val name: String, val releases: Int = 8, val unsaid: Set<Int> = emptySet())
+    /** [label]: its name on the page. [releases]: how many of the newest are read. [unsaid]: the chips of its Turnip drivers, for a project that names other chips only in passing. */
+    class Project(val label: String, val owner: String, val name: String, val releases: Int = 8, val unsaid: Set<Int> = emptySet())
 
+    /** In the order of their sections on the page. */
     val Projects = listOf(
-        Project("StevenMXZ", "Adreno-Tools-Drivers"), Project("MrPurple666", "purple-turnip"), Project("CamilleLaVey", "BioSensor-Turnip"),
+        Project("StevenMXZ", "StevenMXZ", "Adreno-Tools-Drivers"), Project("MrPurple666", "MrPurple666", "purple-turnip"), Project("BioSensor", "CamilleLaVey", "BioSensor-Turnip"),
         // The collection many emulators offer, back to the first drivers. Its Turnips came before the 800s; the one for those says so.
-        Project("K11MCH1", "AdrenoToolsDrivers", releases = 100, unsaid = setOf(6, 7)),
+        Project("K11MCH1", "K11MCH1", "AdrenoToolsDrivers", releases = 100, unsaid = setOf(6, 7)),
     )
 
     private class Fact(val minApi: Int, val families: Set<Int>? = null)
@@ -49,17 +57,6 @@ object DriverCatalog {
         "Qualcomm_849_adpkg.zip" to Fact(35, setOf(8)), "8Elite2-842.6.zip" to Fact(35, setOf(8)),
         "Qualcomm_840_adpkg.zip" to Fact(35), "Qualcomm_837_adpkg.zip" to Fact(35),
         "Qualcomm_819.2_adpkg.zip" to Fact(27, setOf(7)), "v819.zip" to Fact(27, setOf(6)),
-    )
-
-    /**
-     * The driver recommended for Eden and Dufolium. The release also has files for single
-     * families; this one is made for all of them. It is written down here so that it can be
-     * offered when the list of a project cannot be read.
-     */
-    val Recommended = GpuDriver(
-        file = "Turnip_v27.0.0-R4-Unified.zip", name = "Turnip v27.0.0-R4 Unified", author = "StevenMXZ",
-        url = "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_v27.0.0-R4-Unified.zip",
-        families = setOf(6, 7, 8), minApi = 28, sha256 = "ca48c45e297cd8d946d07eadb06758d861d710fd58747b379357849f7218fb4e", published = "2026-12-13T08:07:09Z",
     )
 
     private fun JsonObject.text(key: String): String = (get(key) as? JsonPrimitive)?.contentOrNull.orEmpty()
@@ -81,12 +78,14 @@ object DriverCatalog {
         val isSet = "qualcomm" in (title + " " + body.lineSequence().first()).lowercase()
         return files.mapNotNull { asset ->
             val file = asset.text("name")
-            if (OneChip.containsMatchIn(file) || Trial.containsMatchIn(file) || file.none(Char::isDigit)) return@mapNotNull null
+            if (OneChip.containsMatchIn(file) || Trial.containsMatchIn(file)) return@mapNotNull null
+            // Without a version in its name, one of an old collection can't be told from the next.
+            if (project.unsaid.isNotEmpty() && file.none(Char::isDigit)) return@mapNotNull null
             val fact = Facts[file]
             val families = fact?.families ?: families(file, about, files.map { it.text("name") }, maker, project.unsaid.takeIf { !isSet }.orEmpty())
             if (families.isEmpty() || !file.matches(SafeName) || (asset["size"]?.jsonPrimitive?.longOrNull ?: 0) > MaxSize) return@mapNotNull null
             GpuDriver(
-                file, if (files.size == 1 && title.any(Char::isLetter) && (isSet || project.unsaid.isEmpty())) name(title.trim()) else (if (isSet && "qualcomm" !in file.lowercase()) "Qualcomm " else "") + name(file), if (isSet) "Qualcomm" else project.owner, asset.text("browser_download_url"), families,
+                file, if (files.size == 1 && title.any(Char::isLetter) && (isSet || project.unsaid.isEmpty())) name(title.trim()) else (if (isSet && "qualcomm" !in file.lowercase()) "Qualcomm " else "") + name(file), project.label, asset.text("browser_download_url"), families,
                 minApi = fact?.minApi ?: if (file.contains(NeedsAndroid16)) 36 else MinAndroid.find(about)?.groupValues?.get(1)?.toInt()?.let(::apiOf) ?: 0,
                 sha256 = asset.text("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:"), isSet = isSet, published = release.text("published_at"),
             )
