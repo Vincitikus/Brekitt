@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
@@ -61,6 +62,7 @@ import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.PopupOption
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.rememberGridRows
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 import kotlinx.coroutines.Dispatchers
@@ -109,8 +111,10 @@ fun AppsScreen(onBack: () -> Unit) {
             else if (showHidden && list.isEmpty()) MessageState(str(R.string.apps_hidden_none))
             else key(showHidden) {
                 PopupFocus(targetFocus, list.size)
+                val grid = rememberLazyGridState()
+                val rows = rememberGridRows(grid)
                 PadGrid(
-                    columns = GridCells.Adaptive(112.dp),
+                    columns = GridCells.Adaptive(112.dp), modifier = rows.rows(), state = grid,
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 44.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -118,7 +122,7 @@ fun AppsScreen(onBack: () -> Unit) {
                     itemsIndexed(list, key = { _, app -> app.id }) { index, app ->
                         AppTile(
                             app,
-                            (if (index == target) Modifier.focusRequester(targetFocus) else Modifier)
+                            (if (index == target) Modifier.focusRequester(targetFocus) else Modifier).then(rows.card(index))
                                 .onFocusChanged { if (it.isFocused) focused = app else if (focused == app) focused = null },
                             onLongClick = { menu = AppMenu(app) },
                         ) {

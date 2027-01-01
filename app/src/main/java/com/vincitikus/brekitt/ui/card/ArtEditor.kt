@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,6 +67,7 @@ import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.rememberConsoleArt
 import com.vincitikus.brekitt.ui.components.rememberGameArt
+import com.vincitikus.brekitt.ui.components.rememberGridRows
 import com.vincitikus.brekitt.ui.library.TabChip
 import com.vincitikus.brekitt.ui.settings.ArtKeyDialog
 import com.vincitikus.brekitt.ui.settings.ScreenScraperDialog
@@ -301,18 +303,20 @@ private fun Offers(target: CardTarget, kind: ArtKind, from: From, onPick: (Strin
     PopupFocus(focus)
     val shape = RoundedCornerShape(12.dp)
     val high = when (kind) { ArtKind.Cover -> 150.dp; ArtKind.Cartridge, ArtKind.Case -> 120.dp; else -> 96.dp }
+    val grid = rememberLazyGridState()
+    val rows = rememberGridRows(grid)
     PadGrid(
-        GridCells.Fixed(if (kind == ArtKind.Cover || kind == ArtKind.Cartridge || kind == ArtKind.Case) 6 else 4), Modifier.fillMaxWidth().heightIn(max = 250.dp),
+        GridCells.Fixed(if (kind == ArtKind.Cover || kind == ArtKind.Cartridge || kind == ArtKind.Case) 6 else 4), Modifier.fillMaxWidth().heightIn(max = 250.dp).then(rows.rows()), grid,
         contentPadding = PaddingValues(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Box(
-                Modifier.focusRequester(focus).height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(null) }.background(Neon.PanelHigh, shape),
+                Modifier.focusRequester(focus).then(rows.card(0)).height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(null) }.background(Neon.PanelHigh, shape),
                 contentAlignment = Alignment.Center,
             ) { Text(str(R.string.art_original), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth().padding(8.dp)) }
         }
-        itemsIndexed(found.pictures.orEmpty()) { _, offer ->
-            Box(Modifier.height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(offer.url) }.background(Neon.Night.copy(alpha = 0.55f), shape)) {
+        itemsIndexed(found.pictures.orEmpty()) { index, offer ->
+            Box(rows.card(index + 1).height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(offer.url) }.background(Neon.Night.copy(alpha = 0.55f), shape)) {
                 AsyncImage(
                     offer.thumb, null, contentScale = if (kind.whole) ContentScale.Fit else ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().padding(if (kind.whole) 8.dp else 0.dp),

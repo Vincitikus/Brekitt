@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -75,6 +75,7 @@ import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.components.rememberConsoleArt
 import com.vincitikus.brekitt.ui.components.rememberGameArt
+import com.vincitikus.brekitt.ui.components.rememberGridRows
 import com.vincitikus.brekitt.ui.components.requestPageFocus
 import com.vincitikus.brekitt.ui.components.systemBarHeight
 import com.vincitikus.brekitt.ui.home.ReelHints
@@ -244,12 +245,13 @@ private fun CardGrid(cards: List<String>, current: String, size: Dp, room: Dp, c
     val start = remember { current }
     val focus = remember { FocusRequester() }
     val state = rememberLazyGridState(cards.indexOf(start).coerceAtLeast(0).let { if (it <= 1) 0 else it })
+    val rows = rememberGridRows(state)
     PadGrid(
-        GridCells.Adaptive(size), Modifier.fillMaxSize().then(holdFocus(focus)), state,
+        GridCells.Adaptive(size), Modifier.fillMaxSize().then(holdFocus(focus)).then(rows.rows()), state,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = room, bottom = systemBarHeight() + HintRoom),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(cards, key = { it }) { key -> card(key, if (key == current) Modifier.focusRequester(focus) else Modifier) }
+        itemsIndexed(cards, key = { _, key -> key }) { index, key -> card(key, (if (key == current) Modifier.focusRequester(focus) else Modifier).then(rows.card(index))) }
     }
 }
 

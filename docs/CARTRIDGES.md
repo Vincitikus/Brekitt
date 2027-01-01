@@ -13,8 +13,8 @@ Discs lie in the game's own case, which comes from the same places.
 
 ## The drawings
 
-Most drawings (`app/src/main/res/drawable-nodpi/cart_*.webp`) are from [Retro Media, Orbit](https://github.com/zevarix/retro-media), Copyright 2026 Zevarix, under the Apache License 2.0. The [license](licenses/retro-media-LICENSE.txt) and [notice](licenses/retro-media-NOTICE.txt) are in this folder.
+Brekitt draws most of them (`app/src/main/res/drawable-nodpi/cart_*.webp`) itself, with [`tools/draw_cartridges.py`](../tools/draw_cartridges.py), measured on pictures of the real cartridges: the shape, and where the label is.
+
+The others, such as the Switch card, the HuCard, the discs and the 3.5 inch disk, are from [Retro Media, Orbit](https://github.com/zevarix/retro-media), Copyright 2026 Zevarix, under the Apache License 2.0. The [license](licenses/retro-media-LICENSE.txt) and [notice](licenses/retro-media-NOTICE.txt) are in this folder.
 
 Changed for Brekitt: the sample poster on each label was taken out, so that a game's own art shows there, and the drawings were turned from SVG into WebP pictures.
-
-That collection has no Switch 2 card, Famicom Disk System disk, Sega Pico storyware, MSX, VIC-20, GX4000, VC 4000 and Super Cassette Vision cartridge, cassette tape or 5.25 inch disk. Brekitt draws those itself, in the same style and after the real things, with [`tools/draw_cartridges.py`](../tools/draw_cartridges.py).

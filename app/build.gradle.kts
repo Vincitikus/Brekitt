@@ -30,7 +30,7 @@ android {
         applicationId = "com.vincitikus.brekitt"
         minSdk = 26
         targetSdk = 37
-        versionCode = 88
+        versionCode = 97
         versionName = "0.5.3"
         buildConfigField("String", "SCREENSCRAPER_ID", "\"${artProps.getProperty("id", "")}\"")
         buildConfigField("String", "SCREENSCRAPER_PASSWORD", "\"${artProps.getProperty("password", "")}\"")
