@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadColumn
 import com.vincitikus.brekitt.ui.components.Pill
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
@@ -40,7 +40,7 @@ internal fun DriverRows(title: String, text: String, action: String, rows: List<
     NeonPopup(title, onDismiss, confirm = PopupChoice(PadButton.A, action), fillScreen = true) {
         PopupFocus(focus, rows.size)
         Text(text, color = Neon.TextDim, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp))
-        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).focusRequester(focus), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PadColumn(Modifier.fillMaxWidth().weight(1f, fill = false).focusRequester(focus), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             itemsIndexed(rows) { index, row ->
                 Column {
                     if (row.section != null && row.section != rows.getOrNull(index - 1)?.section) SectionTitle(row.section, Modifier.padding(bottom = 4.dp))
