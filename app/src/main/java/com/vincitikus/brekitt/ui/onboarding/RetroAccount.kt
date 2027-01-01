@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.onboarding
 
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.PopupTextField
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -120,7 +120,7 @@ fun RetroSetupScreen(onDone: () -> Unit) {
                 str(R.string.retro_title), color = Neon.Highlight, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
             )
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(1f).fillMaxWidth().padScroll(rememberScrollState(), barAt = 10.dp)) {
                 Text(str(R.string.retro_setup_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
                 RetroFields(form, userFocus, inPopup = false, save)
             }

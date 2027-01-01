@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,12 +38,14 @@ import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.ConfirmDialog
 import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadColumn
 import com.vincitikus.brekitt.ui.components.Pill
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.PopupOption
 import com.vincitikus.brekitt.ui.components.TextInputDialog
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 import kotlinx.coroutines.launch
@@ -73,7 +73,7 @@ fun rememberInstall(): Pair<(InstallState) -> Unit, @Composable () -> Unit> {
             val focus = remember { FocusRequester() }
             NeonPopup(str(R.string.emulators_pick_file), { picking = null }, text = state.app.name + " " + release.tag, maxWidth = 620.dp) {
                 PopupFocus(focus, release.files.size)
-                Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.heightIn(max = 200.dp).padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     release.files.sortedByDescending(Release::score).forEachIndexed { index, file ->
                         PopupOption(file.name, false, if (index == 0) Modifier.focusRequester(focus) else Modifier) { picking = null; fetch(state, release, file) }
                     }
@@ -153,7 +153,7 @@ fun EmulatorsDialog(onDismiss: () -> Unit) {
             fillScreen = true,
         ) {
             PopupFocus(focus, rows.size)
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).focusRequester(focus), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PadColumn(Modifier.fillMaxWidth().weight(1f, fill = false).focusRequester(focus), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(rows, key = { _, row -> row.app.id }) { _, row ->
                     val shape = RoundedCornerShape(10.dp)
                     Row(

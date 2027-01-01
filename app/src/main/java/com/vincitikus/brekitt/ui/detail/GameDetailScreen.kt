@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.detail
 
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.takePageFocus
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.data.emuready.ReadyEmulator
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.ui.text.style.TextOverflow
@@ -627,7 +627,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                             )
                         }
                         Column(
-                            Modifier.weight(1f).padding(start = 20.dp).verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 40.dp),
+                            Modifier.weight(1f).padding(start = 20.dp).padScroll(rememberScrollState()).padding(top = 16.dp, bottom = 40.dp),
                         ) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val look = systemLook(game.system, game.systemName)

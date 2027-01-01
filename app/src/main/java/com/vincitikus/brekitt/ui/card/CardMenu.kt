@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.PopupOption
 import com.vincitikus.brekitt.ui.components.TextInputDialog
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.settings.ConsoleSettingsDialog
 import com.vincitikus.brekitt.ui.shelves.ShelvesDialog
 import com.vincitikus.brekitt.ui.str
@@ -121,7 +121,7 @@ private fun CardMenuRows(target: CardTarget, go: (Page) -> Unit, onDismiss: () -
     val first = remember { FocusRequester() }
     PopupFocus(first)
     val top = Modifier.focusRequester(first)
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(3.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padScroll(rememberScrollState()).padding(3.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         when (target) {
             is CardTarget.Console -> {
                 MenuRow(str(R.string.edit_art), str(R.string.edit_art_console), top, picture = {
@@ -216,7 +216,7 @@ private fun GameSettingsDialog(game: LibraryGame, onDismiss: () -> Unit) {
     }
     NeonPopup(game.title, onDismiss, confirm = PopupChoice(PadButton.A, str(R.string.action_select)), text = folder, maxWidth = 560.dp) {
         PopupFocus(focus)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val usual = emulators.firstOrNull { it.emulator.id == settings.prefs.emulators[game.system] } ?: emulators.singleOrNull()
             val same = str(R.string.game_emulator_same)
             PopupOption(usual?.let { "$same (${it.emulator.name})" } ?: same, own == null, if (own == null) Modifier.focusRequester(focus) else Modifier) { pick(null) }

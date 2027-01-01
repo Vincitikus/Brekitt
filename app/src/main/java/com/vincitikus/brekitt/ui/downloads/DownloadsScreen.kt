@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +45,7 @@ import com.vincitikus.brekitt.ui.components.Hint
 import com.vincitikus.brekitt.ui.components.MessageState
 import com.vincitikus.brekitt.ui.components.NeonTopBar
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadColumn
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.detail.downloadLine
@@ -97,7 +97,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (sorted.isEmpty()) MessageState(str(R.string.downloads_empty))
-            else LazyColumn(
+            else PadColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
