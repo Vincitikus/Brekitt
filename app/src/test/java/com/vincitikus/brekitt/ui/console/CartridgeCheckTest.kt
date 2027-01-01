@@ -14,12 +14,18 @@ class CartridgeCheckTest {
         check(Shows.Sticker, "gba", 1.94f)
         check(Shows.Sticker, "gb", 1.13f, 0.977f)
         check(Shows.Sticker, "gamegear", 1.20f)
+        check(Shows.Sticker, "nes", 0.56f)
+        check(Shows.Sticker, "n64", 0.88f, 0.96f)
     }
 
-    /** Labels of another shape than the drawing's would be pulled out of shape on it. */
-    @Test fun stickersThatDoNotFitAreNotUsed() {
-        check(Shows.Other, "nes", 0.56f)
-        check(Shows.Other, "n64", 0.88f, 0.96f)
+    /** A sticker fills the label of the drawing, so the two must have nearly the same shape. */
+    @Test fun labelsHaveTheShapeOfTheStickers() {
+        for ((console, shapes) in CartridgeCheck.stickers) {
+            val drawn = Cartridge.of(console)!!
+            val label = drawn.aspect * drawn.label.width / drawn.label.height
+            val sticker = (shapes.start + shapes.endInclusive) / 2
+            assertEquals(console, 1f, label / sticker, 0.2f)
+        }
     }
 
     @Test fun otherThingsAreNotCartridges() {

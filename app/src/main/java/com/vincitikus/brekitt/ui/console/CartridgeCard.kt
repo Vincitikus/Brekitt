@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,7 +50,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.BitmapImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
@@ -228,9 +231,11 @@ private fun LabelArt(game: LibraryGame, wide: Boolean, above: Float = 1f) {
     val background = rememberGameArt(game, ArtKind.Background)
     val logo = rememberGameArt(game, ArtKind.Logo)
     val name: @Composable () -> Unit = {
-        Text(
-            game.title, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = if (above < 1f) 1 else 2, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelMedium,
+        // Some labels are only a strip, so the name gets as small as it must to be read whole.
+        BasicText(
+            game.title, maxLines = if (above < 1f) 1 else 2, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = TextUnit.Unspecified),
+            autoSize = TextAutoSize.StepBased(5.sp, MaterialTheme.typography.labelMedium.fontSize, 0.5.sp),
         )
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -239,7 +244,7 @@ private fun LabelArt(game: LibraryGame, wide: Boolean, above: Float = 1f) {
             loading = { NoArt() }, error = { NoArt() },
         )
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().fillMaxHeight(above).padding(horizontal = 8.dp, vertical = if (above < 1f) 2.dp else 4.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().fillMaxHeight(above).padding(horizontal = 8.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
             if (logo == null) name()
             else SubcomposeAsyncImage(logo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, error = { Box(contentAlignment = Alignment.Center) { name() } })
         }
