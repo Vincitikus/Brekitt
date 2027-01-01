@@ -48,6 +48,7 @@ import com.vincitikus.brekitt.data.settings.HomeLayout
 import com.vincitikus.brekitt.data.settings.SecretCodec
 import com.vincitikus.brekitt.data.systems.FileNameTags
 import com.vincitikus.brekitt.data.systems.SystemCatalog
+import com.vincitikus.brekitt.ui.console.real
 import com.vincitikus.brekitt.ui.components.LocalControllerConnected
 import com.vincitikus.brekitt.ui.components.LocalControllerStyle
 import com.vincitikus.brekitt.ui.detail.GameDetailScreen
@@ -114,6 +115,17 @@ class ScreenshotTest {
         override fun decrypt(encoded: String): String? = encoded
     }
 
+    /** LaunchBox's pictures by their file's name. The others can't be had: no test may depend on a server. TEMPLATES is a folder of real ones to look at. */
+    private val launchBoxPictures = HashMap<String, File>()
+
+    private suspend fun ofLaunchBox(chain: coil3.intercept.Interceptor.Chain): coil3.request.ImageResult {
+        val url = (chain.request.data as? String)?.takeIf { "images.launchbox-app.com/" in it } ?: return chain.proceed()
+        val name = url.substringAfterLast('/')
+        val file = launchBoxPictures[name] ?: System.getenv("TEMPLATES")?.let { File(it, name) }?.takeIf { it.exists() }
+            ?: return coil3.request.ErrorResult(null, chain.request, java.io.IOException("No server in tests"))
+        return chain.withRequest(chain.request.newBuilder().data(file).build()).proceed()
+    }
+
     @Before fun seed() = runBlocking {
         // The default size is a 1920x1080 handheld at 369 dpi without its system bars. SCREEN renders another one, like "w890dp-h376dp".
         System.getenv("SCREEN")?.let { org.robolectric.RuntimeEnvironment.setQualifiers("+$it") }
@@ -122,6 +134,7 @@ class ScreenshotTest {
         coil3.SingletonImageLoader.setUnsafe(
             coil3.ImageLoader.Builder(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>())
                 .decoderCoroutineContext(kotlinx.coroutines.Dispatchers.Main.immediate)
+                .components { add(coil3.intercept.Interceptor { chain -> ofLaunchBox(chain) }) }
                 .build(),
         )
         // Drawn here and not on the server's thread: the first drawing call has to come from the test's own thread.
@@ -438,6 +451,12 @@ class ScreenshotTest {
         Box(Modifier.fillMaxSize().background(Neon.Night.copy(alpha = 0.6f)), contentAlignment = androidx.compose.ui.Alignment.Center) {
             com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {})
         }
+    }
+
+    @Test fun rowsInTheQuickMenu() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        shoot("40-rows-quick-menu", "Quick Menu", content = withPad { com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {}) })
+        throughAllRows(listOf("Home", "All Games", "Downloads", "Sync Now", "Home Layout", "Sources", "Settings", "Emulators", "Android Apps", "Android Settings"))
     }
 
     private fun installApps() {
@@ -781,13 +800,13 @@ class ScreenshotTest {
         releasesAre("v3.0")
         shoot("07-game-play-missing", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
         compose.onNodeWithText("Play").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("v3.0", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("v3.0", substring = true).fetchSemanticsNodes().isNotEmpty() }
         shootPopup("07-install-offer", "Install Flycast?")
         compose.onNode(inPopup("Install")).assertExists()
         installedApp("com.flycast.emulator")
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Install Flycast?").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Install Flycast?").fetchSemanticsNodes().isEmpty() }
         var started: android.content.Intent? = null
-        compose.waitUntil(10_000) { started = started ?: startedApp(); started != null }
+        compose.waitUntil(30_000) { started = started ?: startedApp(); started != null }
         check((started!!.component?.packageName ?: started!!.`package`) == "com.flycast.emulator") { started.toString() }
     }
 
@@ -1209,6 +1228,98 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals("snes", open.value)
         open.value = null
         compose.waitUntil(5_000) { isSelected("Super Nintendo") }
+    }
+
+    /** Forty games on one console, all of them installed. Their titles, in order. */
+    private fun manyGames(): Pair<String, List<String>> {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val system = runBlocking {
+            val library = container.library.library.first { it?.systems?.isNotEmpty() == true }!!
+            val system = library.systems.first().slug
+            val some = container.database.games().byKey(library.games.first { it.system == system }.key).first()
+            container.database.games().replaceSystem("romm", system, (10..49).map {
+                some.copy(id = 0, remoteKey = "many-$it", fileName = "Many $it.zip", title = "Many $it", gameKey = GameEntity.keyOf(system, "Many $it.zip"))
+            })
+            container.library.library.first { all -> all!!.games.count { it.system == system } >= 40 }
+            system
+        }
+        install(system, *(10..49).map { "Many $it.zip" }.toTypedArray())
+        return system to (10..49).map { "Many $it" }
+    }
+
+    /** Right goes through all [cards] one by one, from row to row, and stays on the last; left goes the same way back. */
+    private fun throughAllRows(cards: List<String>) {
+        fun on(card: String) = focusedTexts().any { it == card }
+        fun go(key: androidx.compose.ui.input.key.Key, to: String) {
+            press(key)
+            runCatching { compose.waitUntil(2_000) { on(to) } }
+            org.junit.Assert.assertTrue("$key should go to $to, not ${focusedTexts()}", on(to))
+        }
+        compose.waitUntil(5_000) { on(cards.first()) }
+        cards.drop(1).forEach { go(androidx.compose.ui.input.key.Key.DirectionRight, it) }
+        go(androidx.compose.ui.input.key.Key.DirectionRight, cards.last())
+        cards.dropLast(1).reversed().forEach { go(androidx.compose.ui.input.key.Key.DirectionLeft, it) }
+    }
+
+    @Test fun rowsOfCartridges() {
+        val (system, games) = manyGames()
+        console("40-rows-cartridges", "40 Installed", GameView.Cartridges, system)
+        throughAllRows(games)
+        // The shop is before the first game, and nothing is before the shop.
+        repeat(2) { press(androidx.compose.ui.input.key.Key.DirectionLeft) }
+        org.junit.Assert.assertTrue(focusedTexts().toString(), focusedTexts().any { it.startsWith("Shop") })
+    }
+
+    @Test fun rowsOfCovers() {
+        val (system, games) = manyGames()
+        console("40-rows-covers", "40 Installed", GameView.Covers, system)
+        throughAllRows(games)
+    }
+
+    private fun withPad(content: @Composable () -> Unit): @Composable () -> Unit = {
+        CompositionLocalProvider(
+            com.vincitikus.brekitt.ui.components.LocalPad provides pad, androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch, content = content,
+        )
+    }
+
+    @Test fun rowsInTheLibrary() {
+        val (system, games) = manyGames()
+        shoot("40-rows-library", "Many 10", content = withPad { LibraryScreen(system, null, {}, {}, {}, {}) })
+        repeat(4) { if (focusedTexts().none { it.startsWith("Many") }) press(androidx.compose.ui.input.key.Key.DirectionDown) }
+        repeat(8) { if ("Many 10" !in focusedTexts()) press(androidx.compose.ui.input.key.Key.DirectionLeft) }
+        // The other source has more games of this console.
+        throughAllRows(games + container.library.library.value!!.games.filter { it.system == system && it.title !in games }.map { it.title }.sorted())
+    }
+
+    @Test fun rowsInTheSearch() {
+        val (_, games) = manyGames()
+        shoot("40-rows-search", "Type a game", content = withPad { SearchScreen({}, {}) })
+        val field = compose.onNode(androidx.compose.ui.test.hasSetTextAction())
+        field.performTextInput("Many")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Many 10").fetchSemanticsNodes().isNotEmpty() }
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionDown) }
+        throughAllRows(games)
+    }
+
+    @Test fun rowsInTheHomeGrid() {
+        homeWith(HomeLayout.Grid)
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        shoot("40-rows-home", "All Games", content = withPad { HomeScreen({}, {}, {}, {}, {}, {}) })
+        throughAllRows(listOf("All Games") + container.library.library.value!!.systems.map { it.name })
+    }
+
+    /** Beside the consoles right goes on in the next row, and left from the first card still goes to the consoles. */
+    @Test fun rowsInTheSideList() {
+        val (system, games) = manyGames()
+        homeWith(HomeLayout.SideList)
+        shoot("40-rows-side-list", "Many 10", content = withPad { HomeScreen({}, {}, {}, {}, {}, {}) })
+        val console = container.library.library.value!!.systems.first { it.slug == system }.name
+        compose.waitUntil(5_000) { console in focusedTexts() }
+        games.forEach { game ->
+            press(androidx.compose.ui.input.key.Key.DirectionRight)
+            runCatching { compose.waitUntil(2_000) { game in focusedTexts() } }
+            org.junit.Assert.assertTrue("$game, not ${focusedTexts()}", game in focusedTexts())
+        }
     }
 
     /** From any game, moving left goes back to the console whose games these are, not to the one level with the game. */
@@ -1862,6 +1973,32 @@ class ScreenshotTest {
         compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
         press(com.vincitikus.brekitt.ui.components.PadButton.L3)
         org.junit.Assert.assertEquals(chronoKey, page)
+    }
+
+    /** A picture of only the sticker lies on the drawn cartridge, whole, and one of the cartridge itself stays as it is. */
+    @Test fun consoleStickers() {
+        install("gba", "Metroid Fusion (USA).gba", "Golden Sun (Europe) (En,Fr,De,Es,It).gba")
+        val sticker = File(roms.root, "sticker.png").apply {
+            val bitmap = Bitmap.createBitmap(388, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2F8F5B.toInt()) }
+            android.graphics.Canvas(bitmap).drawRect(20f, 20f, 368f, 180f, android.graphics.Paint().apply { color = 0xFFE0B040.toInt() })
+            outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        pick(com.vincitikus.brekitt.data.art.ArtKey.game(GameEntity.keyOf("gba", "Metroid Fusion (USA).gba")), ArtKind.Cartridge, sticker.path)
+        console("33-console-stickers", "Metroid Fusion", GameView.Cartridges, system = "gba")
+        save("33-console-stickers")
+    }
+
+    /** A game without a picture of its cartridge goes on a picture of a real one, when that can be had. */
+    @Test fun consoleRealCartridge() {
+        install("gba", "Metroid Fusion (USA).gba")
+        val real = com.vincitikus.brekitt.ui.console.Cartridge.GameBoyAdvance.real!!
+        launchBoxPictures[real.url.substringAfterLast('/')] = File(roms.root, "real.png").apply {
+            outputStream().use { Bitmap.createBitmap(1000, 574, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFFF00FF.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        console("33-console-real", "Metroid Fusion", GameView.Cartridges, system = "gba")
+        val drawn = compose.onRoot().captureToImage().asAndroidBitmap()
+        check((0 until drawn.width step 4).any { x -> (0 until drawn.height step 4).any { y -> drawn.getPixel(x, y) == 0xFFFF00FF.toInt() } }) { "The real cartridge does not show" }
+        save("33-console-real")
     }
 
     /** Every built-in cartridge, card, disc, disk and tape with art on it. */

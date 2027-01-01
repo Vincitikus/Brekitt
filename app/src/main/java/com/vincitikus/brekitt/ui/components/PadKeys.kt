@@ -130,9 +130,10 @@ class PadKeys(
         }
     }
 
-    /** Analogue triggers arrive as axis movement rather than key presses on many pads. */
+    /** Analogue triggers arrive as axis movement rather than key presses on many pads. The right stick scrolls. */
     fun onMotion(event: MotionEvent) {
         if (event.source and InputDevice.SOURCE_JOYSTICK != InputDevice.SOURCE_JOYSTICK || event.action != MotionEvent.ACTION_MOVE) return
+        RightStick.onMotion(event)
         val left = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
         val right = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS))
         trigger(leftTrigger, event.eventTime, axis = pulled(left, leftTrigger.axis))
@@ -143,6 +144,7 @@ class PadKeys(
     fun reset() {
         for (state in listOf(leftTrigger, rightTrigger)) { state.key = false; state.axis = false }
         held.clear()
+        RightStick.release()
     }
 
     /** One pull of a trigger is one press, whether the pad reports it as a key, an axis or both. */

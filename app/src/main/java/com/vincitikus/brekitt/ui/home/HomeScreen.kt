@@ -11,8 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +42,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vincitikus.brekitt.ui.components.PadGrid
 import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.library.Library
 import com.vincitikus.brekitt.data.library.LibrarySystem
@@ -71,6 +71,7 @@ import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.components.systemLook
 import com.vincitikus.brekitt.ui.components.takePageFocus
 import com.vincitikus.brekitt.ui.components.Pill
+import com.vincitikus.brekitt.ui.components.rememberGridRows
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Brush
 import com.vincitikus.brekitt.ui.components.systemBarHeight
@@ -260,20 +261,22 @@ private fun SystemGrid(
         first.takePageFocus()
     }
     fun start(key: String) = if (key == place) Modifier.focusRequester(first) else Modifier
-    LazyVerticalGrid(
+    val rows = rememberGridRows(state)
+    PadGrid(
         columns = GridCells.Adaptive(150.dp),
+        modifier = rows.rows(),
         state = state,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = systemBarHeight() + 44.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = LibraryKey) {
-            Tile(str(R.string.library), gamesCount(total), Neon.Highlight, { place = LibraryKey; onOpenLibrary() }, start(LibraryKey), { onFocus(LibraryKey) }) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
+            Tile(str(R.string.library), gamesCount(total), Neon.Highlight, { place = LibraryKey; onOpenLibrary() }, start(LibraryKey).then(rows.card(0)), { onFocus(LibraryKey) }) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
         }
-        items(systems, key = { it.slug }) { system ->
+        itemsIndexed(systems, key = { _, system -> system.slug }) { index, system ->
             val look = systemLook(system.slug, system.name)
             Tile(
-                system.name, installedCount(system.slug), look.color, { place = system.slug; onOpenSystem(system.slug) }, start(system.slug),
+                system.name, installedCount(system.slug), look.color, { place = system.slug; onOpenSystem(system.slug) }, start(system.slug).then(rows.card(index + 1)),
                 { onFocus(system.slug) }, { onMenu(system.slug) },
             ) { ConsoleLogo(system.slug, system.name, Modifier.fillMaxWidth().height(TileArt), iconSize = TileArt, writeName = false) }
         }

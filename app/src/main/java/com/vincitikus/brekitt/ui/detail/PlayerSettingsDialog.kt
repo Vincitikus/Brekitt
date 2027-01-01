@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +32,7 @@ import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.PopupOption
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.str
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -146,7 +146,7 @@ fun PlayerSettingsDialog(
         content = if (reports.isEmpty() || using) null else {
             {
                 PopupFocus(focus, reports.size)
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     reports.forEachIndexed { index, report ->
                         val on = if (report.sameDevice) str(R.string.player_settings_same_device) else str(R.string.player_settings_same_chip)
                         val votes = if (report.upVotes > 0) " · " + str(R.string.player_settings_votes, report.upVotes) else ""

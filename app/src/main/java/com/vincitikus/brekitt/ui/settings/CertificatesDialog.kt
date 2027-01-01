@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.PopupOption
 import com.vincitikus.brekitt.ui.components.TextInputDialog
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 import kotlinx.coroutines.Dispatchers
@@ -111,7 +111,7 @@ fun CertificatesDialog(store: CertificateStore, onDismiss: () -> Unit) {
                 )
             } else {
                 PopupFocus(focus, rows.size)
-                Column(Modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.heightIn(max = 190.dp).padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     rows.forEachIndexed { index, (certificate, kind) ->
                         val until = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(certificate.expires))
                         PopupOption(

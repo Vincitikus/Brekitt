@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -397,8 +398,18 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulator
             runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         },
     )
-    val first = remember { FocusRequester() }
-    PopupFocus(first)
+    val tiles = remember { List(actions.size) { FocusRequester() } }
+    PopupFocus(tiles.first())
+    /** As in a grid of cards: right from the end of a row goes to the start of the next one, and left goes back. */
+    fun rowToRow(at: Int) = Modifier.onKeyEvent { event ->
+        val next = when {
+            event.type != KeyEventType.KeyDown -> null
+            event.key == Key.DirectionRight && at % QuickColumns == QuickColumns - 1 -> at + 1
+            event.key == Key.DirectionLeft && at % QuickColumns == 0 -> at - 1
+            else -> null
+        }
+        next?.let { tiles.getOrNull(it)?.requestFocus() } == true
+    }
     val shape = RoundedCornerShape(26.dp)
     Column(
         Modifier.fillMaxWidth(0.9f)
@@ -422,7 +433,8 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulator
         actions.chunked(QuickColumns).forEachIndexed { row, chunk ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 chunk.forEachIndexed { column, action ->
-                    QuickTile(action, Modifier.weight(1f).then(if (row == 0 && column == 0) Modifier.focusRequester(first) else Modifier))
+                    val at = row * QuickColumns + column
+                    QuickTile(action, Modifier.weight(1f).focusRequester(tiles[at]).then(rowToRow(at)))
                 }
                 repeat(QuickColumns - chunk.size) { Box(Modifier.weight(1f)) }
             }

@@ -1,5 +1,7 @@
 package com.vincitikus.brekitt.ui.library
 
+import com.vincitikus.brekitt.ui.components.PadGrid
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.NeonPopup
@@ -24,11 +26,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
@@ -87,6 +88,7 @@ import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.SectionTitle
 import com.vincitikus.brekitt.ui.components.TextInputDialog
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.rememberGridRows
 import com.vincitikus.brekitt.ui.components.requestPageFocus
 import com.vincitikus.brekitt.ui.components.roomForGlow
 import com.vincitikus.brekitt.ui.shelves.ShelvesDialog
@@ -178,6 +180,8 @@ fun LibraryScreen(
         }
     }
 
+    val grid = rememberLazyGridState()
+    val rows = rememberGridRows(grid)
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(
             title = ui.systemName?.let { str(R.string.shop_of, it) } ?: str(R.string.library),
@@ -234,13 +238,13 @@ fun LibraryScreen(
                     if (ui.shelf != null) str(R.string.shelf_edit) else null,
                     ui.shelf?.let { shelf -> { onEditShelf(shelf.id) } },
                 )
-                else -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(ZoomSizes[ui.zoom.coerceIn(0, 4)]),
+                else -> PadGrid(
+                    columns = GridCells.Adaptive(ZoomSizes[ui.zoom.coerceIn(0, 4)]), modifier = rows.rows(), state = grid,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(ui.games, key = { it.key }) { game ->
+                    itemsIndexed(ui.games, key = { _, game -> game.key }) { index, game ->
                         GameCard(
                             game, ui.badges,
                             showSystem = system == null,
@@ -251,7 +255,7 @@ fun LibraryScreen(
                                 else if (game.key in pickable) picked = if (game.key in picked) picked - game.key else picked + game.key
                             },
                             picked = if (picking && game.key in pickable) game.key in picked else null,
-                            modifier = (if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier).roomForGlow(),
+                            modifier = (if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier).then(rows.card(index)).roomForGlow(),
                             sourceBadge = if (ui.showSourceBadges) sourceBadge(game.sourceIds, ui.sourceNames) else null,
                             onFocused = { focusedKey = game.key },
                             onLongClick = { if (!picking) { focusedKey = game.key; openMenu(game.key) } },
@@ -358,7 +362,7 @@ private fun FilterDialog(ui: LibraryUi, onChange: (LibraryFilter) -> Unit, onDis
     ) {
         // The first chip takes the focus: a requester on a group goes to the first item inside it.
         PopupFocus(first)
-        Column(Modifier.focusRequester(first).verticalScroll(rememberScrollState()).padding(4.dp)) {
+        Column(Modifier.focusRequester(first).padScroll(rememberScrollState()).padding(4.dp)) {
             if (nothing) {
                 Text(str(R.string.filter_nothing), color = Neon.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }

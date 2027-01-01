@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.search
 
+import com.vincitikus.brekitt.ui.components.PadGrid
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.requestPageFocus
 import androidx.compose.foundation.layout.Arrangement
@@ -10,8 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -46,6 +47,7 @@ import com.vincitikus.brekitt.ui.components.NeonTopBar
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.leftWithDpad
+import com.vincitikus.brekitt.ui.components.rememberGridRows
 import com.vincitikus.brekitt.ui.library.sourceBadge
 import com.vincitikus.brekitt.ui.str
 
@@ -91,6 +93,8 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
     }
     val names = remember(settings.sources) { settings.sources.associate { it.id to it.name } }
 
+    val grid = rememberLazyGridState()
+    val rows = rememberGridRows(grid)
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(title = str(R.string.search), onBack = onBack, selectBelow = false)
         OutlinedTextField(
@@ -105,15 +109,15 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             when {
                 words.isEmpty() -> MessageState(str(R.string.search_prompt))
                 results.isEmpty() -> MessageState(str(R.string.search_none, query.trim()))
-                else -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(140.dp),
+                else -> PadGrid(
+                    columns = GridCells.Adaptive(140.dp), modifier = rows.rows(), state = grid,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(results, key = { it.key }) { game ->
+                    itemsIndexed(results, key = { _, game -> game.key }) { index, game ->
                         GameCard(
                             game, badges, showSystem = true, onClick = { openedKey = game.key; onOpenGame(game.key) },
-                            modifier = (if (game === results.first()) Modifier.focusRequester(firstResult) else Modifier).then(if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier),
+                            modifier = (if (game === results.first()) Modifier.focusRequester(firstResult) else Modifier).then(if (game.key == returnTo) Modifier.focusRequester(lastGame).onFocusChanged { lastGameFocused = it.hasFocus } else Modifier).then(rows.card(index)),
                             sourceBadge = if (settings.enabledSources.size > 1) sourceBadge(game.sourceIds, names) else null,
                         )
                     }

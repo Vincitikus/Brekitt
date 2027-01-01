@@ -18,11 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,24 +50,27 @@ import com.vincitikus.brekitt.AppContainer
 import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.art.ArtKey
 import com.vincitikus.brekitt.data.art.ArtKeyException
-import com.vincitikus.brekitt.data.art.ScreenScraperLoginException
-import com.vincitikus.brekitt.data.art.cameInCases
-import com.vincitikus.brekitt.ui.settings.ScreenScraperDialog
 import com.vincitikus.brekitt.data.art.ArtKind
 import com.vincitikus.brekitt.data.art.ArtOffer
+import com.vincitikus.brekitt.data.art.ScreenScraperLoginException
+import com.vincitikus.brekitt.data.art.cameInCases
 import com.vincitikus.brekitt.data.util.AppLog
 import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.ConfirmDialog
 import com.vincitikus.brekitt.ui.components.ConsoleLogo
 import com.vincitikus.brekitt.ui.components.Hint
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadGrid
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.rememberConsoleArt
 import com.vincitikus.brekitt.ui.components.rememberGameArt
+import com.vincitikus.brekitt.ui.components.rememberGridRows
 import com.vincitikus.brekitt.ui.library.TabChip
 import com.vincitikus.brekitt.ui.settings.ArtKeyDialog
+import com.vincitikus.brekitt.ui.settings.ScreenScraperDialog
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 import kotlinx.coroutines.launch
@@ -203,7 +205,7 @@ internal fun ArtEditor(target: CardTarget, onGetArt: () -> Unit, onDismiss: () -
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             sources.forEach { one -> TabChip(str(one.label), from == one) { from = one } }
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Wide pictures get more room than tall ones.
             val rows = if (target is CardTarget.Console) listOf(listOf(ArtKind.Logo to 5f, ArtKind.Background to 7f))
             else listOf(listOf(ArtKind.Cover to 3f, ArtKind.Background to 9f), listOfNotNull(ArtKind.Logo to 5f, ArtKind.Screenshot to 4f, ArtKind.Cartridge to 3f, (ArtKind.Case to 3f).takeIf { target is CardTarget.Game && cameInCases(target.game.system) }))
@@ -301,18 +303,20 @@ private fun Offers(target: CardTarget, kind: ArtKind, from: From, onPick: (Strin
     PopupFocus(focus)
     val shape = RoundedCornerShape(12.dp)
     val high = when (kind) { ArtKind.Cover -> 150.dp; ArtKind.Cartridge, ArtKind.Case -> 120.dp; else -> 96.dp }
-    LazyVerticalGrid(
-        GridCells.Fixed(if (kind == ArtKind.Cover || kind == ArtKind.Cartridge || kind == ArtKind.Case) 6 else 4), Modifier.fillMaxWidth().heightIn(max = 250.dp),
+    val grid = rememberLazyGridState()
+    val rows = rememberGridRows(grid)
+    PadGrid(
+        GridCells.Fixed(if (kind == ArtKind.Cover || kind == ArtKind.Cartridge || kind == ArtKind.Case) 6 else 4), Modifier.fillMaxWidth().heightIn(max = 250.dp).then(rows.rows()), grid,
         contentPadding = PaddingValues(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Box(
-                Modifier.focusRequester(focus).height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(null) }.background(Neon.PanelHigh, shape),
+                Modifier.focusRequester(focus).then(rows.card(0)).height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(null) }.background(Neon.PanelHigh, shape),
                 contentAlignment = Alignment.Center,
             ) { Text(str(R.string.art_original), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth().padding(8.dp)) }
         }
-        itemsIndexed(found.pictures.orEmpty()) { _, offer ->
-            Box(Modifier.height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(offer.url) }.background(Neon.Night.copy(alpha = 0.55f), shape)) {
+        itemsIndexed(found.pictures.orEmpty()) { index, offer ->
+            Box(rows.card(index + 1).height(high).neonClickable(shape, zoom = 1.02f, glow = false) { onPick(offer.url) }.background(Neon.Night.copy(alpha = 0.55f), shape)) {
                 AsyncImage(
                     offer.thumb, null, contentScale = if (kind.whole) ContentScale.Fit else ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().padding(if (kind.whole) 8.dp else 0.dp),
