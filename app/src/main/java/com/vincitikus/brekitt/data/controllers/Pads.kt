@@ -67,7 +67,15 @@ class Pads(
     private val _pressed = MutableSharedFlow<Int>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     /** The device id of every controller a button is pressed on. */
     val pressed: SharedFlow<Int> = _pressed.asSharedFlow()
-    fun press(deviceId: Int) { _pressed.tryEmit(deviceId) }
+    fun press(event: KeyEvent) {
+        _pressed.tryEmit(event.deviceId)
+        val device = event.device?.takeIf { it.vendorId == Nintendo } ?: return
+        val byName = rightIsA(event.scanCode, event.keyCode) ?: return
+        val key = byNameKey(device.productId)
+        if (kept.contains(key) && kept.getBoolean(key, false) == byName) return
+        kept.edit().putBoolean(key, byName).apply()
+        refresh()
+    }
 
     private val listener = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) = refresh()
@@ -134,7 +142,7 @@ class Pads(
             val paired = pairedNames(context)
             val left = context.getSharedPreferences("controllers", Context.MODE_PRIVATE).getStringSet(LeftKey, null).orEmpty()
             val listed = InputDevice.getDeviceIds().filter { id -> InputDevice.getDevice(id)?.let(::hasControls) == true }
-            val ownControls = HashSet<Pair<Int, Int>>()
+            var ownControls = false
             return InputDevice.getDeviceIds().sorted().mapNotNull(InputDevice::getDevice).filter(::isPad).map { device ->
                 // Two controllers of the same kind can have the same descriptor.
                 val nth = (seen[device.descriptor] ?: 0) + 1
@@ -144,15 +152,16 @@ class Pads(
                     (device.vendorId to device.productId) in cables -> PadLink.Wired
                     // Many handhelds pass their own controls off as a controller on a cable that isn't there.
                     wireless(device, paired, left) -> PadLink.Bluetooth
-                    // A device has its own controls once. Some put a copy with their own numbers in the place of a controller that connects.
-                    ownControls.add(device.vendorId to device.productId) -> PadLink.BuiltIn
+                    // A device has its own controls once, and since it started. Some put a copy with their own numbers in the place of a
+                    // controller that connects.
+                    !ownControls -> PadLink.BuiltIn.also { ownControls = true }
                     else -> if (cables.isEmpty()) PadLink.Bluetooth else PadLink.Wired
                 }
                 Pad(
                     if (nth == 1) device.descriptor else "${device.descriptor}#$nth", device.descriptor, device.id, device.name, link,
                     battery(device).takeIf { link != PadLink.BuiltIn }, device.vendorId, device.productId, device.controllerNumber,
                     device.motionRanges.mapTo(HashSet()) { it.axis }, listed.indexOf(device.id).coerceAtLeast(0),
-                    device.vendorId == Nintendo && namedByLabel(device.productId),
+                    device.vendorId == Nintendo && namedByLabel(context, device.productId),
                 )
             }
         }
@@ -180,7 +189,17 @@ class Pads(
         )
 
         /** Android's list for a Nintendo controller differs between devices: A is the right button in some, and the lower one in others. */
-        private fun namedByLabel(product: Int): Boolean = LayoutFolders.map { File(it, "Vendor_%04x_Product_%04x.kl".format(Nintendo, product)) }
+        private fun namedByLabel(context: Context, product: Int): Boolean =
+            context.getSharedPreferences("controllers", Context.MODE_PRIVATE).let { if (it.contains(byNameKey(product))) it.getBoolean(byNameKey(product), false) else inLayout(product) }
+        private fun byNameKey(product: Int) = "by name/$product"
+
+        /** What a press tells: Linux counts the lower button as 304 and the right one as 305. Null for any other. */
+        fun rightIsA(scan: Int, key: Int): Boolean? = when (scan to key) {
+            305 to KeyEvent.KEYCODE_BUTTON_A, 304 to KeyEvent.KEYCODE_BUTTON_B -> true
+            304 to KeyEvent.KEYCODE_BUTTON_A, 305 to KeyEvent.KEYCODE_BUTTON_B -> false
+            else -> null
+        }
+        private fun inLayout(product: Int): Boolean = LayoutFolders.map { File(it, "Vendor_%04x_Product_%04x.kl".format(Nintendo, product)) }
             .firstOrNull(File::canRead)?.let { file -> runCatching { rightIsA(file.readText()) }.getOrNull() } ?: false
         private val LayoutFolders = listOf("/odm", "/vendor", "/system", "/product").map { "$it/usr/keylayout" }
 

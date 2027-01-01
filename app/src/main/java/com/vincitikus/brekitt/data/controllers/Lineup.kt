@@ -40,8 +40,8 @@ data class Lineup(
             val free = places.indexOf(null)
             if (free >= 0) places[free] = id else benched += id
         }
-        // Only the built-in controls or a benched one left: someone has to be able to play.
-        if (places.all { it == null }) benched.firstOrNull { it !in builtIn }?.let { places[0] = it; benched -= it }
+        // Only the built-in controls or a benched one left: someone has to be able to play, and the person left the benched one out.
+        if (places.all { it == null }) (benched.firstOrNull { it in builtIn } ?: benched.firstOrNull())?.let { places[0] = it; benched -= it }
         return Lineup(places, benched, settled)
     }
 

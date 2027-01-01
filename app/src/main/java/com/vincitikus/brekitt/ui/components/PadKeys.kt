@@ -56,7 +56,7 @@ class PadKeys(
     private val deviceSwapped: () -> Boolean = { false },
     private val log: (String) -> Unit = {},
     /** Gets the device id of every controller a button goes down on. */
-    private val from: (Int) -> Unit = {},
+    private val from: (KeyEvent) -> Unit = {},
 ) {
     /** A trigger can be held as a key, as an axis, or as both at once, depending on the pad. */
     private class TriggerState(val button: PadButton) {
@@ -85,7 +85,7 @@ class PadKeys(
         val action = if (firstDown) {
             actionFor(event.keyCode, style(), deviceSwapped()).also {
                 held[id] = it
-                if (KeyEvent.isGamepadButton(event.keyCode) || event.source and InputDevice.SOURCE_DPAD == InputDevice.SOURCE_DPAD) from(event.deviceId)
+                if (KeyEvent.isGamepadButton(event.keyCode) || event.source and InputDevice.SOURCE_DPAD == InputDevice.SOURCE_DPAD) from(event)
                 if (KeyEvent.isGamepadButton(event.keyCode)) {
                     log("${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} device=${event.deviceId} layout=${style()} deviceSwapped=${deviceSwapped()} -> $it")
                 }

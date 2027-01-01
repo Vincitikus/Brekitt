@@ -51,7 +51,8 @@ class LineupTest {
         val now = Lineup().on("own", "a", "b").bench("b", own)
         assertEquals(listOf("a"), now.who())
         assertSame("the only player stays", now, now.bench("a", own))
-        assertEquals(listOf("b"), now.on("own", "b").who())
+        assertEquals("b was left out, so it stays out", listOf("own"), now.on("own", "b").who())
+        assertEquals(listOf("b"), Lineup().with(listOf("a", "b"), own).bench("b", own).with(listOf("b"), own).who())
         assertEquals(listOf("a", "b"), now.playAgain("b", own).who())
     }
 

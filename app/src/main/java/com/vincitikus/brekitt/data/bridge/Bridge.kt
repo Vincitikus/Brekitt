@@ -186,13 +186,13 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
 
     private suspend fun connect() {
         // Android says where it listens, or doesn't: then it is looked for, and then asked once more.
-        if (announced(4_000) || found() || announced(6_000)) forgotten = false
+        if (announced(2_000) || found() || announced(6_000)) forgotten = false
         else throw IOException("Wireless Debugging did not answer")
     }
 
     private suspend fun announced(withinMs: Long) = attempt { link.connectTls(context, withinMs) }
 
-    private suspend fun found(): Boolean = OpenPorts.find().any { port -> attempt { link.connect(OpenPorts.Here.hostAddress!!, port) } }
+    private suspend fun found(): Boolean = OpenPorts.find().also { AppLog.info(Tag, "Listening here: $it") }.any { port -> attempt { link.connect(OpenPorts.Here.hostAddress!!, port) } }
 
     private suspend fun attempt(connect: () -> Boolean): Boolean = try {
         runInterruptible {

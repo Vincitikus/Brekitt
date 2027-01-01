@@ -146,8 +146,8 @@ object PlayerFiles {
         pads.take(MostPlayers).forEachIndexed { at, pad ->
             val own = before.firstOrNull { all -> "button_a" in all && EdenGuid.find(all.getValue("button_a"))?.groupValues?.get(1).equals(edenId(pad), ignoreCase = true) }
             // Eden takes for granted that Android calls a Nintendo controller's buttons by their place. Where it is by name, A and B come out swapped.
-            val swapped = pad.byName && own != null && mapOf("button_a" to 97, "button_b" to 96, "button_x" to 99, "button_y" to 100).all { (button, code) -> own[button]?.endsWith("button:$code") == true }
-            val buttons = own?.takeIf { !swapped }?.mapValues { it.value.replace(EdenPort, "port:${pad.port}") } ?: edenButtons(pad)
+            val swapped = pad.byName && own != null && mapOf("button_a" to 97, "button_b" to 96).all { (button, code) -> own[button]?.endsWith("button:$code") == true }
+            val buttons = own?.let { if (swapped) it + mapOf("button_a" to it.getValue("button_b"), "button_b" to it.getValue("button_a")) else it }?.mapValues { it.value.replace(EdenPort, "port:${pad.port}") } ?: edenButtons(pad)
             put("player_${at}_connected", "true", at == 0)
             for ((button, value) in buttons) put("player_${at}_$button", "\"$value\"")
         }
