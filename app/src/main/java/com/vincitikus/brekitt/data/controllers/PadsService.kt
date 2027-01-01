@@ -18,10 +18,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Keeps the app running during a game with [OwnPads], for vibration and for controllers that connect in the middle of it. */
+/** Keeps the app running during a game with [OwnPads] or [PlayerLights], for vibration and lights and for controllers that connect in the middle of it. */
 class PadsService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watching: Job? = null
@@ -37,7 +38,7 @@ class PadsService : Service() {
         runCatching {
             ServiceCompat.startForeground(this, NotificationId, notification, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
         }.onFailure { stopSelf(); return START_NOT_STICKY }
-        if (watching == null) watching = scope.launch { container.ownPads.active.first { !it }; stopSelf() }
+        if (watching == null) watching = scope.launch { combine(container.ownPads.active, container.playerLights.on) { own, lights -> own || lights }.first { !it }; stopSelf() }
         return START_NOT_STICKY
     }
 

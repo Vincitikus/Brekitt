@@ -169,6 +169,7 @@ class MainActivity : ComponentActivity() {
         container.playTimes.returned()
         container.earlyClose.returned()
         container.ownPads.returned()
+        container.playerLights.returned()
         // Android's installer is only a window over this app, too.
         container.installer.cameBack()
     }
@@ -178,6 +179,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         container.installQueue.inFront.value = false
         container.ownPads.left()
+        container.playerLights.left()
         super.onPause()
     }
 

@@ -132,6 +132,11 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         }
     }
 
+    /** Takes them away at once, for a game that is played without them. */
+    suspend fun end() {
+        if (_active.value) withContext(NonCancellable + Dispatchers.IO) { leaving?.cancel(); oneAtATime.withLock { if (_active.value) finish() } }
+    }
+
     /** The person left the app again, so the game goes on. */
     fun left() { leaving?.cancel() }
 
@@ -254,7 +259,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         /** With Wireless Debugging to switch on first. */
         private const val StartWithinMs = 15_000L
         private const val GoneWithinMs = 500L
-        private const val OverAfterMs = 2_500L
+        internal const val OverAfterMs = 2_500L
         /** Emulators and games take their time until they listen. */
         private val SpeakAt = listOf(2_000L, 4_000L, 7_000L, 11_000L, 16_000L, 25_000L)
         private const val FirstMs = 90_000

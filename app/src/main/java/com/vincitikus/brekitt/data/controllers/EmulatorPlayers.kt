@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /** An emulator's own files, by their path in its folder. */
 interface EmulatorFiles {
@@ -22,7 +23,7 @@ interface EmulatorFiles {
 }
 
 /** Tells an emulator which controller is which player, right before it starts a game. */
-class EmulatorPlayers(private val context: Context, private val pads: Pads, private val bridge: Bridge, private val own: OwnPads, private val shared: () -> File) {
+class EmulatorPlayers(private val context: Context, private val pads: Pads, private val bridge: Bridge, private val own: OwnPads, private val lights: PlayerLights, private val shared: () -> File) {
     private val kept = context.getSharedPreferences("controllers", Context.MODE_PRIVATE)
 
     /** The emulators whose players are in files of their own folder, and what that folder's provider is called. */
@@ -68,52 +69,64 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     /** Puts the players into the files of [with] for a game of [system]. A game starts all the same when that does not work. */
     suspend fun prepare(with: InstalledEmulator, system: String, game: File?) {
         val now = pads.state.value
-        if (!matters(with, now)) return
+        val several = now.forGame.size > 1
         val ownPads = when (with.emulator.id) {
-            in ByFirstPress -> if (now.forGame.size > 1 && own.available) own.begin(speak = true) else false
+            in ByFirstPress -> several && own.available && own.begin(speak = true)
             // RetroArch can't tell two controllers of the same kind apart.
-            "retroarch" -> if (now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size && own.available) own.begin(speak = false) else false
+            "retroarch" -> now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size && own.available && own.begin(speak = false)
             else -> false
         }
-        if (with.emulator.id in ByFirstPress) return
+        // The game before may have been played with them just now.
+        if (!ownPads) own.end()
+        val decided = ownPads || sentAlong(with) != null
+        // A number on a controller that the emulator may count differently would only mislead.
+        if (tell(with, now, system, game, ownPads) || decided) withContext(Dispatchers.Main) { lights.begin() } else withContext(Dispatchers.Main) { lights.end() }
+    }
+
+    /** Whether the files of [with] hold the players of [now]. */
+    private suspend fun tell(with: InstalledEmulator, now: PadsState, system: String, game: File?, ownPads: Boolean): Boolean {
+        if (!matters(with, now)) return false
         try {
-            withContext(Dispatchers.IO) {
+            return withContext(Dispatchers.IO) {
                 if (with.emulator.id == "retroarch") {
-                    val core = EmulatorCatalog.retroArchCore(system, game) ?: return@withContext
-                    retroArch(if (ownPads) now.forGame.mapIndexed { at, pad -> pad.copy(vendor = OwnPads.Vendor, product = OwnPads.Products[at]) } else now.forGame, core)
+                    val core = EmulatorCatalog.retroArchCore(system, game) ?: return@withContext false
+                    if (!retroArch(if (ownPads) now.forGame.mapIndexed { at, pad -> pad.copy(vendor = OwnPads.Vendor, product = OwnPads.Products[at]) } else now.forGame, core)) return@withContext false
+                    kept.edit().putString(key(with), "yes").apply()
                 } else {
                     val authority = authority(with)
-                    if (authority == null && with.emulator.id != "flycast") return@withContext
+                    if (authority == null && with.emulator.id != "flycast") return@withContext false
                     val tree = authority?.let(::opened)
                     // Going through Android's Wireless Debugging takes a moment, so only when someone changed.
                     val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number}" }
                     when {
                         tree != null -> tell(with, InTree(DocumentTree(context.contentResolver, tree)), now.forGame, now.pads)
-                        kept.getString(key(with), null) == told -> return@withContext
+                        kept.getString(key(with), null) == told -> return@withContext true
                         bridge.reachable -> bridge.files(with.packageName) { tell(with, it, now.forGame, now.pads) }
-                        else -> return@withContext
+                        else -> return@withContext false
                     }
                     kept.edit().putString(key(with), told).apply()
                 }
-                if (with.emulator.id == "retroarch") kept.edit().putString(key(with), "yes").apply()
                 AppLog.info(Tag, "${with.emulator.name}: " + now.forGame.mapIndexed { at, pad -> "${at + 1} ${pad.name}" }.joinToString())
+                true
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.warn(Tag, "The players could not be set in ${with.emulator.name}", e)
+            return false
         }
     }
 
-    private fun retroArch(players: List<Pad>, core: String) {
-        val name = RetroArchFolders.of(core) ?: return
+    private fun retroArch(players: List<Pad>, core: String): Boolean {
+        val name = RetroArchFolders.of(core) ?: return false
         val file = File(shared(), "RetroArch/config/$name/$name.cfg")
         val before = if (file.isFile) file.readText() else ""
         // The built-in controls alone are Player 1 without being told.
         val after = PlayerFiles.retroArch(before, players.takeIf { it.any { pad -> pad.link != PadLink.BuiltIn } }.orEmpty())
-        if (after == before || (after.isEmpty() && !file.exists())) return
+        if (after == before || (after.isEmpty() && !file.exists())) return true
         file.parentFile?.mkdirs()
         file.writeText(after)
+        return true
     }
 
     private suspend fun tell(with: InstalledEmulator, files: EmulatorFiles, players: List<Pad>, all: List<Pad>) {
@@ -129,8 +142,11 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
                 change("Config/Dolphin.ini") { PlayerFiles.dolphinPorts(it, players.size) }
             }
             "eden" -> change("config/config.ini") { PlayerFiles.eden(it, players) }
-            // Before its first start it has no settings, and would take a file with only these for all of them.
-            "flycast" -> change("emu.cfg") { if (it.isBlank()) it else PlayerFiles.flycast(it, players, all) }
+            "flycast" -> change("emu.cfg") {
+                // It would take a file with only these for all of its settings.
+                if (it.isBlank()) throw IOException("It was never started")
+                PlayerFiles.flycast(it, players, all)
+            }
             "cemu" -> {
                 fun file(at: Int) = "controllerProfiles/controller$at.xml"
                 val made = kept.getStringSet("cemu", null).orEmpty()
