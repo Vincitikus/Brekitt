@@ -705,4 +705,37 @@
     <string name="setup_art_text">Art from your own server comes first. These fill in what it lacks, in the background, while your consoles are being found.</string>
     <string name="art_from_launchbox" translatable="false">LaunchBox</string>
     <string name="art_from_screenscraper" translatable="false">ScreenScraper</string>
+    <string name="guide_intro">Two quick levels, then Brekitt does the rest.</string>
+    <string name="guide_games">Your Games</string>
+    <string name="guide_games_text">Puts games and BIOS files in place</string>
+    <string name="guide_emulators">Emulators</string>
+    <string name="guide_emulators_text">Installs them without asking</string>
+    <string name="guide_controllers">Controllers</string>
+    <string name="guide_controllers_text">Manages them in every emulator</string>
+    <string name="guide_notifications">Notifications</string>
+    <string name="guide_notifications_text">Shows downloads and keeps them running</string>
+    <string name="guide_start">Start</string>
+    <string name="guide_one_by_one">Ask me one by one instead</string>
+    <string name="guide_done">All set!</string>
+    <string name="guide_done_text">Brekitt will handle the rest!</string>
+    <string name="guide_continue">Continue</string>
+    <string name="guide_level">LEVEL %1$d OF 2</string>
+    <string name="guide_secret_menu">The Secret Menu</string>
+    <string name="guide_cheat_code">The Cheat Code</string>
+    <string name="guide_build_number">Tap Build number 7 times</string>
+    <string name="guide_hidden">This opens a hidden menu.</string>
+    <string name="guide_switch">Turn on the switch</string>
+    <string name="guide_allow">Tick Always allow, then tap Allow</string>
+    <string name="guide_pair">Tap Pair device with pairing code</string>
+    <string name="guide_code_comes">Then a code shows up.</string>
+    <string name="guide_type">Type the code you see</string>
+    <string name="guide_again">That didn’t work. Try the code once more.</string>
+    <string name="guide_working">Almost there…</string>
+    <string name="guide_wifi">Connect to Wi-Fi first</string>
+    <string name="guide_wifi_text">Brekitt goes on by itself once you are connected.</string>
+    <string name="guide_open_again">Open Settings Again</string>
+    <string name="guide_delete">Delete</string>
+    <string name="guide_row">Quick Setup</string>
+    <string name="guide_row_text">Two quick levels let Brekitt install emulators without asking and manage controllers in every emulator</string>
+    <string name="queue_installing">Installing…</string>
 </resources>

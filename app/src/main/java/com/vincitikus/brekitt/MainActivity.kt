@@ -103,7 +103,8 @@ class MainActivity : ComponentActivity() {
 
         getSystemService(InputManager::class.java).registerInputDeviceListener(deviceListener, null)
         refreshController()
-        askForNotifications()
+        // The guided setup allows them without a question.
+        if (container.settings.current.prefs.onboarded || !container.bridge.supported) askForNotifications()
         deviceSwapped = DeviceButtons.swapped(this)
         // Until setup is done, the layout follows the mode the device is in.
         if (savedInstanceState == null && !container.settings.current.prefs.onboarded && deviceSwapped) {
@@ -153,6 +154,7 @@ class MainActivity : ComponentActivity() {
         deviceSwapped = DeviceButtons.swapped(this)
         AppLog.info("Pad", "Device buttons: ${DeviceButtons.describe(this)}, swapped=$deviceSwapped, layout=${container.settings.current.prefs.controllerStyle}")
         container.feedback.setForeground(true)
+        container.guide.inView.value = true
         container.installed.refresh()
         container.sync.startOnOpen()
         lifecycleScope.launch { container.steam.refresh(force = false) }
@@ -207,6 +209,7 @@ class MainActivity : ComponentActivity() {
         // A release that happens while another app is in front never arrives here.
         padKeys.reset()
         container.feedback.setForeground(false)
+        container.guide.inView.value = false
         super.onStop()
     }
 

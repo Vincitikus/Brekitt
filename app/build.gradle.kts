@@ -133,6 +133,9 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Robolectric brings the same library for the computer, and the one for devices would be found first.
+configurations.configureEach { if (name.endsWith("UnitTestRuntimeClasspath")) exclude(group = "org.conscrypt", module = "conscrypt-android") }
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -167,6 +170,10 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.zxing.core)
     implementation(libs.smbj)
+    // The guided setup: pairs with Wireless Debugging. Bouncy Castle makes the certificate for it, and is the one the SMB library uses.
+    implementation(libs.libadb) { exclude(group = "org.bouncycastle") }
+    implementation(libs.conscrypt)
+    implementation(libs.bouncycastle)
     implementation(libs.commons.net)
     implementation(libs.slf4j.nop)
 

@@ -109,6 +109,7 @@ import com.vincitikus.brekitt.ui.home.HomeScreen
 import com.vincitikus.brekitt.ui.library.LibraryScreen
 import com.vincitikus.brekitt.ui.onboarding.ArtPage
 import com.vincitikus.brekitt.ui.onboarding.EmulatorsPage
+import com.vincitikus.brekitt.ui.onboarding.GuidedSetup
 import com.vincitikus.brekitt.ui.onboarding.OnboardingScreen
 import com.vincitikus.brekitt.ui.onboarding.RetroSetupScreen
 import com.vincitikus.brekitt.ui.search.SearchScreen
@@ -126,6 +127,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable object OnboardingRoute
 @Serializable object HomeRoute
+@Serializable object GuidedSetupRoute
 @Serializable object RetroSetupRoute
 /** An opened console with its installed games. */
 @Serializable data class ConsoleRoute(val system: String)
@@ -163,6 +165,9 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
     fun goBack(page: NavBackStackEntry) {
         if (nav.currentBackStackEntry?.id == page.id && nav.previousBackStackEntry != null) nav.popBackStack()
     }
+
+    // The guided setup, started from the settings, ends with Android closing the app: its last page is still to come.
+    LaunchedEffect(Unit) { if (onboarded && container.settings.current.prefs.setupJustDone) nav.navigate(GuidedSetupRoute) { launchSingleTop = true } }
 
     /** Setup ends on the RetroAchievements page, once; every way out of setup comes through here. */
     fun finishSetup() {
@@ -222,6 +227,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                     startPage = setupPage,
                 )
             }
+            composable<GuidedSetupRoute> { entry -> GuidedSetup(onContinue = { goBack(entry) }, onBack = { goBack(entry) }) }
             composable<RetroSetupRoute> { RetroSetupScreen(onDone = ::openHome) }
             composable<HomeRoute> {
                 ExitOnBack()
@@ -274,6 +280,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
                     onBack = { goBack(entry) },
                     onSources = { nav.navigate(SourcesRoute) },
                     onConsoles = { nav.navigate(ConsolesRoute) },
+                    onGuidedSetup = { nav.navigate(GuidedSetupRoute) },
                     onReset = { setupPage = 0; nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } } },
                 )
             }

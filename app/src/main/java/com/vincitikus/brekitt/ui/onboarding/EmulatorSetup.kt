@@ -187,7 +187,7 @@ internal fun InstallQueuePopup(state: InstallQueueState, onDone: () -> Unit) {
             when (item.step) {
                 InstallStep.Choose -> str(R.string.emulators_pick_file)
                 InstallStep.Allow -> str(R.string.queue_allow)
-                InstallStep.Confirm -> str(R.string.queue_confirm)
+                InstallStep.Confirm -> str(if (LocalContainer.current.bridge.reachable) R.string.queue_installing else R.string.queue_confirm)
                 InstallStep.Store -> str(R.string.queue_store)
                 InstallStep.Page -> str(R.string.queue_page)
                 else -> str(R.string.queue_fetching)

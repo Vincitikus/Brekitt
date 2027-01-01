@@ -243,20 +243,59 @@ class ScreenshotTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun onboarding() = shoot("01-onboarding", "Install Emulators") { OnboardingScreen({ _, _ -> }, {}) }
+    private fun oneByOne() {
+        compose.onNodeWithText("Ask me one by one instead").performClick()
+        compose.waitForIdle()
+    }
+
+    /** Where the guided setup works, it is the first page. */
+    @Test fun onboarding() {
+        shoot("01-onboarding", "Two quick levels") { OnboardingScreen({ _, _ -> }, {}) }
+        oneByOne()
+        compose.onNodeWithText("Install Emulators").assertExists()
+        save("01-onboarding-one-by-one")
+    }
+
+    @Config(sdk = [30], qualifiers = "w832dp-h420dp-xhdpi")
+    @Test fun onboardingGuidedFromAndroid11() = shoot("01-onboarding-11", "Two quick levels") { OnboardingScreen({ _, _ -> }, {}) }
+
+    @Config(sdk = [29], qualifiers = "w832dp-h420dp-xhdpi")
+    @Test fun onboardingNotGuidedBefore() = shoot("01-onboarding-10", "Install Emulators") { OnboardingScreen({ _, _ -> }, {}) }
 
     /** A permission that was granted says so, and only the other one can still be allowed. */
     @Test fun onboardingAccessGranted() {
         org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication().packageManager).setCanRequestPackageInstalls(true)
-        shoot("01-onboarding-granted", "Install Emulators") { OnboardingScreen({ _, _ -> }, {}) }
+        shoot("01-onboarding-granted", "one by one") { OnboardingScreen({ _, _ -> }, {}) }
+        oneByOne()
+        save("01-onboarding-granted")
         compose.onNodeWithText("Access Granted").assertExists()
         compose.onNodeWithText("Allow Access").assertExists()
     }
 
     @Test fun onboardingAccessSmallGerman() {
         org.robolectric.RuntimeEnvironment.setQualifiers("+de-w640dp-h320dp")
-        shoot("01-onboarding-small-de", "Berechtigungen") { OnboardingScreen({ _, _ -> }, {}) }
+        shoot("01-onboarding-small-de-guided", "den Rest macht") { OnboardingScreen({ _, _ -> }, {}) }
+        compose.onNodeWithText("Lieber einzeln fragen").performClick()
+        compose.waitForIdle()
+        save("01-onboarding-small-de")
+        compose.onNodeWithText("Berechtigungen").assertExists()
     }
+
+    private fun beside(name: String, state: com.vincitikus.brekitt.data.bridge.GuideState, waitFor: String) =
+        shoot(name, waitFor) { com.vincitikus.brekitt.ui.onboarding.GuideBeside(state, {}, {}, {}) }
+
+    @Test fun guideDone() = shoot("01-guide-done", "All set!") { com.vincitikus.brekitt.ui.onboarding.GuidedSetupPage(true, {}, {}) }
+    @Config(qualifiers = "w410dp-h420dp-xhdpi")
+    @Test fun guideLevel1() = beside("01-guide-1", com.vincitikus.brekitt.data.bridge.GuideState(com.vincitikus.brekitt.data.bridge.GuideStep.SecretMenu), "Build number")
+    @Config(qualifiers = "w410dp-h420dp-xhdpi")
+    @Test fun guideLevel2() = beside("01-guide-2", com.vincitikus.brekitt.data.bridge.GuideState(com.vincitikus.brekitt.data.bridge.GuideStep.Switch, again = true), "Turn on")
+    @Config(qualifiers = "w410dp-h420dp-xhdpi")
+    @Test fun guideCode() = beside("01-guide-3", com.vincitikus.brekitt.data.bridge.GuideState(com.vincitikus.brekitt.data.bridge.GuideStep.Code, "482"), "Delete")
+    /** Half of a small handheld in the longest language. */
+    @Config(qualifiers = "de-w310dp-h300dp-xhdpi")
+    @Test fun guideSmall() = beside("01-guide-2-small-de", com.vincitikus.brekitt.data.bridge.GuideState(com.vincitikus.brekitt.data.bridge.GuideStep.Switch), "Schalter")
+    @Config(qualifiers = "w310dp-h300dp-xhdpi")
+    @Test fun guideCodeSmall() = beside("01-guide-3-small", com.vincitikus.brekitt.data.bridge.GuideState(com.vincitikus.brekitt.data.bridge.GuideStep.Code, "4"), "Delete")
 
     @Test fun onboardingController() = shoot("01-onboarding-2-controller", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
 
@@ -1493,7 +1532,7 @@ class ScreenshotTest {
     }
 
     @Test fun settingsCertificates() {
-        shoot("10-settings-certificates", "ROM folder") { SettingsScreen({}, {}, {}, {}) }
+        shoot("10-settings-certificates", "ROM folder") { SettingsScreen({}, {}, {}, {}, {}) }
         compose.onNodeWithText("Advanced").performClick()
         compose.waitForIdle()
         save("10-settings-advanced-new")
@@ -1517,10 +1556,10 @@ class ScreenshotTest {
 
     @Test fun search() = shoot("09-search", "Type a game") { SearchScreen({}, {}) }
 
-    @Test fun settings() = shoot("10-settings", "ROM folder") { SettingsScreen({}, {}, {}, {}) }
+    @Test fun settings() = shoot("10-settings", "ROM folder") { SettingsScreen({}, {}, {}, {}, {}) }
 
     @Test fun settingsAdvanced() {
-        shoot("10-settings-advanced", "ROM folder") { SettingsScreen({}, {}, {}, {}) }
+        shoot("10-settings-advanced", "ROM folder") { SettingsScreen({}, {}, {}, {}, {}) }
         compose.onNodeWithText("Advanced").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("View App Log").assertExists()
@@ -1652,7 +1691,7 @@ class ScreenshotTest {
             BrekittTheme(theme = settings.prefs.theme) {
                 CompositionLocalProvider(LocalContainer provides container, LocalControllerConnected provides true, LocalControllerStyle provides ControllerStyle.Xbox) {
                     Box(Modifier.fillMaxSize().background(Neon.Night)) {
-                        if (home) HomeScreen({}, {}, {}, {}, {}, {}) else SettingsScreen({}, {}, {}, {})
+                        if (home) HomeScreen({}, {}, {}, {}, {}, {}) else SettingsScreen({}, {}, {}, {}, {})
                     }
                 }
             }
@@ -1685,7 +1724,7 @@ class ScreenshotTest {
         compose.setContent {
             BrekittTheme(textPercent = 130) {
                 CompositionLocalProvider(LocalContainer provides container, LocalControllerConnected provides true, LocalControllerStyle provides ControllerStyle.Xbox) {
-                    Box(Modifier.fillMaxSize().background(Neon.Night)) { SettingsScreen({}, {}, {}, {}) }
+                    Box(Modifier.fillMaxSize().background(Neon.Night)) { SettingsScreen({}, {}, {}, {}, {}) }
                 }
             }
         }
@@ -1810,7 +1849,7 @@ class ScreenshotTest {
     /** Reset App asks twice, the second time in stronger words; only then is anything erased. */
     @Test fun popupResetAsksTwice() {
         var reset = 0
-        shoot("10-settings-advanced", "ROM folder") { SettingsScreen({}, {}, {}, { reset++ }) }
+        shoot("10-settings-advanced", "ROM folder") { SettingsScreen({}, {}, {}, {}, { reset++ }) }
         compose.onNodeWithText("Advanced").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Reset App").performScrollTo().performClick()

@@ -24,6 +24,10 @@
     <!-- Updating the app and installing emulators from their releases; Android still asks the user each time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Given by the guided setup, never asked for: switches Wireless Debugging on for the moment it is needed. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
@@ -139,6 +143,11 @@
         <!-- Keeps the app running while an emulator is installed from the app store. -->
         <service
             android:name=".data.updates.InstallWatchService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- Keeps the app running beside Android's settings during the guided setup, and shows the next step where there is no room beside them. -->
+        <service
+            android:name=".data.bridge.GuideService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
         <service

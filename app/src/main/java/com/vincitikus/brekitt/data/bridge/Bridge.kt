@@ -1,0 +1,112 @@
+package com.vincitikus.brekitt.data.bridge
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.provider.Settings
+import androidx.annotation.RequiresApi
+import com.vincitikus.brekitt.data.settings.SecretCodec
+import com.vincitikus.brekitt.data.util.AppLog
+import io.github.muntashirakon.adb.AbsAdbConnectionManager
+import io.github.muntashirakon.adb.AdbStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+
+/**
+ * Runs commands with the rights a computer has over a cable, through Android's own Wireless
+ * Debugging on this same device. The person pairs once, in the guided setup; after that the app
+ * switches Wireless Debugging on only for as long as a command takes.
+ */
+class Bridge(private val context: Context, private val secrets: SecretCodec) {
+    /** Wireless Debugging came with Android 11. From Android 17 on its restrictions are too strict to rely on. */
+    val supported: Boolean get() = Build.VERSION.SDK_INT in Build.VERSION_CODES.R..LastVersion
+
+    /** Whether the guided setup was finished, so that commands can run without the person. */
+    val ready: Boolean
+        get() = supported && context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
+    /** Whether a command can run now: Wireless Debugging only works on Wi-Fi. */
+    val reachable: Boolean get() = ready && context.onWifi()
+
+    private val oneAtATime = Mutex()
+
+    @delegate:RequiresApi(Build.VERSION_CODES.R)
+    private val link by lazy {
+        val identity = AdbIdentity.of(File(context.noBackupFilesDir, "bridge-key"), secrets)
+        object : AbsAdbConnectionManager() {
+            init { api = Build.VERSION.SDK_INT }
+            override fun getPrivateKey() = identity.key
+            override fun getCertificate() = identity.certificate
+            // What Android lists under its paired devices.
+            override fun getDeviceName() = "Brekitt"
+        }
+    }
+
+    /** Pairs with the [code] Android shows, at the [port] it waits on. False when the code is wrong. */
+    @RequiresApi(Build.VERSION_CODES.R)
+    suspend fun pair(port: Int, code: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching { runInterruptible { link.pair(port, code) } }
+            .onFailure { AppLog.warn(Tag, "Pairing did not work", it) }.getOrDefault(false)
+    }
+
+    /** Runs the [commands] one after the other while Wireless Debugging is on already, and gives back what each printed. */
+    suspend fun run(commands: List<String>): List<String> = oneAtATime.withLock {
+        withContext(Dispatchers.IO) { connect(); try { commands.map { command(it) } } finally { runCatching { link.disconnect() } } }
+    }
+
+    /** Installs [apk] without Android asking. Gives back what Android says: "Success" or why not. */
+    suspend fun install(apk: File): String = use {
+        // Exec passes the bytes on as they are.
+        stream("exec:cmd package install -r -i ${context.packageName} -S ${apk.length()}") { stream ->
+            stream.openOutputStream().let { out -> apk.inputStream().use { it.copyTo(out, 64 * 1024) }; out.flush() }
+            stream.openInputStream().readBytes().decodeToString().trim()
+        }
+    }
+
+    /** Switches Wireless Debugging on for [work] and off again, unless the person had it on. */
+    private suspend fun <T> use(work: () -> T): T = oneAtATime.withLock {
+        withContext(Dispatchers.IO) {
+            val settings = context.contentResolver
+            val wasOn = runCatching { Settings.Global.getInt(settings, WirelessDebugging, 0) == 1 }.getOrDefault(false)
+            if (!wasOn) Settings.Global.putInt(settings, WirelessDebugging, 1)
+            try {
+                connect()
+                runInterruptible { work() }
+            } finally {
+                runCatching { link.disconnect() }
+                if (!wasOn) runCatching { Settings.Global.putInt(settings, WirelessDebugging, 0) }
+            }
+        }
+    }
+
+    private suspend fun connect() {
+        if (!runInterruptible { link.connectTls(context, ConnectMs) }) throw IOException("Wireless Debugging did not answer")
+    }
+
+    private fun command(line: String): String = stream("shell:$line") { it.openInputStream().readBytes().decodeToString().trim() }
+        .also { AppLog.info(Tag, "$line -> ${it.ifEmpty { "done" }}") }
+
+    private fun <T> stream(service: String, work: (AdbStream) -> T): T = link.openStream(service).use(work)
+
+    companion object {
+        fun Context.onWifi(): Boolean {
+            val networks = getSystemService(ConnectivityManager::class.java)
+            // A network through a VPN lists Wi-Fi as what carries it.
+            return networks.getNetworkCapabilities(networks.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
+
+        const val WirelessDebugging = "adb_wifi_enabled"
+        /** Android 16. */
+        private const val LastVersion = 36
+        private const val ConnectMs = 15_000L
+        private const val Tag = "Bridge"
+    }
+}

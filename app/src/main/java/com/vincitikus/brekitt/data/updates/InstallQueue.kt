@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.data.updates
 
+import com.vincitikus.brekitt.data.bridge.Bridge
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -328,7 +329,7 @@ class InstallQueue(
 class NoReleaseException(message: String) : Exception(message)
 
 /** The queue's [InstallPlace] on a real device. */
-class DeviceInstalls(private val context: Context, private val installer: AppInstaller) : InstallPlace {
+class DeviceInstalls(private val context: Context, private val installer: AppInstaller, private val bridge: Bridge) : InstallPlace {
     override fun isInstalled(app: Installable) = installer.isInstalled(app)
     override fun storeFirst(app: Installable) = installer.playFirst(InstallState(app))
     override fun storePages(app: Installable) = listOfNotNull(app.store?.let(::sheet)) + installer.storeOf(app)
@@ -353,7 +354,19 @@ class DeviceInstalls(private val context: Context, private val installer: AppIns
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
     )
 
-    override suspend fun install(file: File) = AndroidPackage.installFile(context, file)
+    /** Without a question after the guided setup; when that does not work out, the usual way. */
+    override suspend fun install(file: File): AndroidPackage.Outcome = quietly(file) ?: AndroidPackage.installFile(context, file)
+
+    private suspend fun quietly(file: File): AndroidPackage.Outcome? {
+        if (!bridge.reachable) return null
+        val said = try { bridge.install(file) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            AppLog.warn("Installs", "The quiet way did not work", e)
+            return null
+        }
+        AppLog.info("Installs", "Android says: $said")
+        return if (said.startsWith("Success")) AndroidPackage.Outcome.Installed else null
+    }
+
     override fun message(problem: Throwable) = if (problem is NoReleaseException) problem.message.orEmpty() else problem.friendlyMessage(context)
     override fun text(id: Int) = context.getString(id)
 

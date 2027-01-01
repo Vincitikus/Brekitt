@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FormatSize
@@ -133,7 +134,7 @@ private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> Unit, onReset: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> Unit, onGuidedSetup: () -> Unit, onReset: () -> Unit) {
     val container = LocalContainer.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -249,6 +250,9 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                         SectionTitle(str(R.string.settings_games))
                         SettingRow(Icons.Filled.Dns, str(R.string.sources), str(R.string.sources_subtitle), onClick = onSources)
                         SettingRow(Icons.Filled.SportsEsports, str(R.string.consoles), str(R.string.consoles_subtitle), onClick = onConsoles)
+                        if (container.bridge.supported) SettingRow(
+                            Icons.Filled.Bolt, str(R.string.guide_row), str(if (container.bridge.ready) R.string.guide_done else R.string.guide_row_text), onClick = onGuidedSetup,
+                        )
                         StorageRows()
                         SectionTitle(str(R.string.settings_look))
                         SettingRow(Icons.Filled.Palette, str(R.string.theme), str(prefs.theme.label)) { dialog = "theme" }

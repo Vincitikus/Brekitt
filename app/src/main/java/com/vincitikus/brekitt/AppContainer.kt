@@ -138,9 +138,12 @@ class AppContainer(
         // Emulators whose package is only known once they are installed are found by what the installer noted.
         appScope.launch { settings.settings.collect { com.vincitikus.brekitt.data.emulators.EmulatorCatalog.learned = it.prefs.addedPackages } }
     }
+    val bridge = com.vincitikus.brekitt.data.bridge.Bridge(context, secrets)
+    /** Only where [bridge] is supported. */
+    val guide = com.vincitikus.brekitt.data.bridge.SetupGuide(com.vincitikus.brekitt.data.bridge.DeviceGuidePlace(context, bridge), settings, appScope)
     val installer = com.vincitikus.brekitt.data.updates.AppInstaller(context, httpClient, settings)
     val installQueue = com.vincitikus.brekitt.data.updates.InstallQueue(
-        com.vincitikus.brekitt.data.updates.DeviceInstalls(context, installer), settings, appScope,
+        com.vincitikus.brekitt.data.updates.DeviceInstalls(context, installer, bridge), settings, appScope,
     )
     val emuReady = com.vincitikus.brekitt.data.emuready.EmuReady(
         httpClient, runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0", emuReadySite,

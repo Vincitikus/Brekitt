@@ -11,6 +11,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Only for the library that pairs with Android's Wireless Debugging, which is nowhere else.
+        exclusiveContent {
+            forRepository { maven("https://jitpack.io") }
+            filter { includeGroupByRegex("com\\.github\\.MuntashirAkon.*") }
+        }
     }
 }
 

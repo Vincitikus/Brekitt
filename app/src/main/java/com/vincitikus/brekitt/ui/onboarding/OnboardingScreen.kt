@@ -163,6 +163,13 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
         }
     }
 
+    var oneByOne by rememberSaveable { mutableStateOf(!container.bridge.supported) }
+    if (page == 0 && !oneByOne) {
+        GuidedSetup(onContinue = { page = 1 }, onOneByOne = { oneByOne = true })
+        return
+    }
+    BackHandler(enabled = page == 0 && container.bridge.supported) { oneByOne = false }
+
     // B (and the system back gesture) returns to the previous page; on the first page it is left alone.
     BackHandler(enabled = page > 0) { page-- }
 

@@ -25,3 +25,9 @@
 -dontwarn com.github.luben.zstd.**
 -dontwarn org.brotli.dec.**
 -dontwarn org.objectweb.asm.**
+
+# Pairing with Wireless Debugging: looked up by name, and called from native code.
+-keep class org.conscrypt.** { *; }
+-keep class io.github.muntashirakon.** { *; }
+-dontwarn org.conscrypt.**
+-dontwarn io.github.muntashirakon.**
