@@ -1864,6 +1864,19 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals(chronoKey, page)
     }
 
+    /** A picture of only the sticker lies on the drawn cartridge, whole, and one of the cartridge itself stays as it is. */
+    @Test fun consoleStickers() {
+        install("gba", "Metroid Fusion (USA).gba", "Golden Sun (Europe) (En,Fr,De,Es,It).gba")
+        val sticker = File(roms.root, "sticker.png").apply {
+            val bitmap = Bitmap.createBitmap(388, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2F8F5B.toInt()) }
+            android.graphics.Canvas(bitmap).drawRect(20f, 20f, 368f, 180f, android.graphics.Paint().apply { color = 0xFFE0B040.toInt() })
+            outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        pick(com.vincitikus.brekitt.data.art.ArtKey.game(GameEntity.keyOf("gba", "Metroid Fusion (USA).gba")), ArtKind.Cartridge, sticker.path)
+        console("33-console-stickers", "Metroid Fusion", GameView.Cartridges, system = "gba")
+        save("33-console-stickers")
+    }
+
     /** Every built-in cartridge, card, disc, disk and tape with art on it. */
     @Test fun everyCartridge() {
         val art = picture("hills")

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,7 +51,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.SubcomposeAsyncImageContent
 import coil3.compose.rememberAsyncImagePainter
+import coil3.toBitmap
 import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.art.ArtKind
 import com.vincitikus.brekitt.data.art.cameInCases
@@ -70,7 +73,7 @@ private fun roomFor(system: String): Float = when {
 }
 
 /** What is known of a game's cartridge or disc: nothing yet, or what was found, which can be nothing too. */
-private data class Held(val key: String, val picture: String?, val case: String?)
+private data class Held(val key: String, val pictures: List<String>, val case: String?)
 
 /**
  * A game as its own cartridge, card, tape or disc. A disc lies in the game's case and slides out when it is selected.
@@ -83,15 +86,15 @@ internal fun CartridgeCard(game: LibraryGame, onClick: () -> Unit, modifier: Mod
     val choices by container.artPicks.choices.collectAsState()
     val own = choices.game(game.key, ArtKind.Cartridge)
     val found by produceState<Held?>(null, game.key) {
-        value = Held(game.key, container.gameArt.candidates(game)[ArtKind.Cartridge]?.firstOrNull(), container.gameArt.picture(game, ArtKind.Case).takeIf { cameInCases(game.system) })
+        value = Held(game.key, container.gameArt.candidates(game)[ArtKind.Cartridge].orEmpty(), container.gameArt.picture(game, ArtKind.Case).takeIf { cameInCases(game.system) })
     }
     val held = found?.takeIf { it.key == game.key }
     val drawn = Cartridge.of(game.system, game.regions)
-    val stand: @Composable () -> Unit = {
-        if (drawn != null) CartridgePicture(drawn, game)
+    val stand: @Composable (Painter?) -> Unit = { sticker ->
+        if (drawn != null) CartridgePicture(drawn, game, sticker = sticker)
         else SubcomposeAsyncImage(game.coverUrl, null, contentScale = ContentScale.Fit, modifier = Modifier.clip(RoundedCornerShape(8.dp)), error = { CoverImage(null, "", Modifier.fillMaxSize()) })
     }
-    val thing: @Composable () -> Unit = { ThingPicture(own ?: held?.picture, known = own != null || held != null, stand) }
+    val thing: @Composable () -> Unit = { ThingPicture(game.system, listOfNotNull(own) + held?.pictures.orEmpty(), chosen = own != null, known = own != null || held != null, stand) }
     val case = choices.game(game.key, ArtKind.Case)?.takeIf { cameInCases(game.system) } ?: held?.case
     FloatingCard(game.key, game.title, roomFor(game.system), onClick, onMenu, onFocused, modifier, round = case == null && drawn?.disc == true && !upright(game.system)) { selected ->
         if (case == null) thing() else CasedDisc(game, case, selected, thing)
@@ -101,20 +104,43 @@ internal fun CartridgeCard(game: LibraryGame, onClick: () -> Unit, modifier: Mod
 /** A UMD sits in a shell with a top and a bottom, so it never turns. */
 private fun upright(system: String) = system == "psp"
 
-/** The picture at [url], and [stand] when there is none. While it is downloaded [stand] fills in too, but not for the blink a saved one takes. */
+/**
+ * The first of the [pictures] that shows the thing itself. One of only the sticker goes on the drawn cartridge, by [stand],
+ * which also shows when there is no picture. What the user has [chosen] is never passed over. While a picture is
+ * downloaded [stand] fills in too, but not for the blink a saved one takes.
+ */
 @Composable
-private fun ThingPicture(url: String?, known: Boolean, stand: @Composable () -> Unit) {
-    val middle: @Composable () -> Unit = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { stand() } }
-    if (url == null) return if (known) middle() else Unit
+private fun ThingPicture(system: String, pictures: List<String>, chosen: Boolean, known: Boolean, stand: @Composable (Painter?) -> Unit) {
+    val middle: @Composable (Painter?) -> Unit = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { stand(it) } }
+    val url = pictures.firstOrNull() ?: return if (known) middle(null) else Unit
     SubcomposeAsyncImage(
-        url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, error = { middle() },
+        url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, error = { middle(null) },
         loading = {
             var late by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { delay(500); late = true }
-            if (late) middle()
+            if (late) middle(null)
+        },
+        success = { loaded ->
+            val image = loaded.result.image
+            val shows = remember(image, system) { CartridgeCheck.of(system, image.width.toFloat() / image.height.coerceAtLeast(1)) { image.filled() } }
+            when {
+                shows == Shows.Sticker -> middle(loaded.painter)
+                shows == Shows.Other && !chosen -> ThingPicture(system, pictures.drop(1), chosen = false, known = true, stand)
+                else -> SubcomposeAsyncImageContent()
+            }
         },
     )
 }
+
+/** The part of a picture that is not see-through, looked up in a small copy of it. */
+private fun coil3.Image.filled(): Float {
+    val small = toBitmap(Filled, Filled)
+    val pixels = IntArray(Filled * Filled)
+    small.getPixels(pixels, 0, Filled, 0, 0, Filled, Filled)
+    return pixels.count { it ushr 24 > 200 }.toFloat() / pixels.size
+}
+
+private const val Filled = 64
 
 /** The [case] with the [disc] behind it, which slides out to the right and turns when it is [selected]. Without a picture of the case the disc is alone. */
 @Composable
@@ -161,9 +187,9 @@ internal fun FloatingShop(system: String, onClick: () -> Unit, modifier: Modifie
         ShopBag(it, Modifier.fillMaxSize())
     }
 
-/** The drawing of [cartridge] with [game]'s art where its label is. */
+/** The drawing of [cartridge] with its own [sticker] where the label is, or [game]'s art when there is no picture of that. */
 @Composable
-internal fun CartridgePicture(cartridge: Cartridge, game: LibraryGame, modifier: Modifier = Modifier) {
+internal fun CartridgePicture(cartridge: Cartridge, game: LibraryGame, modifier: Modifier = Modifier, sticker: Painter? = null) {
     BoxWithConstraints(modifier.aspectRatio(cartridge.aspect)) {
         val width = maxWidth
         val height = maxHeight
@@ -179,7 +205,10 @@ internal fun CartridgePicture(cartridge: Cartridge, game: LibraryGame, modifier:
                     // A little light from above, so that the art looks printed on the thing and not laid over it.
                     drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Black.copy(alpha = 0.18f)), Offset.Zero, Offset(size.width, size.height)))
                 },
-        ) { LabelArt(game, wide = label.width * cartridge.aspect > label.height * 1.3f, above = if (cartridge == Cartridge.Tape) 0.36f else 1f) }
+        ) {
+            if (sticker != null) Image(sticker, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            else LabelArt(game, wide = label.width * cartridge.aspect > label.height * 1.3f, above = if (cartridge == Cartridge.Tape) 0.36f else 1f)
+        }
         cartridge.over?.let { Image(painterResource(it), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
     }
 }
