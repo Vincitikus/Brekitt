@@ -70,6 +70,16 @@ class EmulatorTourTest {
         assertEquals(listOf(250, 750), emulator.taps)
     }
 
+    @Test fun `a switch of another label is left alone`() = runTest {
+        fun switch(y: Int) = """<node text="" package="emu" checkable="true" checked="false" bounds="[900,${y}][960,${y + 90}]"/>"""
+        val list = """<node text="" package="emu" scrollable="true" bounds="[0,0][1000,900]"/>"""
+        val emulator = Emulator(page(list, node("Rumble", 300), switch(310), node("Mapping", 900))) { y ->
+            xml = if (y == -1) page(list, node("Mapping", 400), switch(410)) else page(list, node("Mapping", 400), switch(410).replace("false", "true"))
+        }
+        EmulatorTour(emptyList(), listOf(Stop.Switch(setOf("Mapping"), true))).walk(emulator)
+        assertEquals(listOf(455), emulator.taps)
+    }
+
     @Test fun `of several windows the one in front counts`() {
         fun window(layer: Int, inside: String) = """<window index="0" layer="$layer"><hierarchy rotation="0">$inside</hierarchy></window>"""
         val xml = "UI hierchary dumped\n<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><displays><display id=\"0\">" + window(1, node("Controllers", 0)) +

@@ -6,6 +6,7 @@ import org.json.JSONObject
 import org.w3c.dom.Element
 import java.io.IOException
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.math.abs
 
 /** One thing on the screen, as Android's accessibility sees it. */
 class Shown(private val element: Element) {
@@ -24,7 +25,9 @@ class Shown(private val element: Element) {
     val y get() = top + height / 2
     /** The switch that belongs to this label: the nearest one in the smallest part of the screen that has both. */
     fun switch(): Shown? = generateSequence(element) { it.parentNode as? Element }
-        .map { part -> all(part).filter { it.checkable } }.firstOrNull { it.isNotEmpty() }?.minByOrNull { kotlin.math.abs(it.y - y) }
+        .map { part -> all(part).filter { it.checkable } }.firstOrNull { it.isNotEmpty() }?.minByOrNull { abs(it.y - y) }
+        // That of another label, where its own is not on the screen yet.
+        ?.takeIf { abs(it.y - y) <= maxOf(height, it.height) * 2 }
 
     companion object {
         /** Everything of [packageName] in the [xml] of "uiautomator dump". Of several windows only the one in front, which may be a dialog. */
@@ -91,7 +94,8 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
                 when (stop) {
                     is Stop.See -> break
                     is Stop.Switch -> {
-                        val switch = found.switch() ?: throw IOException("No switch beside ${found.label}")
+                        val switch = found.switch()
+                        if (switch == null) { miss(hands, screen, ++missed, stop); continue }
                         if (switch.checked == stop.on) break
                         if (++missed > MostTries) throw IOException("${found.label} does not change")
                         tap(hands, switch)
