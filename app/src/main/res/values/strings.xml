@@ -764,4 +764,13 @@
     <string name="pads_android_17">Android 17 and newer: because of Android’s default restrictions, managing controllers will only work in every emulator once restricted emulators add support for it. Restricted for now: ARMSX2, HakuX, Xendroid+, Flycast and M64Plus FZ.\n\nAndroid 11 to 16 have full support for all emulators via a custom helper app.</string>
     <string name="pads_folder">%1$s keeps its controllers in its own folder. Press Allow, then Use This Folder on the next page, and Brekitt sets the players there from now on.</string>
     <string name="pads_folder_skip">Play Without</string>
+    <string name="pads_wifi">Connect to Wi-Fi once so Brekitt can manage your controllers</string>
+    <string name="pads_wifi_settings">Wi-Fi Settings</string>
+    <string name="pads_failed">Brekitt couldn’t manage your controllers</string>
+    <string name="pads_setup">One step to fix your controllers</string>
+    <string name="pads_fix">Fix It</string>
+    <string name="pads_play_anyway">Play Anyway</string>
+    <string name="pads_question_text">You can still play. Until then, %1$s picks the players by itself.</string>
+    <string name="pads_ready">Controllers ready</string>
+    <string name="guide_debugging">To manage controllers, Brekitt can keep Android’s USB debugging on until the next restart. Some bank apps may complain about that.</string>
 </resources>

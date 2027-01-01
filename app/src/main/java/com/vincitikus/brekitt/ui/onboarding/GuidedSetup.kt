@@ -142,6 +142,7 @@ internal fun GuidedSetupPage(done: Boolean, onMain: () -> Unit, onOneByOne: (() 
             AllAllowed.chunked(if (LocalConfiguration.current.screenWidthDp < 600) 1 else 2).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { AllowedCard(it, done, Modifier.weight(1f)) } }
             }
+            Text(str(R.string.guide_debugging), color = Neon.TextDim, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
         }
         GuideButton(str(if (done) R.string.guide_continue else R.string.guide_start), Modifier.padding(top = 8.dp).width(300.dp).focusRequester(main), onClick = onMain)
         if (!done && onOneByOne != null) Text(

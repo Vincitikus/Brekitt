@@ -752,4 +752,13 @@
     <string name="pads_android_17">Android 17以降：Androidの標準の制限により、制限のあるエミュレーターが対応するまで、すべてのエミュレーターでのコントローラー管理はできません。現在制限があるもの：ARMSX2、HakuX、Xendroid+、Flycast、M64Plus FZ。\n\nAndroid 11〜16では、専用の補助アプリによりすべてのエミュレーターに対応しています。</string>
     <string name="pads_folder">%1$s はコントローラーの設定を専用のフォルダに保存します。「許可」を押し、次の画面で「このフォルダを使用」を押すと、以後は Brekitt がプレイヤーを設定します。</string>
     <string name="pads_folder_skip">このままプレイ</string>
+    <string name="pads_wifi">Brekittがコントローラーを管理できるよう、一度Wi-Fiに接続してください</string>
+    <string name="pads_wifi_settings">Wi-Fi設定</string>
+    <string name="pads_failed">Brekittはコントローラーを管理できませんでした</string>
+    <string name="pads_setup">コントローラーを直すまであと1ステップ</string>
+    <string name="pads_fix">修正する</string>
+    <string name="pads_play_anyway">このままプレイ</string>
+    <string name="pads_question_text">このままでも遊べます。それまでは%1$sが自動でプレイヤーを決めます。</string>
+    <string name="pads_ready">コントローラーの準備ができました</string>
+    <string name="guide_debugging">コントローラーを管理するため、BrekittはAndroidのUSBデバッグを次の再起動までオンにしておくことがあります。一部の銀行アプリで警告が出る場合があります。</string>
 </resources>

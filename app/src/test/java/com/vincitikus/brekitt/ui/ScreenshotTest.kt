@@ -1835,6 +1835,13 @@ class ScreenshotTest {
         pad("ps5", "DualSense Wireless Controller", com.vincitikus.brekitt.data.controllers.PadLink.Wired, null, 4),
     )
 
+    @Test fun controllersNeedWifi() = shoot("30-controllers-wifi", "Play Anyway") {
+        val armsx2 = com.vincitikus.brekitt.data.emulators.EmulatorCatalog.all.first { it.id == "armsx2" }
+        com.vincitikus.brekitt.ui.controllers.PlayersQuestionDialog(
+            com.vincitikus.brekitt.data.emulators.InstalledEmulator(armsx2, "com.armsx2"), com.vincitikus.brekitt.data.controllers.PlayersQuestion.Wifi, {}, {},
+        )
+    }
+
     private fun controllers(name: String): com.vincitikus.brekitt.data.controllers.Pads {
         val pads = com.vincitikus.brekitt.data.controllers.Pads(ApplicationProvider.getApplicationContext(), container.settings, container.appScope) { plugged }
         pads.refresh()

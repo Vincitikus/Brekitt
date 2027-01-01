@@ -760,4 +760,13 @@
     <string name="pads_android_17">Android 17 e mais recentes: por causa das restrições padrão do Android, só será possível gerenciar controles em todos os emuladores quando os restritos oferecerem suporte. Restritos por enquanto: ARMSX2, HakuX, Xendroid+, Flycast e M64Plus FZ.\n\nAndroid 11 a 16 têm suporte completo a todos os emuladores por meio de um app auxiliar próprio.</string>
     <string name="pads_folder">O %1$s guarda os controles na própria pasta. Aperte Permitir e, na página seguinte, Usar esta pasta. Daí em diante o Brekitt define os jogadores ali.</string>
     <string name="pads_folder_skip">Jogar sem isso</string>
+    <string name="pads_wifi">Conecte-se uma vez ao Wi-Fi para o Brekitt gerenciar seus controles</string>
+    <string name="pads_wifi_settings">Configurações de Wi-Fi</string>
+    <string name="pads_failed">O Brekitt não conseguiu gerenciar seus controles</string>
+    <string name="pads_setup">Um passo para arrumar seus controles</string>
+    <string name="pads_fix">Arrumar</string>
+    <string name="pads_play_anyway">Jogar mesmo assim</string>
+    <string name="pads_question_text">Você pode jogar mesmo assim. Até lá, o %1$s escolhe os jogadores sozinho.</string>
+    <string name="pads_ready">Controles prontos</string>
+    <string name="guide_debugging">Para gerenciar os controles, o Brekitt pode deixar a depuração USB do Android ligada até a próxima reinicialização. Alguns apps de banco podem reclamar.</string>
 </resources>

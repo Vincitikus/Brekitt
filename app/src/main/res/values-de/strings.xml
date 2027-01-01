@@ -760,4 +760,13 @@
     <string name="pads_android_17">Android 17 und neuer: Wegen der Standardbeschränkungen von Android lassen sich Controller erst dann in jedem Emulator verwalten, wenn die eingeschränkten Emulatoren das unterstützen. Derzeit eingeschränkt: ARMSX2, HakuX, Xendroid+, Flycast und M64Plus FZ.\n\nAndroid 11 bis 16 unterstützen alle Emulatoren vollständig über eine eigene Hilfs-App.</string>
     <string name="pads_folder">%1$s bewahrt seine Controller im eigenen Ordner auf. Drücke Erlauben und auf der nächsten Seite Diesen Ordner verwenden. Ab dann stellt Brekitt die Spieler dort ein.</string>
     <string name="pads_folder_skip">Ohne spielen</string>
+    <string name="pads_wifi">Verbinde dich einmal mit dem WLAN, damit Brekitt deine Controller verwalten kann</string>
+    <string name="pads_wifi_settings">WLAN-Einstellungen</string>
+    <string name="pads_failed">Brekitt konnte deine Controller nicht verwalten</string>
+    <string name="pads_setup">Ein Schritt, um deine Controller zu reparieren</string>
+    <string name="pads_fix">Beheben</string>
+    <string name="pads_play_anyway">Trotzdem spielen</string>
+    <string name="pads_question_text">Du kannst trotzdem spielen. Bis dahin wählt %1$s die Spieler selbst.</string>
+    <string name="pads_ready">Controller bereit</string>
+    <string name="guide_debugging">Um Controller zu verwalten, kann Brekitt das USB-Debugging von Android bis zum nächsten Neustart eingeschaltet lassen. Manche Bank-Apps beschweren sich darüber.</string>
 </resources>

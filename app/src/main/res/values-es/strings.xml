@@ -760,4 +760,13 @@
     <string name="pads_android_17">Android 17 y posteriores: por las restricciones predeterminadas de Android, los mandos solo podrán gestionarse en todos los emuladores cuando los restringidos lo admitan. Restringidos por ahora: ARMSX2, HakuX, Xendroid+, Flycast y M64Plus FZ.\n\nAndroid 11 a 16 son totalmente compatibles con todos los emuladores mediante una app auxiliar propia.</string>
     <string name="pads_folder">%1$s guarda sus mandos en su propia carpeta. Pulsa Permitir y, en la página siguiente, Usar esta carpeta. Desde entonces Brekitt pone ahí los jugadores.</string>
     <string name="pads_folder_skip">Jugar sin eso</string>
+    <string name="pads_wifi">Conéctate una vez al wifi para que Brekitt gestione tus mandos</string>
+    <string name="pads_wifi_settings">Ajustes de wifi</string>
+    <string name="pads_failed">Brekitt no pudo gestionar tus mandos</string>
+    <string name="pads_setup">Un paso para arreglar tus mandos</string>
+    <string name="pads_fix">Arreglar</string>
+    <string name="pads_play_anyway">Jugar igualmente</string>
+    <string name="pads_question_text">Puedes jugar igualmente. Hasta entonces, %1$s elige los jugadores por su cuenta.</string>
+    <string name="pads_ready">Mandos listos</string>
+    <string name="guide_debugging">Para gestionar los mandos, Brekitt puede dejar activada la depuración USB de Android hasta el próximo reinicio. Algunas apps de bancos pueden quejarse.</string>
 </resources>

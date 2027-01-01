@@ -13,6 +13,7 @@ import com.vincitikus.brekitt.data.controllers.EmulatorFiles
 import com.vincitikus.brekitt.data.settings.SecretCodec
 import com.vincitikus.brekitt.data.util.AppLog
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
+import io.github.muntashirakon.adb.AdbPairingRequiredException
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -38,6 +39,11 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
 
     /** Whether Wireless Debugging is on right now, as far as the device tells. */
     val switchedOn: Boolean get() = runCatching { Settings.Global.getInt(context.contentResolver, WirelessDebugging, 0) == 1 }.getOrDefault(false)
+
+    /** Whether the person has to go through a part of the setup again: Developer Options are off, or Android forgot the app. */
+    val lost: Boolean
+        get() = forgotten || (ready && runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1) == 0 }.getOrDefault(false))
+    @Volatile private var forgotten = false
 
     /** Whether a command can run now: Wireless Debugging only works on Wi-Fi. */
     val reachable: Boolean get() = ready && context.onWifi()
@@ -154,7 +160,13 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
     }
 
     private suspend fun connect() {
-        if (!runInterruptible { link.connectTls(context, ConnectMs) }) throw IOException("Wireless Debugging did not answer")
+        try {
+            if (!runInterruptible { link.connectTls(context, ConnectMs) }) throw IOException("Wireless Debugging did not answer")
+            forgotten = false
+        } catch (e: AdbPairingRequiredException) {
+            forgotten = true
+            throw IOException("The pairing is gone", e)
+        }
     }
 
     private fun command(line: String): String = stream("shell:$line") { it.readAll().decodeToString().trim() }

@@ -1,6 +1,10 @@
 package com.vincitikus.brekitt.data.controllers
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.os.CombinedVibration
 import android.os.VibrationEffect
@@ -14,11 +18,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -50,7 +58,9 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
     /** Whether a game is played with them. */
     val active: StateFlow<Boolean> = _active.asStateFlow()
 
-    val available: Boolean get() = bridge.supported && (bridge.reachable || kept.contains(PortKey))
+    /** Whether they can be used without Wi-Fi, because the program runs. */
+    val runs: Boolean get() = program?.alive == true || kept.contains(PortKey)
+    val available: Boolean get() = bridge.supported && (bridge.reachable || runs)
 
     /**
      * Makes a controller for each player of a game that is about to start. With [speak], each one presses a button
@@ -60,7 +70,11 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         oneAtATime.withLock {
             leaving?.cancel()
             try {
-                withTimeout(StartWithinMs) { start(speak) }
+                try { withTimeout(StartWithinMs) { start(speak) } } catch (e: IOException) {
+                    AppLog.warn(Tag, "Once more", e)
+                    program?.close()
+                    withTimeout(StartWithinMs) { start(speak) }
+                }
                 true
             } catch (e: Exception) {
                 AppLog.warn(Tag, "The app's own controllers could not be used", e)
@@ -141,9 +155,42 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
     fun left() { leaving?.cancel() }
 
     /** After the app was closed in the middle of a game: what it left on is switched off again. */
-    fun tidy() {
-        if (!kept.contains(PortKey) && !bridge.holding) return
-        scope.launch(Dispatchers.IO) { oneAtATime.withLock { if (!_active.value) { program = reach(); finish() } } }
+    private suspend fun tidy() {
+        if (_active.value || (!kept.contains(PortKey) && !bridge.holding)) return
+        program = reach()
+        if (program != null) finish() else { kept.edit().remove(PortKey).remove(WordKey).apply(); bridge.release() }
+    }
+
+    /**
+     * Once, as the app starts. Tidies up, and where [wanted] gets the program ready as soon as there is Wi-Fi: it needs that
+     * only to start, and then lasts until the device restarts.
+     */
+    fun watch(wanted: () -> Boolean) {
+        scope.launch(Dispatchers.IO) {
+            oneAtATime.withLock { tidy() }
+            if (!KeepsRunning || !bridge.supported) return@launch
+            pads.state.first { it.forGame.size > 1 || kept.getBoolean(SeveralKey, false) }
+            kept.edit().putBoolean(SeveralKey, true).apply()
+            context.wifi().collectLatest { on ->
+                if (!on) return@collectLatest
+                for (wait in RetryAfterMs) {
+                    delay(wait)
+                    if (!bridge.reachable || bridge.lost || !wanted()) return@collectLatest
+                    val works = oneAtATime.withLock { runCatching { running() }.onFailure { AppLog.warn(Tag, "Not ready yet", it) }.isSuccess }
+                    if (works) return@collectLatest
+                }
+            }
+        }
+    }
+
+    private fun Context.wifi() = callbackFlow {
+        val networks = getSystemService(ConnectivityManager::class.java)
+        val watch = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { trySend(true) }
+            override fun onLost(network: Network) { trySend(false) }
+        }
+        networks.registerNetworkCallback(NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), watch)
+        awaitClose { networks.unregisterNetworkCallback(watch) }
     }
 
     private suspend fun finish() {
@@ -151,8 +198,8 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         hidden.clear()
         // Until they are gone, they and their copies would look like controllers that just connected.
         pads.hold(true)
-        // Where debugging was off before, the program would end with it anyway.
-        val stays = !bridge.holding
+        // Once the app switches debugging off again, the program ends with it.
+        val stays = KeepsRunning || !bridge.holding
         runCatching { program?.say(if (stays) "stop" else "quit") }
         if (!stays) { program?.close(); program = null; kept.edit().remove(PortKey).remove(WordKey).apply() }
         delay(GoneWithinMs)
@@ -252,6 +299,14 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
     companion object {
         private const val Tag = "Own controllers"
         private const val Version = 1
+        /**
+         * Whether the program, and with it USB debugging, stays on from its first start until the device restarts. Otherwise both
+         * end with each game, and the next one needs Wi-Fi again.
+         */
+        private const val KeepsRunning = true
+        private const val SeveralKey = "several"
+        /** How long to wait before each try once Wi-Fi is there. */
+        private val RetryAfterMs = listOf(3_000L, 10_000L, 30_000L)
         private const val PortKey = "port"
         private const val WordKey = "word"
         private const val SpareKey = "spare"

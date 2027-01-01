@@ -22,6 +22,18 @@ interface EmulatorFiles {
     suspend fun delete(path: String)
 }
 
+/** What stands between the players and a game, and what the person can do about it. */
+enum class PlayersQuestion {
+    /** The emulator's folder has to be opened for the app. */
+    Folder,
+    /** The app's own controllers need Wi-Fi once after a restart. */
+    Wifi,
+    /** They could not be started. */
+    Failed,
+    /** A part of the guided setup is missing. */
+    Setup,
+}
+
 /** Tells an emulator which controller is which player, right before it starts a game. */
 class EmulatorPlayers(private val context: Context, private val pads: Pads, private val bridge: Bridge, private val own: OwnPads, private val lights: PlayerLights, private val shared: () -> File) {
     private val kept = context.getSharedPreferences("controllers", Context.MODE_PRIVATE)
@@ -43,14 +55,57 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
 
     private fun key(with: InstalledEmulator) = "told/${with.packageName}"
 
+    /** Whether a game of these players needs the app's own controllers in [with]. */
+    private fun needsOwn(with: InstalledEmulator, now: PadsState): Boolean = now.forGame.size > 1 && when (with.emulator.id) {
+        in ByFirstPress -> true
+        // RetroArch can't tell two controllers of the same kind apart.
+        "retroarch" -> now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size
+        else -> false
+    }
+
+    /** Whether an emulator is on this device that only gets its players through the app's own controllers. */
+    fun hereForOwnPads(): Boolean = EmulatorCatalog.all.filter { it.id in ByFirstPress }.any { emulator ->
+        emulator.packages.any { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }
+    }
+
+    @Volatile private var failed = false
+    /** A question was shown, so it is worth saying once it works again. */
+    @Volatile private var troubled = false
+    private val playAnyway = HashSet<PlayersQuestion>()
+
+    /** What to ask before a game starts in [with]; null for nothing. None is asked again after "Play Anyway", until the app starts anew. */
+    fun question(with: InstalledEmulator): PlayersQuestion? {
+        val now = pads.state.value
+        val asked = when {
+            needsFolder(with) -> PlayersQuestion.Folder
+            !bridge.supported || !needsOwn(with, now) -> null
+            own.runs && !failed -> null
+            !bridge.ready || bridge.lost -> PlayersQuestion.Setup
+            !bridge.reachable -> PlayersQuestion.Wifi
+            failed -> PlayersQuestion.Failed
+            else -> null
+        }?.takeIf { it !in playAnyway }
+        if (asked != null && asked != PlayersQuestion.Folder) troubled = true
+        return asked
+    }
+
+    /** The person wants to play without an answer to [question]. */
+    fun skip(question: PlayersQuestion, with: InstalledEmulator) { if (question == PlayersQuestion.Folder) askedForFolder(with) else playAnyway += question }
+
+    /** The person wants the app to try again. */
+    fun tryAgain() { failed = false }
+
+    /** Whether to say that the controllers work again. True only once. */
+    fun worksAgain(): Boolean = (troubled && own.active.value).also { if (it) { troubled = false; playAnyway.clear() } }
+
     /** Whether the person has to open the folder of [with] for the app before its players can be set. Asked only once. */
-    fun needsFolder(with: InstalledEmulator): Boolean {
+    private fun needsFolder(with: InstalledEmulator): Boolean {
         val authority = authority(with) ?: return false
         return matters(with, pads.state.value) && opened(authority) == null && !bridge.reachable && !kept.getBoolean("asked/$authority", false)
     }
 
     /** The person was asked for the folder of [with], whatever the answer. */
-    fun askedForFolder(with: InstalledEmulator) = kept.edit().putBoolean("asked/${authority(with)}", true).apply()
+    private fun askedForFolder(with: InstalledEmulator) = kept.edit().putBoolean("asked/${authority(with)}", true).apply()
 
     /** Where the folder picker should open. */
     fun folderStart(with: InstalledEmulator): Uri = DocumentsContract.buildRootUri(authority(with), Root)
@@ -66,21 +121,19 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         return now.map { it.descriptor }.toTypedArray().takeIf { with.emulator.id in TakesPlayers && now.any { pad -> pad.link != PadLink.BuiltIn } }
     }
 
-    /** Puts the players into the files of [with] for a game of [system]. A game starts all the same when that does not work. */
-    suspend fun prepare(with: InstalledEmulator, system: String, game: File?) {
+    /** Gets the players to [with] for a game of [system]. False when there is a [question] first, which is not asked twice. */
+    suspend fun prepare(with: InstalledEmulator, system: String, game: File?): Boolean {
         val now = pads.state.value
-        val several = now.forGame.size > 1
-        val ownPads = when (with.emulator.id) {
-            in ByFirstPress -> several && own.available && own.begin(speak = true)
-            // RetroArch can't tell two controllers of the same kind apart.
-            "retroarch" -> now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size && own.available && own.begin(speak = false)
-            else -> false
-        }
+        val wanted = bridge.supported && needsOwn(with, now) && own.available && !(failed && PlayersQuestion.Failed in playAnyway)
+        val ownPads = wanted && own.begin(speak = with.emulator.id in ByFirstPress)
+        failed = wanted && !ownPads
+        if (failed && question(with) != null) return false
         // The game before may have been played with them just now.
         if (!ownPads) own.end()
         val decided = ownPads || sentAlong(with) != null
         // A number on a controller that the emulator may count differently would only mislead.
         if (tell(with, now, system, game, ownPads) || decided) withContext(Dispatchers.Main) { lights.begin() } else withContext(Dispatchers.Main) { lights.end() }
+        return true
     }
 
     /** Whether the files of [with] hold the players of [now]. */

@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.home
 
+import com.vincitikus.brekitt.ui.controllers.controllersReady
 import com.vincitikus.brekitt.ui.components.PadGrid
 import com.vincitikus.brekitt.ui.components.PadColumn
 import com.vincitikus.brekitt.ui.components.keysInUse
@@ -127,8 +128,8 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
     val retroArch = with.emulator.id == "retroarch"
     if (retroArch) withContext(Dispatchers.IO) { RetroArchGames.placeBios(container.settings.current, game.system) }
     if (container.missingCore(with, game.system, file) != null) return false
-    if (container.players.needsFolder(with)) return false
-    container.players.prepare(with, game.system, file)
+    if (container.players.question(with) != null || !container.players.prepare(with, game.system, file)) return false
+    if (container.players.worksAgain()) controllersReady(context)
     val given = if (retroArch) withContext(Dispatchers.IO) { RetroArchGames.prepare(game.system, file) } else file
     return runCatching { with.start(context, given, game.system, container.players.sentAlong(with)) }
         .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }
