@@ -153,6 +153,22 @@ class ArtStoreTest {
         assertEquals(0xff505050.toInt(), card[100 * 134])
     }
 
+    /** Small scans are blurred: the card's edge fades into the paper. Little Nightmares had a white rim from that. */
+    @Test fun blurredGameCardHasNoLightRim() {
+        val card = scan(253, 375) { x, y ->
+            val inX = minOf(x, 252 - x) - 3f
+            val inY = minOf(y, 374 - y) - 3f
+            val out = if (inX < 40 && inY < 40) kotlin.math.hypot(40 - inX, 40 - inY) - 40 else -minOf(inX, inY)
+            val gray = (0x30 + (out + 2).coerceIn(0f, 4f) / 4 * (0xe0 - 0x30)).toInt()
+            gray * 0x10101
+        }
+        val area = Paper.clear(card, 253, 375, Paper.Shape.Card)!!
+        assertEquals(247f / 369, area.width.toFloat() / area.height, 0.01f)
+        val light = card.count { it ushr 24 > 200 && it and 0xff > 0x60 }
+        assertTrue("$light light pixels are left", light < 10)
+        assertEquals(0xff303030.toInt(), card[187 * 253 + 126])
+    }
+
     @Test fun cartridgeIsCutWhereItsEdgeIsClear() {
         // A step at the lower left, as on a Famicom cartridge.
         val cartridge = scan(200, 120) { x, y -> if (x < 20 && y > 100) 0xf0f0f0 else 0xa02020 }
@@ -174,6 +190,7 @@ class ArtStoreTest {
 
     @Test fun addressSaysHowAPictureIsCut() {
         for (shape in Paper.Shape.entries) assertEquals(shape, Paper.Shape.of("https://host/a.jpg" + shape.mark))
+        assertEquals(Paper.Shape.Card, Paper.Shape.of("https://host/a.jpg#cut-card"))
         assertNull(Paper.Shape.of("https://host/a.jpg"))
     }
 

@@ -5,24 +5,26 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 /**
  * What lies around a scanned cartridge or disc. Scans come as pictures with four full corners, in which the table or
  * the white paper shows. Here they are cut to the shape of the thing itself.
  */
 internal object Paper {
-    /** What a picture is cut to. The [mark] goes at the end of a picture's address, for [ArtStore]. It is never sent. */
+    /** What a picture is cut to. The [mark] goes at the end of a picture's address, for [ArtStore]. It is never sent.
+     * The number in it goes up when pictures have to be cut anew. Those the user picked earlier still have the mark without one. */
     enum class Shape(val mark: String, val aspect: Float = 0f, val slack: Float = 0f) {
         /** Nothing is known about the outline: what has a corner's color goes, as far as the thing's edge. */
-        Any("#cut"),
+        Any("#cut2"),
         /** The game cards of the Switch and Switch 2. */
-        Card("#cut-card", 0.6724f, 0.045f),
-        Disc("#cut-disc", 1f, 0.045f),
+        Card("#cut2-card", 0.6724f, 0.045f),
+        Disc("#cut2-disc", 1f, 0.045f),
         /** The PSP's discs, in their shell: round above, nearly square below. */
-        Umd("#cut-umd", 0.986f, 0.07f);
+        Umd("#cut2-umd", 0.986f, 0.07f);
 
         companion object {
-            fun of(address: String): Shape? = address.substringAfterLast('#', "").let { end -> entries.firstOrNull { it.mark == "#$end" } }
+            fun of(address: String): Shape? = address.substringAfterLast('#', "").let { end -> entries.firstOrNull { it.mark == "#$end" || it.mark.replace("2", "") == "#$end" } }
         }
     }
 
@@ -42,23 +44,118 @@ internal object Paper {
         val whole = Area(0, 0, width, height)
         val area = withoutMargin(pixels, width, height).let { if (off(it) < off(whole) - 0.005f) it else whole }
         if (off(area) > shape.slack) return null
+        val edge = edgeIn(pixels, width, area, shape)
+        val corner = if (shape == Shape.Card) cornerOf(pixels, width, edge) else 0f
+        if (shape == Shape.Card) clearCorners(pixels, width, edge)
         for (y in 0 until height) for (x in 0 until width) {
             val at = y * width + x
-            val inX = x - area.left
-            val inY = y - area.top
-            val outside = if (inX < 0 || inY < 0 || inX >= area.width || inY >= area.height) 1f else outside(shape, inX + 0.5f, inY + 0.5f, area.width.toFloat(), area.height.toFloat())
+            val inX = x - edge.left
+            val inY = y - edge.top
+            val outside = if (inX < 0 || inY < 0 || inX >= edge.width || inY >= edge.height) 1f else outside(shape, inX + 0.5f, inY + 0.5f, edge.width.toFloat(), edge.height.toFloat(), corner)
             val seen = ((0.5f - outside).coerceIn(0f, 1f) * 255).toInt()
-            pixels[at] = if (seen == 0) 0 else seen shl 24 or (pixels[at] and 0xffffff)
+            pixels[at] = if (seen == 0 || pixels[at] == 0) 0 else seen shl 24 or (pixels[at] and 0xffffff)
         }
-        return area
+        return edge
     }
 
+    /**
+     * The thing without the light rim around it. A scan is blurred, and often cut a little wide, so its outer pixels are
+     * part paper. From the middle of each side this goes inwards until nothing of the paper's color is left.
+     */
+    private fun edgeIn(pixels: IntArray, width: Int, area: Area, shape: Shape): Area {
+        // Round things touch the side of the picture only in its middle.
+        val span = if (shape == Shape.Card) 0.3f else 0.05f
+        val deep = (min(area.width, area.height) * Rim).toInt().coerceAtLeast(3)
+        val right = area.left + area.width - 1
+        val bottom = area.top + area.height - 1
+        val paper = paperIn(pixels, width, area)
+        fun rim(length: Int, pixel: (along: Int, into: Int) -> Int): Int {
+            val from = (length * (0.5f - span)).toInt()
+            val depths = (from..length - 1 - from).mapNotNull { along -> rim(pixels, paper, deep) { pixel(along, it) } }.sorted()
+            // Where the thing is as light as the paper nothing is known. A few stray lines decide nothing either.
+            return if (depths.size < (length - 2 * from) * 0.4f) 0 else depths[(depths.size * 0.8f).toInt().coerceAtMost(depths.size - 1)]
+        }
+        val inLeft = rim(area.height) { along, into -> (area.top + along) * width + area.left + into }
+        val inRight = rim(area.height) { along, into -> (area.top + along) * width + right - into }
+        val inTop = rim(area.width) { along, into -> (area.top + into) * width + area.left + along }
+        val inBottom = rim(area.width) { along, into -> (bottom - into) * width + area.left + along }
+        return Area(area.left + inLeft, area.top + inTop, area.width - inLeft - inRight, area.height - inTop - inBottom)
+    }
+
+    /** How round a card's corners are, in parts of its width: the paper in them shows that. */
+    private fun cornerOf(pixels: IntArray, width: Int, area: Area): Float {
+        val paper = paperIn(pixels, width, area)
+        val deep = (area.width * Roundest * InCorner).toInt().coerceAtLeast(3)
+        val right = area.left + area.width - 1
+        val bottom = area.top + area.height - 1
+        val rims = listOfNotNull(
+            rim(pixels, paper, deep) { (area.top + it) * width + area.left + it }, rim(pixels, paper, deep) { (area.top + it) * width + right - it },
+            rim(pixels, paper, deep) { (bottom - it) * width + area.left + it }, rim(pixels, paper, deep) { (bottom - it) * width + right - it },
+        )
+        return (rims.maxOrNull() ?: 0).let { it / InCorner / area.width }.coerceIn(Corner, Roundest)
+    }
+
+    /** Not every card is as round as the others, and some lie askew. Takes what paper is left in the corners, from the very corner on. */
+    private fun clearCorners(pixels: IntArray, width: Int, area: Area) {
+        val paper = paperIn(pixels, width, area)
+        val size = (area.width * Roundest).toInt()
+        val right = area.left + area.width - 1
+        val bottom = area.top + area.height - 1
+        for ((startX, stepX) in listOf(area.left to 1, right to -1)) for ((startY, stepY) in listOf(area.top to 1, bottom to -1)) {
+            fun at(x: Int, y: Int) = (startY + y * stepY) * width + startX + x * stepX
+            val side = (area.height * 0.3f).toInt()
+            val own = IntArray(3) { part -> (side until 2 * side).map { pixels[at((area.width * Rim).toInt(), it)].part(part) }.sorted()[side / 2] }
+            val apart = IntArray(3) { paper[it] - own[it] }
+            if (apart.maxOf(::abs) < Contrast) continue
+            val length = apart.sumOf { it * it }
+            // Each row from the corner's side on, no deeper than the roundest corner goes.
+            for (y in 0 until size) {
+                val inwards = (size - y).toFloat()
+                val most = (size - sqrt(size * size - inwards * inwards)).toInt() + 2
+                var x = 0
+                while (x < most && (0..2).sumOf { (pixels[at(x, y)].part(it) - own[it]) * apart[it] } > length * 0.15f) x++
+                if (x == 0) break
+                for (n in 0..x) pixels[at(n, y)] = 0
+            }
+        }
+    }
+
+    /** The color in the corners of [area], which none of the known shapes fill. */
+    private fun paperIn(pixels: IntArray, width: Int, area: Area): IntArray {
+        val right = area.left + area.width - 1
+        val bottom = area.top + area.height - 1
+        val at = listOf(area.top * width + area.left, area.top * width + right, bottom * width + area.left, bottom * width + right)
+        return IntArray(3) { part -> at.map { pixels[it].part(part) }.sorted().let { (it[1] + it[2]) / 2 } }
+    }
+
+    /** How many pixels from the edge still have something of the [paper] in them. Null when the thing itself is about as light. */
+    private inline fun rim(pixels: IntArray, paper: IntArray, deep: Int, pixel: (Int) -> Int): Int? {
+        val own = IntArray(3) { part -> (deep..deep + 2).map { pixels[pixel(it)].part(part) }.sorted()[1] }
+        val apart = IntArray(3) { paper[it] - own[it] }
+        val length = apart.sumOf { it * it }
+        if (apart.maxOf(::abs) < Contrast) return null
+        for (into in 0 until deep) {
+            val color = pixels[pixel(into)]
+            val share = (0..2).sumOf { (color.part(it) - own[it]) * apart[it] }.toFloat() / length
+            if (share < 0.15f) return into
+        }
+        return null
+    }
+
+    /** No rim is wider than this part of the picture. */
+    private const val Rim = 0.045f
+    /** The corner of a game card, in parts of its width, and the roundest that a worn or badly scanned one gets. */
+    private const val Corner = 0.075f
+    private const val Roundest = 0.18f
+    /** How far the corner of a square is from a circle in it, along each side, in parts of its radius. */
+    private const val InCorner = 0.293f
+
     /** How many pixels a point is outside of [shape]. Below 0 it is inside. */
-    private fun outside(shape: Shape, x: Float, y: Float, width: Float, height: Float): Float {
+    private fun outside(shape: Shape, x: Float, y: Float, width: Float, height: Float, corner: Float): Float {
         val side = min(x, width - x)
         return when (shape) {
             Shape.Any -> -1f
-            Shape.Card -> round(side, min(y, height - y), width * 0.075f)
+            Shape.Card -> round(side, min(y, height - y), width * corner)
             Shape.Disc -> {
                 val from = hypot(x / width * 2 - 1, y / height * 2 - 1)
                 max(from - 0.985f, 0.118f - from) * min(width, height) / 2
