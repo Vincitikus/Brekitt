@@ -48,6 +48,8 @@ data class UserPrefs(
     val onboarded: Boolean = false,
     /** The guided setup has just ended, and its last page is still to be seen: Android may close the app in between. */
     val setupJustDone: Boolean = false,
+    /** The names the person gave to controllers, by the id of each. */
+    val padNames: Map<String, String> = emptyMap(),
     val romRoot: String? = null,
     /** Folder for BIOS files; null means a "BIOS" folder beside the ROM folder. */
     val biosRoot: String? = null,

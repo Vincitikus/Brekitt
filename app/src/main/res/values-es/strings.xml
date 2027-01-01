@@ -734,4 +734,27 @@
     <string name="guide_row">Configuración rápida</string>
     <string name="guide_row_text">Con dos niveles rápidos, Brekitt instala emuladores sin preguntar y gestiona los mandos en todos ellos</string>
     <string name="queue_installing">Instalando…</string>
+    <string name="pads_title">Mandos</string>
+    <string name="pads_intro">Los mandos se asignan a los jugadores en el orden en que se conectan. Pulsa un botón para encontrar el tuyo.</string>
+    <string name="pads_none">Conecta un mando y aparecerá aquí.</string>
+    <string name="pads_choose">Elige un jugador para %1$s. Los dos se cambian el sitio.</string>
+    <string name="pads_change">Cambiar jugador</string>
+    <string name="pads_make">Hacer jugador %1$d</string>
+    <string name="pads_stay">Seguir como jugador %1$d</string>
+    <string name="pads_not_playing">No juega</string>
+    <string name="pads_play_again">Volver a jugar</string>
+    <string name="pads_rename">Cambiar nombre</string>
+    <string name="pads_rename_title">Cambiar nombre del mando</string>
+    <string name="pads_rename_hint">Por ejemplo, el nombre de su pegatina. Déjalo vacío para recuperar el nombre anterior.</string>
+    <string name="pads_name">Nombre</string>
+    <string name="pads_more">Más</string>
+    <string name="pads_free">Libre</string>
+    <string name="pads_nobody">Nadie</string>
+    <string name="pads_built_in">Integrado</string>
+    <string name="pads_bluetooth">Bluetooth</string>
+    <string name="pads_wired">Con cable</string>
+    <string name="pads_consoles">Consolas con estos jugadores</string>
+    <string name="pads_all_of_these">Todas usan tus ajustes de mandos de Brekitt</string>
+    <string name="pads_retroarch">NES, SNES, PS1 y muchas más</string>
+    <string name="pads_android_17">Android 17 y posteriores: por las restricciones predeterminadas de Android, los mandos solo podrán gestionarse en todos los emuladores cuando los restringidos lo admitan. Restringidos por ahora: ARMSX2, HakuX, Xendroid+, Flycast y M64Plus FZ.\n\nAndroid 11 a 16 son totalmente compatibles con todos los emuladores mediante una app auxiliar propia.</string>
 </resources>

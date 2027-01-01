@@ -734,4 +734,27 @@
     <string name="guide_row">Configuração rápida</string>
     <string name="guide_row_text">Com duas fases rápidas, o Brekitt instala emuladores sem perguntar e gerencia os controles em todos eles</string>
     <string name="queue_installing">Instalando…</string>
+    <string name="pads_title">Controles</string>
+    <string name="pads_intro">Os controles viram jogadores na ordem em que se conectam. Aperte um botão para achar o seu.</string>
+    <string name="pads_none">Conecte um controle e ele aparece aqui.</string>
+    <string name="pads_choose">Escolha um jogador para %1$s. Os dois trocam de lugar.</string>
+    <string name="pads_change">Mudar jogador</string>
+    <string name="pads_make">Tornar jogador %1$d</string>
+    <string name="pads_stay">Continuar jogador %1$d</string>
+    <string name="pads_not_playing">Não joga</string>
+    <string name="pads_play_again">Jogar de novo</string>
+    <string name="pads_rename">Renomear</string>
+    <string name="pads_rename_title">Renomear controle</string>
+    <string name="pads_rename_hint">Use o nome do adesivo, por exemplo. Deixe vazio para voltar ao nome antigo.</string>
+    <string name="pads_name">Nome</string>
+    <string name="pads_more">Mais</string>
+    <string name="pads_free">Livre</string>
+    <string name="pads_nobody">Ninguém</string>
+    <string name="pads_built_in">Embutido</string>
+    <string name="pads_bluetooth">Bluetooth</string>
+    <string name="pads_wired">Com fio</string>
+    <string name="pads_consoles">Consoles com estes jogadores</string>
+    <string name="pads_all_of_these">Todos usam seus ajustes de controle do Brekitt</string>
+    <string name="pads_retroarch">NES, SNES, PS1 e muitos mais</string>
+    <string name="pads_android_17">Android 17 e mais recentes: por causa das restrições padrão do Android, só será possível gerenciar controles em todos os emuladores quando os restritos oferecerem suporte. Restritos por enquanto: ARMSX2, HakuX, Xendroid+, Flycast e M64Plus FZ.\n\nAndroid 11 a 16 têm suporte completo a todos os emuladores por meio de um app auxiliar próprio.</string>
 </resources>

@@ -1,0 +1,142 @@
+package com.vincitikus.brekitt.data.controllers
+
+import android.content.Context
+import android.hardware.input.InputManager
+import android.hardware.usb.UsbManager
+import android.os.Build
+import android.provider.Settings
+import android.view.InputDevice
+import android.view.KeyEvent
+import com.vincitikus.brekitt.data.settings.SettingsRepository
+import com.vincitikus.brekitt.data.util.AppLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+enum class PadLink { BuiltIn, Bluetooth, Wired }
+
+/** A connected controller. [id] stays the same while it is connected, also among several of the same kind. */
+data class Pad(
+    val id: String, val descriptor: String, val deviceId: Int, val name: String, val link: PadLink,
+    val battery: Int? = null, val vendor: Int = 0, val product: Int = 0, val number: Int = 0,
+) {
+    /** What fits on a card: "Xbox Wireless Controller" is "Xbox" there. */
+    val shortName: String
+        get() = name.removeSuffix(" Controller").removeSuffix(" Wireless").trim().let { if (it.length < 3 || it == "Pro" || it == "Wireless") name else it }
+}
+
+/** Everyone who is connected, and who plays. */
+data class PadsState(val pads: List<Pad> = emptyList(), val lineup: Lineup = Lineup()) {
+    fun pad(id: String?): Pad? = pads.firstOrNull { it.id == id }
+    val builtIn: Set<String> get() = pads.filter { it.link == PadLink.BuiltIn }.mapTo(HashSet()) { it.id }
+    /** The controllers a game gets, the first one Player 1. */
+    val forGame: List<Pad> get() = lineup.forGame.mapNotNull(::pad)
+}
+
+/** Keeps track of the controllers that come and go, and of which player each one is. */
+class Pads(
+    private val context: Context,
+    private val settings: SettingsRepository,
+    private val scope: CoroutineScope,
+    private val read: () -> List<Pad> = { connectedPads(context) },
+) {
+    private val kept = context.getSharedPreferences("controllers", Context.MODE_PRIVATE)
+
+    private val _state = MutableStateFlow(PadsState(lineup = remembered()))
+    val state: StateFlow<PadsState> = _state.asStateFlow()
+
+    private val _pressed = MutableSharedFlow<Int>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    /** The device id of every controller a button is pressed on. */
+    val pressed: SharedFlow<Int> = _pressed.asSharedFlow()
+    fun press(deviceId: Int) { _pressed.tryEmit(deviceId) }
+
+    private val listener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = refresh()
+        override fun onInputDeviceRemoved(deviceId: Int) = refresh()
+        override fun onInputDeviceChanged(deviceId: Int) = refresh()
+    }
+
+    /** From the main thread. */
+    fun watch() {
+        context.getSystemService(InputManager::class.java).registerInputDeviceListener(listener, null)
+        refresh()
+    }
+
+    /** Looks at what is connected right now, and at how full the batteries are. */
+    fun refresh() {
+        val pads = runCatching(read).onFailure { AppLog.warn(Tag, "The controllers could not be read", it) }.getOrNull() ?: return
+        val before = _state.value
+        change { PadsState(pads, it.lineup.with(pads.map(Pad::id), pads.filter { pad -> pad.link == PadLink.BuiltIn }.mapTo(HashSet()) { pad -> pad.id })) }
+        if (before.pads.map(Pad::id) != pads.map(Pad::id)) AppLog.info(Tag, "Connected: " + pads.joinToString { "${it.name} (${it.link})" }.ifEmpty { "none" })
+    }
+
+    fun move(id: String, player: Int) = change { it.copy(lineup = it.lineup.move(id, player, it.builtIn)) }
+    fun bench(id: String) = change { it.copy(lineup = it.lineup.bench(id, it.builtIn)) }
+    fun playAgain(id: String) = change { it.copy(lineup = it.lineup.playAgain(id, it.builtIn)) }
+
+    /** The name the person gave [pad]; an empty one brings the old name back. */
+    fun rename(pad: Pad, name: String) {
+        scope.launch { settings.updatePrefs { prefs -> prefs.copy(padNames = if (name.isBlank()) prefs.padNames - pad.id else prefs.padNames + (pad.id to name.trim())) } }
+    }
+
+    private fun change(how: (PadsState) -> PadsState) {
+        _state.update(how)
+        kept.edit().putString("lineup", Json.encodeToString(Kept(boots(), _state.value.lineup))).apply()
+    }
+
+    @Serializable private class Kept(val boots: Int, val lineup: Lineup)
+
+    /** Who was who survives the app being closed while a game runs, but not a restart of the device. */
+    private fun remembered(): Lineup =
+        runCatching { Json.decodeFromString<Kept>(kept.getString("lineup", null)!!) }.getOrNull()?.takeIf { it.boots == boots() }?.lineup ?: Lineup()
+
+    private fun boots() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+
+    companion object {
+        private const val Tag = "Controllers"
+        /** What the app calls the controllers it makes itself. */
+        const val OwnName = "Brekitt Player"
+
+        /** The controllers Android knows, the longest connected first: it counts up with each one. */
+        private fun connectedPads(context: Context): List<Pad> {
+            val cables = runCatching { context.getSystemService(UsbManager::class.java).deviceList.values.map { it.vendorId to it.productId } }.getOrDefault(emptyList())
+            val seen = HashMap<String, Int>()
+            return InputDevice.getDeviceIds().sorted().mapNotNull(InputDevice::getDevice).filter(::isPad).map { device ->
+                // Two controllers of the same kind can have the same descriptor.
+                val nth = (seen[device.descriptor] ?: 0) + 1
+                seen[device.descriptor] = nth
+                val link = when {
+                    !isExternal(device) -> PadLink.BuiltIn
+                    (device.vendorId to device.productId) in cables -> PadLink.Wired
+                    else -> PadLink.Bluetooth
+                }
+                Pad(
+                    if (nth == 1) device.descriptor else "${device.descriptor}#$nth", device.descriptor, device.id, device.name, link,
+                    battery(device).takeIf { link != PadLink.BuiltIn }, device.vendorId, device.productId, device.controllerNumber,
+                )
+            }
+        }
+
+        /** A whole controller, not a remote or a keyboard with a few of its buttons. */
+        private fun isPad(device: InputDevice) = !device.isVirtual && !device.name.startsWith(OwnName) &&
+            device.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD &&
+            device.hasKeys(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B).all { it }
+
+        private fun isExternal(device: InputDevice): Boolean =
+            if (Build.VERSION.SDK_INT >= 29) device.isExternal
+            else runCatching { InputDevice::class.java.getMethod("isExternal").invoke(device) as Boolean }.getOrDefault(true)
+
+        private fun battery(device: InputDevice): Int? = if (Build.VERSION.SDK_INT < 31) null else runCatching {
+            device.batteryState.takeIf { it.isPresent && !it.capacity.isNaN() }?.let { (it.capacity * 100).toInt() }
+        }.getOrNull()
+    }
+}

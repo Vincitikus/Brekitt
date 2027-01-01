@@ -488,14 +488,14 @@ class ScreenshotTest {
     @Test fun homeQuickMenu() = shoot("03-home-quick-menu", "Quick Menu") {
         HomeScreen({}, {}, {}, {}, {}, {})
         Box(Modifier.fillMaxSize().background(Neon.Night.copy(alpha = 0.6f)), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {})
+            com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {}, {})
         }
     }
 
     @Test fun rowsInTheQuickMenu() {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
-        shoot("40-rows-quick-menu", "Quick Menu", content = withPad { com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {}) })
-        throughAllRows(listOf("Home", "All Games", "Downloads", "Sync Now", "Home Layout", "Sources", "Settings", "Emulators", "Android Apps", "Android Settings"))
+        shoot("40-rows-quick-menu", "Quick Menu", content = withPad { com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {}, {}) })
+        throughAllRows(listOf("Home", "Downloads", "Sync Now", "Home Layout", "Sources", "Settings", "Emulators", "Controllers", "Android Apps", "Android Settings"))
     }
 
     private fun installApps() {
@@ -1823,6 +1823,54 @@ class ScreenshotTest {
     /** A focused text field blinks its cursor for ever and the test would never see the screen settle. */
     @Composable private fun NoTextFocus(content: @Composable () -> Unit) =
         CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true, content = content)
+
+    private fun pad(id: String, name: String, link: com.vincitikus.brekitt.data.controllers.PadLink, battery: Int? = null, device: Int = 1) =
+        com.vincitikus.brekitt.data.controllers.Pad(id, id, device, name, link, battery)
+
+    private val odin = pad("odin", "Odin Controller", com.vincitikus.brekitt.data.controllers.PadLink.BuiltIn)
+    private var plugged = listOf(
+        odin,
+        pad("8bitdo", "8BitDo Ultimate", com.vincitikus.brekitt.data.controllers.PadLink.Bluetooth, 80, 2),
+        pad("xbox", "Xbox Wireless Controller", com.vincitikus.brekitt.data.controllers.PadLink.Bluetooth, 55, 3),
+        pad("ps5", "DualSense Wireless Controller", com.vincitikus.brekitt.data.controllers.PadLink.Wired, null, 4),
+    )
+
+    private fun controllers(name: String): com.vincitikus.brekitt.data.controllers.Pads {
+        val pads = com.vincitikus.brekitt.data.controllers.Pads(ApplicationProvider.getApplicationContext(), container.settings, container.appScope) { plugged }
+        pads.refresh()
+        shootPopup(name, "Press any button") { com.vincitikus.brekitt.ui.controllers.ControllersDialog(pads) {} }
+        return pads
+    }
+    private fun savePopup(name: String) {
+        compose.waitForIdle()
+        val dir = System.getenv("SCREENSHOT_DIR") ?: return
+        val bitmap = compose.onAllNodes(androidx.compose.ui.test.isDialog()).onLast().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Change Player, then the place of someone else: the two change places. */
+    @Test fun controllersMove() {
+        val pads = controllers("30-controllers")
+        compose.onNodeWithText("Xbox").performClick()
+        compose.onNodeWithText("Choose a player for Xbox Wireless Controller. The two change places.").assertExists()
+        savePopup("30-controllers-move")
+        compose.onNodeWithText("8BitDo Ultimate").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("xbox", "8bitdo", "ps5"), pads.state.value.lineup.forGame)
+        savePopup("30-controllers-moved")
+    }
+
+    @Test fun controllersAlone() { plugged = listOf(odin); controllers("30-controllers-alone") }
+    @Config(qualifiers = "de-w640dp-h360dp-xhdpi")
+    @Test fun controllersSmallGerman() {
+        val pads = com.vincitikus.brekitt.data.controllers.Pads(ApplicationProvider.getApplicationContext(), container.settings, container.appScope) { plugged }
+        pads.refresh()
+        shootPopup("30-controllers-small-de", "Spielt nicht mit") { com.vincitikus.brekitt.ui.controllers.ControllersDialog(pads) {} }
+    }
+    @Config(qualifiers = "w400dp-h850dp-xhdpi")
+    @Test fun controllersPhone() { controllers("30-controllers-phone") }
+    @Test fun controllersConsoles() = shootPopup("30-controllers-consoles", "Dolphin") { com.vincitikus.brekitt.ui.controllers.ConsolesThatFollow(true) {} }
+    @Test fun controllersConsoles17() = shootPopup("30-controllers-consoles-17", "Dolphin") { com.vincitikus.brekitt.ui.controllers.ConsolesThatFollow(false) {} }
 
     private fun inPopup(text: String) = androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())
 

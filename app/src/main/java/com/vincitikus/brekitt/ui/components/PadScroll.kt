@@ -164,7 +164,8 @@ private const val FastStep = 130f
 
 /** Like [verticalScroll], with a bar that shows when there is more than fits, and moved by the right stick. The bar ends [barAt] past the right side. */
 fun Modifier.padScroll(state: ScrollState, barAt: Dp = Dp.Unspecified): Modifier = scrolled(state, barAt) { height ->
-    if (state.maxValue <= 0 || state.maxValue == Int.MAX_VALUE) null
+    // A pixel or two too many, from rounding, is not more to see.
+    if (state.maxValue < height * 0.02f || state.maxValue == Int.MAX_VALUE) null
     else Bar(height / (height + state.maxValue), state.value / state.maxValue.toFloat())
 }.verticalScroll(state)
 

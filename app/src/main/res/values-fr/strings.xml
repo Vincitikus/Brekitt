@@ -734,4 +734,27 @@
     <string name="guide_row">Configuration rapide</string>
     <string name="guide_row_text">Deux niveaux rapides, et Brekitt installe les émulateurs sans demander et gère les manettes dans chacun d’eux</string>
     <string name="queue_installing">Installation…</string>
+    <string name="pads_title">Manettes</string>
+    <string name="pads_intro">Les manettes deviennent des joueurs dans l’ordre de connexion. Appuyez sur un bouton pour trouver la vôtre.</string>
+    <string name="pads_none">Connectez une manette et elle apparaîtra ici.</string>
+    <string name="pads_choose">Choisissez un joueur pour %1$s. Les deux échangent leur place.</string>
+    <string name="pads_change">Changer de joueur</string>
+    <string name="pads_make">Devient joueur %1$d</string>
+    <string name="pads_stay">Reste joueur %1$d</string>
+    <string name="pads_not_playing">Ne joue pas</string>
+    <string name="pads_play_again">Rejouer</string>
+    <string name="pads_rename">Renommer</string>
+    <string name="pads_rename_title">Renommer la manette</string>
+    <string name="pads_rename_hint">Par exemple, le nom inscrit sur son autocollant. Laissez vide pour retrouver l’ancien nom.</string>
+    <string name="pads_name">Nom</string>
+    <string name="pads_more">Plus</string>
+    <string name="pads_free">Libre</string>
+    <string name="pads_nobody">Personne</string>
+    <string name="pads_built_in">Intégrée</string>
+    <string name="pads_bluetooth">Bluetooth</string>
+    <string name="pads_wired">Filaire</string>
+    <string name="pads_consoles">Consoles avec ces joueurs</string>
+    <string name="pads_all_of_these">Toutes utilisent vos réglages de manettes de Brekitt</string>
+    <string name="pads_retroarch">NES, SNES, PS1 et bien d’autres</string>
+    <string name="pads_android_17">Android 17 et versions ultérieures : à cause des restrictions par défaut d’Android, les manettes ne pourront être gérées dans tous les émulateurs que lorsque les émulateurs restreints le prendront en charge. Restreints pour l’instant : ARMSX2, HakuX, Xendroid+, Flycast et M64Plus FZ.\n\nAndroid 11 à 16 prennent entièrement en charge tous les émulateurs grâce à une application auxiliaire dédiée.</string>
 </resources>

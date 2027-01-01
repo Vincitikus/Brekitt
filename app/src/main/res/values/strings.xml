@@ -738,4 +738,27 @@
     <string name="guide_row">Quick Setup</string>
     <string name="guide_row_text">Two quick levels let Brekitt install emulators without asking and manage controllers in every emulator</string>
     <string name="queue_installing">Installing…</string>
+    <string name="pads_title">Controllers</string>
+    <string name="pads_intro">Controllers become players in the order they connect. Press any button to find yours.</string>
+    <string name="pads_none">Connect a controller and it shows up here.</string>
+    <string name="pads_choose">Choose a player for %1$s. The two change places.</string>
+    <string name="pads_change">Change Player</string>
+    <string name="pads_make">Make Player %1$d</string>
+    <string name="pads_stay">Stay Player %1$d</string>
+    <string name="pads_not_playing">Not Playing</string>
+    <string name="pads_play_again">Play Again</string>
+    <string name="pads_rename">Rename</string>
+    <string name="pads_rename_title">Rename Controller</string>
+    <string name="pads_rename_hint">Use the same name as on its sticker, for example. Leave it empty to get the old name back.</string>
+    <string name="pads_name">Name</string>
+    <string name="pads_more">More</string>
+    <string name="pads_free">Free</string>
+    <string name="pads_nobody">Nobody</string>
+    <string name="pads_built_in">Built-in</string>
+    <string name="pads_bluetooth">Bluetooth</string>
+    <string name="pads_wired">Wired</string>
+    <string name="pads_consoles">Consoles That Use These Players</string>
+    <string name="pads_all_of_these">All of These Use Your Controller Settings From Brekitt</string>
+    <string name="pads_retroarch">NES, SNES, PS1 and many more</string>
+    <string name="pads_android_17">Android 17 and newer: because of Android’s default restrictions, managing controllers will only work in every emulator once restricted emulators add support for it. Restricted for now: ARMSX2, HakuX, Xendroid+, Flycast and M64Plus FZ.\n\nAndroid 11 to 16 have full support for all emulators via a custom helper app.</string>
 </resources>

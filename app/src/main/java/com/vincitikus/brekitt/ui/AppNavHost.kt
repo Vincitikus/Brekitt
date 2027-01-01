@@ -61,7 +61,7 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
@@ -103,6 +103,7 @@ import com.vincitikus.brekitt.ui.apps.AppsScreen
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.console.ConsoleScreen
+import com.vincitikus.brekitt.ui.controllers.ControllersDialog
 import com.vincitikus.brekitt.ui.detail.GameDetailScreen
 import com.vincitikus.brekitt.ui.downloads.DownloadsScreen
 import com.vincitikus.brekitt.ui.home.HomeScreen
@@ -152,6 +153,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
     var setupPage by rememberSaveable { mutableIntStateOf(if (container.settings.current.sources.isEmpty()) 0 else EmulatorsPage) }
     var quickMenu by remember { mutableStateOf(false) }
     var emulators by remember { mutableStateOf(false) }
+    var controllers by remember { mutableStateOf(false) }
     val downloads by container.downloads.all.collectAsState()
 
     fun openHome() {
@@ -319,8 +321,10 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), homePresses: Fl
             if (route == HomeRoute) nav.popBackStack(HomeRoute, inclusive = false) else nav.navigate(route) { launchSingleTop = true }
         },
         onEmulators = { quickMenu = false; emulators = true },
+        onControllers = { quickMenu = false; controllers = true },
     )
     if (emulators) EmulatorsDialog { emulators = false }
+    if (controllers) ControllersDialog { controllers = false }
 }
 
 /** Asks before Back closes the app. Put it before a root screen's content, so the screen's own back handling wins. */
@@ -360,7 +364,7 @@ internal fun ClosedEarlyPopup(closed: ClosedEarly, onDismiss: () -> Unit) {
 
 /** The Start-button menu: shortcuts that work from every screen. */
 @Composable
-private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulators: () -> Unit) {
+private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulators: () -> Unit, onControllers: () -> Unit) {
     PadDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Pad buttons go to the popup on top, so Start closes the menu from in here.
         PadHandler { if (it == PadButton.Start) onDismiss() }
@@ -368,7 +372,7 @@ private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulators: () 
         Box(
             Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onDismiss() } },
             contentAlignment = Alignment.Center,
-        ) { QuickMenuPanel(onDismiss, go, onEmulators) }
+        ) { QuickMenuPanel(onDismiss, go, onEmulators, onControllers) }
     }
 }
 
@@ -376,7 +380,7 @@ private class QuickAction(val icon: ImageVector, val label: String, val detail: 
 
 /** The wide panel of the quick menu: every shortcut as a large tile, all on screen at once. */
 @Composable
-internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulators: () -> Unit) {
+internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulators: () -> Unit, onControllers: () -> Unit) {
     val container = LocalContainer.current
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsState()
@@ -385,7 +389,6 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulator
     val context = LocalContext.current
     val actions = listOf(
         QuickAction(Icons.Filled.Home, str(R.string.home)) { go(HomeRoute) },
-        QuickAction(Icons.Filled.LibraryBooks, str(R.string.library)) { go(LibraryRoute()) },
         QuickAction(Icons.Filled.Download, str(R.string.downloads_title)) { go(DownloadsRoute) },
         QuickAction(Icons.Filled.CloudSync, str(R.string.sync_now), if (sync.running) sync.current ?: str(R.string.syncing) else null) {
             container.sync.start()
@@ -399,6 +402,7 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit, onEmulator
         QuickAction(Icons.Filled.Dns, str(R.string.sources)) { go(SourcesRoute) },
         QuickAction(Icons.Filled.Settings, str(R.string.settings)) { go(SettingsRoute) },
         QuickAction(Icons.Filled.SportsEsports, str(R.string.emulators_title), onClick = onEmulators),
+        QuickAction(Icons.Filled.Gamepad, str(R.string.pads_title), onClick = onControllers),
         QuickAction(Icons.Filled.Apps, str(R.string.apps_title)) { go(AppsRoute) },
         QuickAction(Icons.Filled.Android, str(R.string.android_settings)) {
             onDismiss()

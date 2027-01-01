@@ -726,4 +726,27 @@
     <string name="guide_row">かんたん設定</string>
     <string name="guide_row_text">短いレベルを2つクリアすると、確認なしでのインストールと、全エミュレーターでのコントローラー管理ができます</string>
     <string name="queue_installing">インストール中…</string>
+    <string name="pads_title">コントローラー</string>
+    <string name="pads_intro">接続した順にプレイヤーになります。ボタンを押すと自分のコントローラーが光ります。</string>
+    <string name="pads_none">コントローラーを接続するとここに表示されます。</string>
+    <string name="pads_choose">%1$sのプレイヤーを選んでください。2つが入れ替わります。</string>
+    <string name="pads_change">プレイヤーを変更</string>
+    <string name="pads_make">プレイヤー%1$dにする</string>
+    <string name="pads_stay">プレイヤー%1$dのまま</string>
+    <string name="pads_not_playing">参加しない</string>
+    <string name="pads_play_again">参加する</string>
+    <string name="pads_rename">名前を変更</string>
+    <string name="pads_rename_title">コントローラーの名前を変更</string>
+    <string name="pads_rename_hint">シールと同じ名前などをつけられます。空にすると元の名前に戻ります。</string>
+    <string name="pads_name">名前</string>
+    <string name="pads_more">その他</string>
+    <string name="pads_free">空き</string>
+    <string name="pads_nobody">なし</string>
+    <string name="pads_built_in">内蔵</string>
+    <string name="pads_bluetooth">Bluetooth</string>
+    <string name="pads_wired">有線</string>
+    <string name="pads_consoles">このプレイヤー設定を使うゲーム機</string>
+    <string name="pads_all_of_these">これらはすべてBrekittのコントローラー設定を使います</string>
+    <string name="pads_retroarch">NES、SNES、PS1など多数</string>
+    <string name="pads_android_17">Android 17以降：Androidの標準の制限により、制限のあるエミュレーターが対応するまで、すべてのエミュレーターでのコントローラー管理はできません。現在制限があるもの：ARMSX2、HakuX、Xendroid+、Flycast、M64Plus FZ。\n\nAndroid 11〜16では、専用の補助アプリによりすべてのエミュレーターに対応しています。</string>
 </resources>

@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
         emit = { pad.tryEmit(it) },
         deviceSwapped = { deviceSwapped },
         log = { AppLog.info("Pad", it) },
+        from = { container.pads.press(it) },
     )
 
     /** The Home button, pressed while the app is the home screen and already in front. */

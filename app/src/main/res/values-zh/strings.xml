@@ -726,4 +726,27 @@
     <string name="guide_row">快速设置</string>
     <string name="guide_row_text">完成两个小关卡后，Brekitt 可以无需询问安装模拟器，并在所有模拟器中管理手柄</string>
     <string name="queue_installing">正在安装…</string>
+    <string name="pads_title">手柄</string>
+    <string name="pads_intro">手柄按连接顺序成为玩家。按任意键即可找到你的手柄。</string>
+    <string name="pads_none">连接手柄后会显示在这里。</string>
+    <string name="pads_choose">为 %1$s 选择玩家。两者会互换位置。</string>
+    <string name="pads_change">更改玩家</string>
+    <string name="pads_make">设为玩家 %1$d</string>
+    <string name="pads_stay">保持玩家 %1$d</string>
+    <string name="pads_not_playing">不参与</string>
+    <string name="pads_play_again">重新加入</string>
+    <string name="pads_rename">重命名</string>
+    <string name="pads_rename_title">重命名手柄</string>
+    <string name="pads_rename_hint">例如使用贴纸上的名称。留空可恢复原名称。</string>
+    <string name="pads_name">名称</string>
+    <string name="pads_more">更多</string>
+    <string name="pads_free">空位</string>
+    <string name="pads_nobody">无</string>
+    <string name="pads_built_in">内置</string>
+    <string name="pads_bluetooth">Bluetooth</string>
+    <string name="pads_wired">有线</string>
+    <string name="pads_consoles">使用这些玩家的主机</string>
+    <string name="pads_all_of_these">以下主机均使用你在 Brekitt 中的手柄设置</string>
+    <string name="pads_retroarch">NES、SNES、PS1 等众多主机</string>
+    <string name="pads_android_17">Android 17 及更高版本：由于 Android 的默认限制，只有受限模拟器添加支持后，才能在所有模拟器中管理手柄。目前受限：ARMSX2、HakuX、Xendroid+、Flycast 和 M64Plus FZ。\n\nAndroid 11 至 16 通过专用辅助应用全面支持所有模拟器。</string>
 </resources>
