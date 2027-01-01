@@ -122,6 +122,15 @@ class DownloadRulesTest {
         assertTrue(File(RomStorage.installExtracted(unzip("ID1/PAK0.PAK", "ID1/config.cfg"), system, "Quake"), "ID1/PAK0.PAK").isFile)
     }
 
+    /** The free Quake archive holds "Quake/PAK0.PAK" and nothing else. */
+    @Test fun bareQuakeDataGetsTheFolderTheGameLooksIn() {
+        val system = temp.newFolder("quake")
+        val placed = RomStorage.installExtracted(unzip("Quake/PAK0.PAK"), system, "Quake (Shareware)", "quake")
+        assertEquals("Quake (Shareware)/id1/pak0.pak", com.vincitikus.brekitt.data.emulators.EmulatorCatalog.playFile(placed, "quake")!!.relativeTo(system).invariantSeparatorsPath)
+        assertEquals("Mod.pak", RomStorage.installExtracted(unzip("x/level.pak"), system, "Mod", "quake").name)
+        assertEquals("Other.pak", RomStorage.installExtracted(unzip("x/pak0.pak"), system, "Other", "openbor").name)
+    }
+
     @Test fun severalUnpackedFilesStayTogetherInAFolder() {
         val system = temp.newFolder("psx")
         val placed = RomStorage.installExtracted(unzip("wrap/Game.cue", "wrap/Game (Track 1).bin", "wrap/Game (Track 2).bin"), system, "Game (USA)")

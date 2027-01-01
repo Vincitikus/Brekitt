@@ -185,13 +185,14 @@ object RomStorage {
      * game is found again under the name the library knows. Several files (a disc image in
      * parts) stay together in a folder called [baseName]. A lone wrapping folder is ignored.
      */
-    fun installExtracted(staging: File, systemDir: File, baseName: String): File {
+    fun installExtracted(staging: File, systemDir: File, baseName: String, system: String? = null): File {
         var root = staging
         while (true) {
             val only = root.listFiles()?.singleOrNull()?.takeIf { it.isDirectory && it.name.lowercase() !in GameParts } ?: break
             root = only
         }
         matchKeyToDisc(root)
+        nameQuakeFolder(root, system)
         val children = root.listFiles().orEmpty()
         if (children.isEmpty()) throw IOException("The archive is empty.")
         // A readme packed beside a game does not make it a game of several files.
@@ -220,6 +221,21 @@ object RomStorage {
         if (key.nameWithoutExtension == disc.nameWithoutExtension) return
         key.renameTo(File(folder, disc.nameWithoutExtension + "." + key.extension))
     }
+
+    /** An archive of a Quake game's bare data files: they go into the folder the game looks for them in. */
+    private fun nameQuakeFolder(root: File, system: String?) {
+        val name = QuakeFolders[system] ?: return
+        val files = root.listFiles().orEmpty()
+        if (files.none { it.isFile && QuakeData.matches(it.name) }) return
+        val folder = File(root, name).apply { mkdirs() }
+        for (file in files) {
+            val to = File(folder, if (QuakeData.matches(file.name)) file.name.lowercase() else file.name)
+            if (!file.renameTo(to)) throw IOException("Could not move ${file.name} into $name")
+        }
+    }
+
+    private val QuakeFolders = mapOf("quake" to "id1", "quake2" to "baseq2", "quake3" to "baseq3")
+    private val QuakeData = Regex("""pak\d+\.(pak|pk3)""", RegexOption.IGNORE_CASE)
 
     private fun isNote(file: File): Boolean = file.isFile && file.extension.lowercase() in NoteExtensions
 
