@@ -20,6 +20,8 @@ object RetroArchOptions {
     private val NeededBySystem = mapOf(
         // The core is an Amstrad CPC, and only this model of it has the console's cartridge slot.
         "amstrad-gx4000" to Option("cap32", "cap32_model", "6128+"),
+        // The core takes every game it does not know for one of the Arcadia 2001.
+        "vc-4000" to Option("AmiArcadia", "amiarcadia_machine", "Interton"),
     )
 
     /** Prepares [core] for [game] of [system]. [shared] is the device's shared storage. True when something was written. */

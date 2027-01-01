@@ -49,4 +49,10 @@ class RetroArchOptionsTest {
         assertFalse(RetroArchOptions.prepare("cap32", shared.root, "acpc", File(shared.root, "roms/acpc/Game.dsk")))
         assertTrue("464" in common.readText())
     }
+
+    @Test fun theVc4000IsNotTakenForAnArcadia() {
+        assertTrue(RetroArchOptions.prepare("amiarcadia", shared.root, "vc-4000", File(shared.root, "roms/vc-4000/Chess.bin")))
+        assertEquals("amiarcadia_machine = \"Interton\"\n", File(shared.root, "RetroArch/config/AmiArcadia/vc-4000.opt").readText())
+        assertFalse(RetroArchOptions.prepare("amiarcadia", shared.root, "arcadia-2001", File(shared.root, "roms/arcadia-2001/Cat.bin")))
+    }
 }
