@@ -40,7 +40,6 @@ internal val RetroArchCoreNames: Map<String, String> = mapOf(
     "gametank" to "Clydeware - GameTank (GameTank)",
     "gearcoleco" to "Coleco - ColecoVision / ADAM (Gearcoleco)",
     "geargrafx" to "NEC - PC Engine / SuperGrafx / CD / LaserActive (Geargrafx)",
-    "gearsystem" to "Sega - MS/GG/SG-1000 (Gearsystem)",
     "geartowns" to "Fujitsu - FM Towns (Geartowns)",
     "genesis_plus_gx" to "Sega - MS/GG/MD/CD (Genesis Plus GX)",
     "gme" to "Game Music Emu",

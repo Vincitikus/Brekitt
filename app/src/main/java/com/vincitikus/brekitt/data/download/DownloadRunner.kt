@@ -247,7 +247,7 @@ class DownloadRunner(
             // RomM's zip of a multi-file game becomes the game's folder.
             replace(target, staging)
         } else {
-            RomStorage.installExtracted(staging, parent, FileNameTags.stripExtension(item.fileName))
+            RomStorage.installExtracted(staging, parent, FileNameTags.stripExtension(item.fileName), item.system)
         }
         part.delete()
     }
@@ -346,7 +346,7 @@ class DownloadRunner(
         }
         convertInside(item, unpacked, progress)
         progress.checkCancelledNow()
-        val placed = RomStorage.installExtracted(unpacked, parent, FileNameTags.stripExtension(item.fileName))
+        val placed = RomStorage.installExtracted(unpacked, parent, FileNameTags.stripExtension(item.fileName), item.system)
         // Updates and DLC stay in the folder, which is now the one beside the game.
         if (target.isDirectory && target != placed) target.listFiles().orEmpty().filterNot { it in ExtraFolders.of(target) }.forEach { it.deleteRecursively() }
         if (target != placed && target.list()?.isEmpty() != false) target.deleteRecursively()

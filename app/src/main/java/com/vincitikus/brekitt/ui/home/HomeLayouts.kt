@@ -58,6 +58,7 @@ import com.vincitikus.brekitt.data.download.RomStorage
 import com.vincitikus.brekitt.data.emulators.AndroidGames
 import com.vincitikus.brekitt.data.emulators.EmulatorCatalog
 import com.vincitikus.brekitt.data.emulators.InstalledEmulator
+import com.vincitikus.brekitt.data.emulators.RetroArchGames
 import com.vincitikus.brekitt.data.library.Library
 import com.vincitikus.brekitt.data.library.LibraryGame
 import com.vincitikus.brekitt.data.library.LibrarySystem
@@ -116,8 +117,11 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
     val file = withContext(Dispatchers.IO) {
         game.fileHere(container.settings.current)?.let { EmulatorCatalog.playFile(it, game.system) }
     } ?: return false
+    val retroArch = with.emulator.id == "retroarch"
+    if (retroArch) withContext(Dispatchers.IO) { RetroArchGames.placeBios(container.settings.current, game.system) }
     if (container.missingCore(with, game.system, file) != null) return false
-    return runCatching { with.start(context, file, game.system) }
+    val given = if (retroArch) withContext(Dispatchers.IO) { RetroArchGames.prepare(game.system, file) } else file
+    return runCatching { with.start(context, given, game.system) }
         .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }
         .onSuccess {
             AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName}) from the home screen")

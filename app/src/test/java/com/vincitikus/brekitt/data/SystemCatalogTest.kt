@@ -61,10 +61,12 @@ class SystemCatalogTest {
         assertTrue(GameFiles.isGameFile("Celeste.p8.png", "pico"))
         assertFalse(GameFiles.isGameFile("Celeste.png", "pico"))
         assertFalse(GameFiles.isGameFile("Celeste.p8.png", "snes"))
-        listOf("quake" to "pak0.pak", "j2me" to "Snake.jar", "zx81" to "Maze.p", "pocketstation" to "Chocobo.mcr", "lutro" to "main.lua").forEach { (system, file) ->
+        listOf("quake" to "pak0.pak", "j2me" to "Snake.jar", "zx81" to "Maze.p", "pocketstation" to "Chocobo.mcr", "lutro" to "main.lua",
+            "mrboom" to "Mr. Boom.desktop", "rpg-maker" to "Quest.easyrpg", "dice" to "pong.dmy", "enterprise" to "Game.tvcwav").forEach { (system, file) ->
             assertTrue(file, GameFiles.isGameFile(file, system))
             assertFalse(file, GameFiles.isGameFile(file, "snes"))
         }
+        assertTrue(listOf("Monkey Island.scummvm", "Game.psvita").all { GameFiles.isGameFile(it) })
         assertTrue(SystemCatalog.unzipByDefault("quake"))
         assertFalse(SystemCatalog.unzipByDefault("model3"))
     }

@@ -71,19 +71,23 @@ object FolderScanner {
         return games
     }
 
+    /** The Quake games know their own files by the folder they are in, and refuse to start without it. */
+    val QuakeParts = setOf("id1", "hipnotic", "quoth", "baseq2", "xatrix", "baseq3", "missionpack", "baseq3r")
+
     /** Programs that are started from inside their game's folder and need the files around them. */
     private val Programs = setOf("default.xex", "default.xbe", "eboot.pbp", "eboot.bin")
 
     /**
      * True for a folder that is one unpacked game: a program file with other files or folders
-     * beside it, a Wii U game's code, content and meta folders, or a PS3 disc's PS3_GAME folder.
+     * beside it, a Wii U game's code, content and meta folders, a PS3 disc's PS3_GAME folder, or a Quake game's own one.
      * A program file alone in its folder is still listed as that one file.
      */
     private fun isUnpackedGame(entries: List<RemoteEntry>, gameFiles: List<RemoteEntry>): Boolean {
         if (entries.size > 1 && entries.any { !it.isDirectory && it.name.lowercase() in Programs }) return true
-        if (gameFiles.size == 1 && FileNameTags.extension(gameFiles[0].name) in setOf("xex", "xbe", "rpx") && entries.size > 1) return true
+        // A ScummVM game is its data files; the file with that ending only names the game.
+        if (gameFiles.size == 1 && FileNameTags.extension(gameFiles[0].name) in setOf("xex", "xbe", "rpx", "scummvm") && entries.size > 1) return true
         val folders = entries.filter { it.isDirectory }.mapTo(HashSet()) { it.name.lowercase() }
-        return "ps3_game" in folders || folders.containsAll(listOf("code", "content", "meta"))
+        return "ps3_game" in folders || folders.any { it in QuakeParts } || folders.containsAll(listOf("code", "content", "meta"))
     }
 
     /** Names that would escape the folder they are in are never followed or downloaded. */
