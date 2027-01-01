@@ -5,7 +5,8 @@ The Cartridges view shows each game as what it came on.
 1. The picture your own RomM server has of the game's cartridge or disc.
 2. The picture the [LaunchBox Games Database](https://gamesdb.launchbox-app.com) has. Brekitt ships only a list of which game has which picture, written by [`tools/launchbox_lists.py`](../tools/launchbox_lists.py) from the database's public list. The pictures are not part of Brekitt: your device downloads them from LaunchBox when they are needed.
 3. ScreenScraper, with your own account, where the build supports it.
-4. A drawing of the console's cartridge with the game's art on its label.
+4. A picture of a real cartridge of the console, also from LaunchBox, with the game's art over its label. Which one, and where its label is, is in [`RealCartridge.kt`](../app/src/main/java/com/vincitikus/brekitt/ui/console/RealCartridge.kt). These pictures are not part of Brekitt either.
+5. Until that is downloaded, or with LaunchBox turned off, a drawing of the cartridge.
 
 Pictures that were scanned on a table or on white paper are cut out on your device: Switch cards, discs and the PSP's UMDs to their known outline, everything else along its edge. Where the edge is not clear, the picture stays as it is.
 
