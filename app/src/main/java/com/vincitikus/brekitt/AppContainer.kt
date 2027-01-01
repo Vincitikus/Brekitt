@@ -11,6 +11,7 @@ import com.vincitikus.brekitt.data.download.ThermalGuard
 import com.vincitikus.brekitt.data.net.CertificateStore
 import com.vincitikus.brekitt.data.ra.RetroAchievements
 import com.vincitikus.brekitt.data.library.CoverPreloader
+import com.vincitikus.brekitt.data.library.Wanted
 import com.vincitikus.brekitt.data.library.InstalledIndex
 import com.vincitikus.brekitt.data.library.LibraryRepository
 import com.vincitikus.brekitt.data.library.LibrarySync
@@ -48,6 +49,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
+import com.vincitikus.brekitt.ui.console.Cartridge
+import com.vincitikus.brekitt.ui.console.real
 
 /** Builds the app's long-lived objects once. Screens get what they need from here. */
 class AppContainer(
@@ -175,7 +178,10 @@ class AppContainer(
     val covers = CoverPreloader(
         {
             val here = consoles.filterNotNull().first().values.flatMapTo(HashSet()) { console -> console.here.map { it.key } }
-            artFinder.wanted(library.library.filterNotNull().first().games, here)
+            val games = library.library.filterNotNull().first().games
+            // What stands in for cartridges without a picture is there without a connection too.
+            val standIns = if (settings.current.prefs.launchBox) games.filter { it.key in here }.mapNotNull { Cartridge.of(it.system, it.regions)?.real?.url }.distinct() else emptyList()
+            standIns.map(::Wanted) + artFinder.wanted(games, here)
         },
         { art }, appScope, thermal::restForArt, artFinder::save,
     )

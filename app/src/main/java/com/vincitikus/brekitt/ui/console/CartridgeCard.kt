@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +59,7 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import coil3.toBitmap
 import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.art.ArtKind
@@ -74,7 +76,7 @@ import kotlinx.coroutines.delay
 /** Width to height of the room for what the games of a console came on: as wide as the column, unless that gets very tall. */
 private fun roomFor(system: String): Float = when {
     cameInCases(system) -> 1f
-    else -> Cartridge.of(system)?.aspect?.coerceIn(0.8f, 1.5f) ?: 0.8f
+    else -> Cartridge.of(system)?.let { it.real?.aspect ?: it.aspect }?.coerceIn(0.8f, 1.5f) ?: 0.8f
 }
 
 /** What is known of a game's cartridge or disc: nothing yet, or what was found, which can be nothing too. */
@@ -197,19 +199,62 @@ internal fun FloatingShop(system: String, onClick: () -> Unit, modifier: Modifie
         ShopBag(it, Modifier.fillMaxSize())
     }
 
-/** The drawing of [cartridge] with its own [sticker] where the label is, or [game]'s art when there is no picture of that. */
+/**
+ * The console's [cartridge] with its own [sticker] where the label is, or [game]'s art when there is no picture of that.
+ * It is a picture of a real one, and the drawing while that can't be had.
+ */
 @Composable
 internal fun CartridgePicture(cartridge: Cartridge, game: LibraryGame, modifier: Modifier = Modifier, sticker: Painter? = null) {
-    BoxWithConstraints(modifier.aspectRatio(cartridge.aspect)) {
+    val real = cartridge.real.takeIf { rememberLaunchBox() } ?: return DrawnCartridge(cartridge, game, modifier, sticker)
+    val context = LocalContext.current
+    // Not larger than it ever shows: fine grain would flicker while the card moves.
+    val picture = rememberAsyncImagePainter(remember(real) { ImageRequest.Builder(context).data(real.url).size(720).build() })
+    val state by picture.state.collectAsState()
+    var late by remember(real) { mutableStateOf(false) }
+    LaunchedEffect(real) { delay(500); late = true }
+    when {
+        state is AsyncImagePainter.State.Success -> {
+            val label = remember(real) { real.labelOutline() }
+            val outline = remember(real) { real.outline() }
+            Labelled(
+                real.aspect, real.label, label ?: if (cartridge.disc) Ring(real.hole) else null, real.corner, modifier, sticker,
+                thing = { Image(picture, null, Modifier.fillMaxSize().then(if (outline != null) Modifier.clip(outline) else Modifier), contentScale = ContentScale.FillBounds) },
+            ) { wide -> LabelArt(game, wide, above = if (cartridge == Cartridge.Tape) 0.36f else 1f) }
+        }
+        // A saved picture is there in a blink, and the drawing would only flash up before it.
+        state is AsyncImagePainter.State.Error || late -> DrawnCartridge(cartridge, game, modifier, sticker)
+        else -> Box(modifier.aspectRatio(real.aspect))
+    }
+}
+
+/** Whether pictures may come from LaunchBox, which the user can turn off. */
+@Composable
+private fun rememberLaunchBox(): Boolean {
+    val settings by LocalContainer.current.settings.settings.collectAsState()
+    return settings.prefs.launchBox
+}
+
+@Composable
+private fun DrawnCartridge(cartridge: Cartridge, game: LibraryGame, modifier: Modifier, sticker: Painter?) = Labelled(
+    cartridge.aspect, cartridge.label, if (cartridge.disc) Ring(cartridge.hole) else null, cartridge.corner, modifier, sticker,
+    thing = { Image(painterResource(cartridge.picture), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) },
+    over = { cartridge.over?.let { Image(painterResource(it), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) } },
+) { wide -> LabelArt(game, wide, above = if (cartridge == Cartridge.Tape) 0.36f else 1f) }
+
+/** A [thing] with the [sticker], or else [art], on its [label]. That has the [shape], or is a rectangle with the [corner]s rounded. */
+@Composable
+private fun Labelled(
+    aspect: Float, label: Rect, shape: Shape?, corner: Float, modifier: Modifier, sticker: Painter?,
+    thing: @Composable () -> Unit, over: @Composable () -> Unit = {}, art: @Composable (wide: Boolean) -> Unit,
+) {
+    BoxWithConstraints(modifier.aspectRatio(aspect)) {
         val width = maxWidth
         val height = maxHeight
-        Image(painterResource(cartridge.picture), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        val label = cartridge.label
-        val labelWidth = width * label.width
-        val labelHeight = height * label.height
+        thing()
         Box(
-            Modifier.offset(width * label.left, height * label.top).size(labelWidth, labelHeight)
-                .clip(if (cartridge.disc) Ring(cartridge.hole) else RoundedCornerShape(width * cartridge.corner))
+            Modifier.offset(width * label.left, height * label.top).size(width * label.width, height * label.height)
+                .clip(shape ?: RoundedCornerShape(width * corner))
+                .background(Cream)
                 .drawWithContent {
                     drawContent()
                     // A little light from above, so that the art looks printed on the thing and not laid over it.
@@ -217,11 +262,14 @@ internal fun CartridgePicture(cartridge: Cartridge, game: LibraryGame, modifier:
                 },
         ) {
             if (sticker != null) Image(sticker, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            else LabelArt(game, wide = label.width * cartridge.aspect > label.height * 1.3f, above = if (cartridge == Cartridge.Tape) 0.36f else 1f)
+            else art(label.width * aspect > label.height * 1.3f)
         }
-        cartridge.over?.let { Image(painterResource(it), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+        over()
     }
 }
+
+/** An empty label. */
+private val Cream = Color(0xFFFFF2D9)
 
 /** A cover is tall. On a [wide] label only a strip of it would show, so that has the game's background with its logo or name on it, in the
  * part of the label's height that is [above] a tape's window. */

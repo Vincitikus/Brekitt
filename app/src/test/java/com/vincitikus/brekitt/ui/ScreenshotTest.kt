@@ -48,6 +48,7 @@ import com.vincitikus.brekitt.data.settings.HomeLayout
 import com.vincitikus.brekitt.data.settings.SecretCodec
 import com.vincitikus.brekitt.data.systems.FileNameTags
 import com.vincitikus.brekitt.data.systems.SystemCatalog
+import com.vincitikus.brekitt.ui.console.real
 import com.vincitikus.brekitt.ui.components.LocalControllerConnected
 import com.vincitikus.brekitt.ui.components.LocalControllerStyle
 import com.vincitikus.brekitt.ui.detail.GameDetailScreen
@@ -114,6 +115,17 @@ class ScreenshotTest {
         override fun decrypt(encoded: String): String? = encoded
     }
 
+    /** LaunchBox's pictures by their file's name. The others can't be had: no test may depend on a server. TEMPLATES is a folder of real ones to look at. */
+    private val launchBoxPictures = HashMap<String, File>()
+
+    private suspend fun ofLaunchBox(chain: coil3.intercept.Interceptor.Chain): coil3.request.ImageResult {
+        val url = (chain.request.data as? String)?.takeIf { "images.launchbox-app.com/" in it } ?: return chain.proceed()
+        val name = url.substringAfterLast('/')
+        val file = launchBoxPictures[name] ?: System.getenv("TEMPLATES")?.let { File(it, name) }?.takeIf { it.exists() }
+            ?: return coil3.request.ErrorResult(null, chain.request, java.io.IOException("No server in tests"))
+        return chain.withRequest(chain.request.newBuilder().data(file).build()).proceed()
+    }
+
     @Before fun seed() = runBlocking {
         // The default size is a 1920x1080 handheld at 369 dpi without its system bars. SCREEN renders another one, like "w890dp-h376dp".
         System.getenv("SCREEN")?.let { org.robolectric.RuntimeEnvironment.setQualifiers("+$it") }
@@ -122,6 +134,7 @@ class ScreenshotTest {
         coil3.SingletonImageLoader.setUnsafe(
             coil3.ImageLoader.Builder(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>())
                 .decoderCoroutineContext(kotlinx.coroutines.Dispatchers.Main.immediate)
+                .components { add(coil3.intercept.Interceptor { chain -> ofLaunchBox(chain) }) }
                 .build(),
         )
         // Drawn here and not on the server's thread: the first drawing call has to come from the test's own thread.
@@ -1973,6 +1986,19 @@ class ScreenshotTest {
         pick(com.vincitikus.brekitt.data.art.ArtKey.game(GameEntity.keyOf("gba", "Metroid Fusion (USA).gba")), ArtKind.Cartridge, sticker.path)
         console("33-console-stickers", "Metroid Fusion", GameView.Cartridges, system = "gba")
         save("33-console-stickers")
+    }
+
+    /** A game without a picture of its cartridge goes on a picture of a real one, when that can be had. */
+    @Test fun consoleRealCartridge() {
+        install("gba", "Metroid Fusion (USA).gba")
+        val real = com.vincitikus.brekitt.ui.console.Cartridge.GameBoyAdvance.real!!
+        launchBoxPictures[real.url.substringAfterLast('/')] = File(roms.root, "real.png").apply {
+            outputStream().use { Bitmap.createBitmap(1000, 574, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFFF00FF.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        console("33-console-real", "Metroid Fusion", GameView.Cartridges, system = "gba")
+        val drawn = compose.onRoot().captureToImage().asAndroidBitmap()
+        check((0 until drawn.width step 4).any { x -> (0 until drawn.height step 4).any { y -> drawn.getPixel(x, y) == 0xFFFF00FF.toInt() } }) { "The real cartridge does not show" }
+        save("33-console-real")
     }
 
     /** Every built-in cartridge, card, disc, disk and tape with art on it. */
