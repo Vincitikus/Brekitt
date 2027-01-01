@@ -5,13 +5,17 @@ import com.vincitikus.brekitt.data.model.SourceType
 import com.vincitikus.brekitt.data.source.FtpSource
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.Principal
+import java.security.Provider
+import java.security.Security
 import java.util.Collections
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
@@ -19,6 +23,18 @@ import javax.net.ssl.X509KeyManager
 
 /** FTP over TLS as strict servers want it. Runs without Robolectric, whose encryption can't act as such a server. */
 class SecureFtpTest {
+    private var conscrypt: Provider? = null
+
+    /** Robolectric tests that ran earlier leave their encryption first in line for the whole run. */
+    @Before fun useJavasOwnEncryption() {
+        conscrypt = Security.getProvider("Conscrypt")
+        Security.removeProvider("Conscrypt")
+    }
+
+    @After fun putEncryptionBack() {
+        conscrypt?.let { Security.insertProviderAt(it, 1) }
+    }
+
     /** A secure FTP server with one file. It counts the TLS sessions started from scratch, as strict servers refuse them for transfers. */
     private fun secureFtp(protocol: String, file: ByteArray, block: (address: String, newSessions: () -> Int) -> Unit) {
         val certificate = HandshakeCertificates.Builder().heldCertificate(HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()).build()
