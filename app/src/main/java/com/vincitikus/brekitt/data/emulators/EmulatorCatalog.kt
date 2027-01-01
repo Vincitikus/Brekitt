@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.vincitikus.brekitt.data.controllers.EmulatorPlayers
 import com.vincitikus.brekitt.data.extras.ExtraFolders
 import com.vincitikus.brekitt.data.extras.ExtraKind
 import com.vincitikus.brekitt.data.systems.GameFiles
@@ -68,10 +69,12 @@ class Emulator(
 class InstalledEmulator(val emulator: Emulator, val packageName: String) {
     /**
      * Starts [file] in it. RetroArch with another game still open only closes when it is asked for
-     * a new one, so when the app is in front again at once it is asked a second time.
+     * a new one, so when the app is in front again at once it is asked a second time. [players] are
+     * the controllers by their descriptors, the first one Player 1, for an emulator that takes them.
      */
-    fun start(context: Context, file: File, system: String) {
+    fun start(context: Context, file: File, system: String, players: Array<String>? = null) {
         val intent = emulator.intent(context, packageName, file, system)
+        if (players != null) intent.putExtra(EmulatorPlayers.Extra, players)
         context.startActivity(intent)
         val activity = context as? ComponentActivity ?: return
         if (emulator.id == "retroarch") activity.lifecycleScope.launch {

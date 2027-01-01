@@ -121,6 +121,7 @@ import com.vincitikus.brekitt.ui.components.Hint
 import com.vincitikus.brekitt.ui.components.LoadingState
 import com.vincitikus.brekitt.ui.components.MessageState
 import com.vincitikus.brekitt.ui.components.NeonTopBar
+import com.vincitikus.brekitt.ui.controllers.PlayersFolder
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.Pill
@@ -372,8 +373,13 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
                 missingCore.value = missing
                 return@launch
             }
+            if (container.players.needsFolder(with)) {
+                playersFolder.value = with
+                return@launch
+            }
+            container.players.prepare(with, game.system, file)
             val given = if (retroArch && file != null) withContext(Dispatchers.IO) { RetroArchGames.prepare(game.system, file) } else file
-            val started = given != null && runCatching { with.start(context, given, game.system) }
+            val started = given != null && runCatching { with.start(context, given, game.system, container.players.sentAlong(with)) }
                 .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }.isSuccess
             if (started) {
                 AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName})")
@@ -443,6 +449,9 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
 
     /** The RetroArch core to get before the game can start. */
     val missingCore = MutableStateFlow<MissingCore?>(null)
+
+    /** The emulator whose folder is needed to set the players before the game can start. */
+    val playersFolder = MutableStateFlow<InstalledEmulator?>(null)
 
     /**
      * Vita3K closes again without a word when the game is not installed inside it, so the app
@@ -530,6 +539,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     }
     val extras = LocalContainer.current.extras
     val missingCore by vm.missingCore.collectAsState()
+    val playersFolder by vm.playersFolder.collectAsState()
     val settingsTrial by vm.settingsTrial.collectAsState()
     val settings by LocalContainer.current.settings.settings.collectAsState()
     val retro = LocalContainer.current.retro
@@ -540,7 +550,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && updateFrom == null && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null && settingsTrial == null && manualOpen == null) {
+    PadHandler(enabled = !confirmDelete && updateFrom == null && !shelfPicker && !newShelf && biosOffer == null && achievement == null && extrasOpen == null && !calendarOpen && unzipQuestion == null && playWith == null && installOffer == null && playerSettings == null && missingCore == null && playersFolder == null && settingsTrial == null && manualOpen == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -885,6 +895,12 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
             },
             onDismiss = { vm.settingsTrial.value = null },
         )
+    }
+    playersFolder?.let { with ->
+        PlayersFolder(with) {
+            vm.playersFolder.value = null
+            vm.play(context, with, playFailed.format(with.emulator.name))
+        }
     }
     missingCore?.let { missing ->
         CoreOffer(

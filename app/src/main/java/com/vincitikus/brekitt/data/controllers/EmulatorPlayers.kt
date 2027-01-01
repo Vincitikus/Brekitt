@@ -1,0 +1,156 @@
+package com.vincitikus.brekitt.data.controllers
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import com.vincitikus.brekitt.data.bridge.Bridge
+import com.vincitikus.brekitt.data.emulators.DocumentTree
+import com.vincitikus.brekitt.data.emulators.EmulatorCatalog
+import com.vincitikus.brekitt.data.emulators.InstalledEmulator
+import com.vincitikus.brekitt.data.util.AppLog
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** An emulator's own files, by their path in its folder. */
+interface EmulatorFiles {
+    suspend fun read(path: String): String?
+    suspend fun write(path: String, text: String)
+    suspend fun delete(path: String)
+}
+
+/** Tells an emulator which controller is which player, right before it starts a game. */
+class EmulatorPlayers(private val context: Context, private val pads: Pads, private val bridge: Bridge, private val shared: () -> File) {
+    private val kept = context.getSharedPreferences("controllers", Context.MODE_PRIVATE)
+
+    /** The emulators whose players are in files of their own folder, and what that folder's provider is called. */
+    private fun authority(with: InstalledEmulator): String? = when (with.emulator.id) {
+        "dolphin", "eden" -> "${with.packageName}.user"
+        "cemu" -> "${with.packageName}.provider"
+        else -> null
+    }
+
+    private fun isWholeFolder(authority: String, tree: Uri): Boolean = tree.authority == authority && DocumentsContract.getTreeDocumentId(tree).trimEnd('/') == Root
+
+    private fun opened(authority: String): Uri? = context.contentResolver.persistedUriPermissions.firstOrNull { it.isWritePermission && isWholeFolder(authority, it.uri) }?.uri
+
+    /** Whether there is anything to tell: the built-in controls alone need nothing, unless there were others before. */
+    private fun matters(with: InstalledEmulator, now: PadsState): Boolean =
+        now.forGame.isNotEmpty() && (now.forGame.any { it.link != PadLink.BuiltIn } || kept.contains(key(with)))
+
+    private fun key(with: InstalledEmulator) = "told/${with.packageName}"
+
+    /** Whether the person has to open the folder of [with] for the app before its players can be set. Asked only once. */
+    fun needsFolder(with: InstalledEmulator): Boolean {
+        val authority = authority(with) ?: return false
+        return matters(with, pads.state.value) && opened(authority) == null && !bridge.reachable && !kept.getBoolean("asked/$authority", false)
+    }
+
+    /** The person was asked for the folder of [with], whatever the answer. */
+    fun askedForFolder(with: InstalledEmulator) = kept.edit().putBoolean("asked/${authority(with)}", true).apply()
+
+    /** Where the folder picker should open. */
+    fun folderStart(with: InstalledEmulator): Uri = DocumentsContract.buildRootUri(authority(with), Root)
+
+    /** Keeps the permission for the folder [tree]. False when it is not the one of [with]. */
+    fun acceptFolder(with: InstalledEmulator, tree: Uri): Boolean = isWholeFolder(authority(with) ?: return false, tree) && runCatching {
+        context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    }.onFailure { AppLog.warn(Tag, "The permission for the emulator's folder could not be kept", it) }.isSuccess
+
+    /** What goes along with the start of a game in an emulator that takes its players that way; null for none. */
+    fun sentAlong(with: InstalledEmulator): Array<String>? {
+        val now = pads.state.value.forGame
+        return now.map { it.descriptor }.toTypedArray().takeIf { with.emulator.id in TakesPlayers && now.any { pad -> pad.link != PadLink.BuiltIn } }
+    }
+
+    /** Puts the players into the files of [with] for a game of [system]. A game starts all the same when that does not work. */
+    suspend fun prepare(with: InstalledEmulator, system: String, game: File?) {
+        val now = pads.state.value
+        if (!matters(with, now)) return
+        try {
+            withContext(Dispatchers.IO) {
+                if (with.emulator.id == "retroarch") {
+                    val core = EmulatorCatalog.retroArchCore(system, game) ?: return@withContext
+                    retroArch(now.forGame, core)
+                } else {
+                    val authority = authority(with) ?: return@withContext
+                    val tree = opened(authority)
+                    // Going through Android's Wireless Debugging takes a moment, so only when someone changed.
+                    val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number}" }
+                    when {
+                        tree != null -> tell(with, InTree(DocumentTree(context.contentResolver, tree)), now.forGame)
+                        kept.getString(key(with), null) == told -> return@withContext
+                        bridge.reachable -> bridge.files(with.packageName) { tell(with, it, now.forGame) }
+                        else -> return@withContext
+                    }
+                    kept.edit().putString(key(with), told).apply()
+                }
+                if (with.emulator.id == "retroarch") kept.edit().putString(key(with), "yes").apply()
+                AppLog.info(Tag, "${with.emulator.name}: " + now.forGame.mapIndexed { at, pad -> "${at + 1} ${pad.name}" }.joinToString())
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.warn(Tag, "The players could not be set in ${with.emulator.name}", e)
+        }
+    }
+
+    private fun retroArch(players: List<Pad>, core: String) {
+        val name = RetroArchFolders.of(core) ?: return
+        val file = File(shared(), "RetroArch/config/$name/$name.cfg")
+        val before = if (file.isFile) file.readText() else ""
+        // The built-in controls alone are Player 1 without being told.
+        val after = PlayerFiles.retroArch(before, players.takeIf { it.any { pad -> pad.link != PadLink.BuiltIn } }.orEmpty())
+        if (after == before || (after.isEmpty() && !file.exists())) return
+        file.parentFile?.mkdirs()
+        file.writeText(after)
+    }
+
+    private suspend fun tell(with: InstalledEmulator, files: EmulatorFiles, players: List<Pad>) {
+        suspend fun change(path: String, how: (String) -> String) {
+            val before = files.read(path).orEmpty()
+            val after = how(before)
+            if (after != before) files.write(path, after)
+        }
+        when (with.emulator.id) {
+            "dolphin" -> {
+                change("Config/GCPadNew.ini") { PlayerFiles.dolphin(it, players) }
+                change("Config/WiimoteNew.ini") { PlayerFiles.dolphin(it, players, "Wiimote") }
+                change("Config/Dolphin.ini") { PlayerFiles.dolphinPorts(it, players.size) }
+            }
+            "eden" -> change("config/config.ini") { PlayerFiles.eden(it, players) }
+            "cemu" -> {
+                fun file(at: Int) = "controllerProfiles/controller$at.xml"
+                val made = kept.getStringSet("cemu", null).orEmpty()
+                val mine = made.toMutableSet()
+                players.forEachIndexed { at, pad ->
+                    val before = files.read(file(at))
+                    val after = PlayerFiles.cemu(before, at, pad)
+                    if (before == null) mine += "$at"
+                    if (after != before) files.write(file(at), after)
+                }
+                // A player nobody is any more would still count as connected in a game.
+                for (at in made.map(String::toInt)) if (at >= players.size) { files.delete(file(at)); mine -= "$at" }
+                kept.edit().putStringSet("cemu", mine).apply()
+            }
+        }
+    }
+
+    private class InTree(private val tree: DocumentTree) : EmulatorFiles {
+        private fun folder(path: String) = tree.folder(path.substringBeforeLast('/', ""))
+        private fun name(path: String) = path.substringAfterLast('/')
+        override suspend fun read(path: String) = tree.read(folder(path), name(path))?.decodeToString()
+        override suspend fun write(path: String, text: String) = tree.replace(folder(path), name(path), text.toByteArray())
+        override suspend fun delete(path: String) = tree.delete(folder(path), name(path))
+    }
+
+    companion object {
+        private const val Tag = "Controllers"
+        private const val Root = "root"
+        /** The players of a game in order, by Android's descriptor of each controller. */
+        const val Extra = "controller_players"
+        private val TakesPlayers = setOf("armsx3", "dufolium")
+    }
+}

@@ -142,6 +142,7 @@ class AppContainer(
     /** Only where [bridge] is supported. */
     val guide = com.vincitikus.brekitt.data.bridge.SetupGuide(com.vincitikus.brekitt.data.bridge.DeviceGuidePlace(context, bridge), settings, appScope)
     val pads = com.vincitikus.brekitt.data.controllers.Pads(context, settings, appScope)
+    val players = com.vincitikus.brekitt.data.controllers.EmulatorPlayers(context, pads, bridge, android.os.Environment::getExternalStorageDirectory)
     val installer = com.vincitikus.brekitt.data.updates.AppInstaller(context, httpClient, settings)
     val installQueue = com.vincitikus.brekitt.data.updates.InstallQueue(
         com.vincitikus.brekitt.data.updates.DeviceInstalls(context, installer, bridge), settings, appScope,

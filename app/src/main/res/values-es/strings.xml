@@ -757,4 +757,6 @@
     <string name="pads_all_of_these">Todas usan tus ajustes de mandos de Brekitt</string>
     <string name="pads_retroarch">NES, SNES, PS1 y muchas más</string>
     <string name="pads_android_17">Android 17 y posteriores: por las restricciones predeterminadas de Android, los mandos solo podrán gestionarse en todos los emuladores cuando los restringidos lo admitan. Restringidos por ahora: ARMSX2, HakuX, Xendroid+, Flycast y M64Plus FZ.\n\nAndroid 11 a 16 son totalmente compatibles con todos los emuladores mediante una app auxiliar propia.</string>
+    <string name="pads_folder">%1$s guarda sus mandos en su propia carpeta. Pulsa Permitir y, en la página siguiente, Usar esta carpeta. Desde entonces Brekitt pone ahí los jugadores.</string>
+    <string name="pads_folder_skip">Jugar sin eso</string>
 </resources>

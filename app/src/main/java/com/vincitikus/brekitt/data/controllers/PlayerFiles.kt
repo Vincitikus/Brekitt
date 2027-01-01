@@ -1,0 +1,195 @@
+package com.vincitikus.brekitt.data.controllers
+
+import com.vincitikus.brekitt.data.emuready.GameSettingsFiles
+
+/**
+ * Writes who is which player the way each emulator keeps it in its own files. Buttons a person chose
+ * in an emulator are kept; a controller that has none there gets the usual ones.
+ */
+object PlayerFiles {
+    private const val AxisZ = 11
+    private const val AxisRx = 12
+    private const val AxisRy = 13
+    private const val AxisRz = 14
+    private const val HatX = 15
+    private const val HatY = 16
+    private const val TriggerL = 17
+    private const val TriggerR = 18
+    private const val Gas = 22
+    private const val Brake = 23
+    private const val Nintendo = 0x057e
+
+    /** The values under [title] in [text], a settings file. */
+    private fun section(text: String, title: String): Map<String, String> {
+        val lines = text.removePrefix("\uFEFF").lines()
+        val start = lines.indexOfFirst { it.trim().equals("[$title]", ignoreCase = true) }
+        if (start < 0) return emptyMap()
+        return lines.drop(start + 1).takeWhile { !it.trimStart().startsWith("[") }.filter { '=' in it }
+            .associateTo(LinkedHashMap()) { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+    }
+
+    /** The axes of the right stick: left to right, then up to down. */
+    private fun rightStick(pad: Pad) = if (AxisRx in pad.axes && AxisRy in pad.axes) AxisRx to AxisRy else AxisZ to AxisRz
+
+    // RetroArch: a file of the core's own on shared storage. It knows a controller by its maker's numbers.
+
+    private val OurRetroArch = Regex("""input_player\d+_(reserved_device|device_reservation_type)\s*=.*""")
+
+    /** RetroArch's settings for one core in [text], with [pads] as its players. */
+    fun retroArch(text: String, pads: List<Pad>): String {
+        val others = text.lines().filter { it.isNotBlank() && !OurRetroArch.matches(it.trim()) }
+        val ours = pads.flatMapIndexed { at, pad ->
+            val device = if (pad.vendor != 0 || pad.product != 0) "%04x:%04x".format(pad.vendor, pad.product) else pad.name.replace("\"", "")
+            // "Preferred": another controller may still take the place of one that is not there.
+            listOf("""input_player${at + 1}_reserved_device = "$device"""", """input_player${at + 1}_device_reservation_type = "1"""")
+        }
+        // Without this, RetroArch says at every start that it found such a file.
+        val quiet = if (ours.isEmpty() || others.any { it.trim().startsWith(QuietKey) }) emptyList() else listOf("""$QuietKey = "false"""")
+        return (others + quiet + ours).joinToString("") { "$it\n" }
+    }
+    private const val QuietKey = "notification_show_config_override_load"
+
+    // Dolphin: one section for each player, which names the device.
+
+    private fun dolphinButtons(pad: Pad): Map<String, String> {
+        val (x, y) = rightStick(pad)
+        val left = when { TriggerL in pad.axes -> "`Axis $TriggerL+`"; Brake in pad.axes -> "`Axis $Brake+`"; else -> "`Button L2`" }
+        val right = when { TriggerR in pad.axes -> "`Axis $TriggerR+`"; Gas in pad.axes -> "`Axis $Gas+`"; else -> "`Button R2`" }
+        val hat = HatX in pad.axes && HatY in pad.axes
+        return linkedMapOf(
+            "Buttons/A" to "`Button A`", "Buttons/B" to "`Button B`", "Buttons/X" to "`Button X`", "Buttons/Y" to "`Button Y`",
+            "Buttons/Z" to "`Button R1`", "Buttons/Start" to "`Start`",
+            "Main Stick/Up" to "`Axis 1-`", "Main Stick/Down" to "`Axis 1+`", "Main Stick/Left" to "`Axis 0-`", "Main Stick/Right" to "`Axis 0+`",
+            "C-Stick/Up" to "`Axis $y-`", "C-Stick/Down" to "`Axis $y+`", "C-Stick/Left" to "`Axis $x-`", "C-Stick/Right" to "`Axis $x+`",
+            "Triggers/L" to left, "Triggers/R" to right, "Triggers/L-Analog" to left, "Triggers/R-Analog" to right,
+            "D-Pad/Up" to if (hat) "`Axis $HatY-`" else "`Up`", "D-Pad/Down" to if (hat) "`Axis $HatY+`" else "`Down`",
+            "D-Pad/Left" to if (hat) "`Axis $HatX-`" else "`Left`", "D-Pad/Right" to if (hat) "`Axis $HatX+`" else "`Right`",
+            "Rumble/Motor" to "`Motor 0` | `Motor 1`",
+        )
+    }
+
+    private fun dolphinDevice(pad: Pad) = "Android/${pad.number}/${pad.name}"
+
+    /**
+     * Dolphin's file for GameCube controllers, or for Wii Remotes when [section] is "Wiimote". Which buttons make up
+     * a Wii Remote is for the person to say, so those only pass from the players that have some to those that have none.
+     */
+    fun dolphin(text: String, pads: List<Pad>, section: String = "GCPad"): String {
+        val before = (1..4).map { section(text, "$section$it") }
+        fun mapped(at: Int) = before.getOrNull(at)?.takeIf { "Buttons/A" in it }
+        val changes = LinkedHashMap<String, Map<String, String>>()
+        pads.take(4).forEachIndexed { at, pad ->
+            // What was chosen for this kind of controller goes with it to its new place.
+            val sameKind = before.indices.firstOrNull { mapped(it) != null && before[it]["Device"]?.substringAfterLast('/') == pad.name }
+            val buttons = (sameKind ?: at).let(::mapped) ?: if (section == "GCPad") dolphinButtons(pad) else mapped(0) ?: return@forEachIndexed
+            changes["$section${at + 1}"] = mapOf("Device" to dolphinDevice(pad)) + (buttons - "Device")
+        }
+        return if (changes.isEmpty()) text else GameSettingsFiles.merge(text, changes)
+    }
+
+    /** Dolphin's main settings, with a GameCube controller plugged in for each of [players]. Anything else plugged in stays. */
+    fun dolphinPorts(text: String, players: Int): String {
+        val core = section(text, "Core")
+        val ports = (0 until 4).mapNotNull { port ->
+            val now = core["SIDevice$port"] ?: if (port == 0) GameCubeController else "0"
+            when {
+                port < players && now == "0" -> "SIDevice$port" to GameCubeController
+                port >= maxOf(players, 1) && now == GameCubeController -> "SIDevice$port" to "0"
+                else -> null
+            }
+        }.toMap()
+        return if (ports.isEmpty()) text else GameSettingsFiles.merge(text, mapOf("Core" to ports))
+    }
+    private const val GameCubeController = "6"
+
+    // Eden: all players in one section. A controller is its maker's numbers and its place in Android's list.
+
+    private fun edenId(pad: Pad) = "%016x%016x".format(pad.product, pad.vendor)
+    /** Makers whose A and B, or X and Y, Eden swaps when it sets a controller up by itself. */
+    private val SwapsAb = setOf(0x054c, Nintendo, 0x1532, 0x3537, 0x358a, 0x045e)
+    private val SwapsXy = SwapsAb - Nintendo
+
+    private fun edenButtons(pad: Pad): Map<String, String> {
+        val who = "engine:android,guid:${edenId(pad)},port:${pad.port}"
+        fun key(code: Int) = "$who,button:$code"
+        fun half(axis: Int, negative: Boolean) = "$who,axis:$axis,threshold:0.5,invert:${if (negative) "-" else "+"}"
+        fun stick(x: Int, y: Int) = "$who,axis_x:$x,axis_y:$y,offset_x:0,offset_y:0,invert_x:+,invert_y:-"
+        val hat = HatX in pad.axes && HatY in pad.axes
+        val (x, y) = rightStick(pad)
+        val swapAb = pad.vendor in SwapsAb
+        val swapXy = pad.vendor in SwapsXy
+        return linkedMapOf(
+            "button_a" to key(if (swapAb) 97 else 96), "button_b" to key(if (swapAb) 96 else 97),
+            "button_x" to key(if (swapXy) 100 else 99), "button_y" to key(if (swapXy) 99 else 100),
+            "button_l" to key(102), "button_r" to key(103),
+            "button_zl" to if (TriggerL in pad.axes) half(TriggerL, false) else if (Brake in pad.axes) half(Brake, false) else key(104),
+            "button_zr" to if (TriggerR in pad.axes) half(TriggerR, false) else if (Gas in pad.axes) half(Gas, false) else key(105),
+            "button_lstick" to key(106), "button_rstick" to key(107), "button_plus" to key(108), "button_minus" to key(109),
+            "button_dup" to if (hat) half(HatY, true) else key(19), "button_ddown" to if (hat) half(HatY, false) else key(20),
+            "button_dleft" to if (hat) half(HatX, true) else key(21), "button_dright" to if (hat) half(HatX, false) else key(22),
+            "lstick" to stick(0, 1), "rstick" to stick(x, y),
+        )
+    }
+
+    private val EdenGuid = Regex("guid:([0-9a-fA-F]{32})")
+    private val EdenPort = Regex("port:\\d+")
+
+    /** Eden's settings in [text], with [pads] as its players. Nobody else is connected. */
+    fun eden(text: String, pads: List<Pad>): String {
+        val now = section(text, "Controls")
+        /** What player [at] has in the file, by button, without the quotes. */
+        fun of(at: Int): Map<String, String> = now.filter { (key, value) -> key.startsWith("player_${at}_") && '\\' !in key && "engine:android" in value }
+            .entries.associate { (key, value) -> key.removePrefix("player_${at}_") to value.trim('"') }
+        val before = (0 until MostPlayers).map(::of)
+        val changes = LinkedHashMap<String, String>()
+        fun put(key: String, value: String, default: Boolean = false) { changes["$key\\default"] = default.toString(); changes[key] = value }
+        pads.take(MostPlayers).forEachIndexed { at, pad ->
+            val own = before.firstOrNull { all -> "button_a" in all && EdenGuid.find(all.getValue("button_a"))?.groupValues?.get(1).equals(edenId(pad), ignoreCase = true) }
+            val buttons = own?.mapValues { it.value.replace(EdenPort, "port:${pad.port}") } ?: edenButtons(pad)
+            put("player_${at}_connected", "true", at == 0)
+            for ((button, value) in buttons) put("player_${at}_$button", "\"$value\"")
+        }
+        for (at in maxOf(pads.size, 1) until MostPlayers) if (now["player_${at}_connected"] == "true") put("player_${at}_connected", "false", true)
+        return GameSettingsFiles.merge(text, mapOf("Controls" to changes))
+    }
+
+    // Cemu: a file for each player, which names the device by Android's own descriptor.
+
+    private fun cemuButtons(pad: Pad, gamePad: Boolean): List<Pair<Int, Int>> {
+        val byName = pad.vendor == Nintendo
+        val hat = HatX in pad.axes && HatY in pad.axes
+        val zl = if (TriggerL in pad.axes) 42 else 104
+        val zr = if (TriggerR in pad.axes) 43 else 105
+        val dpad = if (hat) listOf(34, 35, 36, 37) else listOf(19, 20, 21, 22)
+        val sticks = listOf(106, 107, 45, 39, 44, 38, 47, 41, 46, 40)
+        val face = if (byName) listOf(96, 97, 99, 100) else listOf(97, 96, 100, 99)
+        // A Pro Controller counts its Home button before the cross, a GamePad has it last.
+        val inOrder = face + listOf(102, 103, zl, zr, 108, 109) + (if (gamePad) emptyList() else listOf(null)) + dpad + sticks
+        return inOrder.mapIndexedNotNull { at, button -> button?.let { at + 1 to it } }
+    }
+
+    private fun xml(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    private val CemuController = Regex("<controller>(?:(?!</controller>).)*<api>\\s*Android\\s*</api>.*?</controller>", RegexOption.DOT_MATCHES_ALL)
+
+    /** Cemu's file for the player at [at], from 0: the one it has, for [pad]. */
+    fun cemu(old: String?, at: Int, pad: Pad): String {
+        val found = old?.let { CemuController.find(it) }
+        if (found != null) {
+            val now = found.value
+                .replaceFirst(Regex("<uuid>[^<]*</uuid>"), Regex.escapeReplacement("<uuid>${xml(pad.descriptor)}</uuid>"))
+                .replaceFirst(Regex("<display_name>[^<]*</display_name>|<display_name\\s*/>"), Regex.escapeReplacement("<display_name>${xml(pad.name)}</display_name>"))
+            return old.replaceRange(found.range, now)
+        }
+        val gamePad = at == 0
+        val entries = cemuButtons(pad, gamePad).joinToString("") { (mapping, button) ->
+            "\t\t\t<entry>\n\t\t\t\t<mapping>$mapping</mapping>\n\t\t\t\t<button>$button</button>\n\t\t\t</entry>\n"
+        }
+        fun range(name: String) = "\t\t<$name>\n\t\t\t<deadzone>0.25</deadzone>\n\t\t\t<range>1</range>\n\t\t</$name>\n"
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<emulated_controller>\n" +
+            "\t<type>${if (gamePad) "Wii U GamePad" else "Wii U Pro Controller"}</type>\n" +
+            (if (gamePad) "\t<toggle_display>0</toggle_display>\n" else "") +
+            "\t<controller>\n\t\t<api>Android</api>\n\t\t<uuid>${xml(pad.descriptor)}</uuid>\n\t\t<display_name>${xml(pad.name)}</display_name>\n" +
+            "\t\t<rumble>1</rumble>\n" + range("axis") + range("rotation") + range("trigger") +
+            "\t\t<mappings>\n$entries\t\t</mappings>\n\t</controller>\n</emulated_controller>\n"
+    }
+}

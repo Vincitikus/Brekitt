@@ -749,4 +749,6 @@
     <string name="pads_all_of_these">これらはすべてBrekittのコントローラー設定を使います</string>
     <string name="pads_retroarch">NES、SNES、PS1など多数</string>
     <string name="pads_android_17">Android 17以降：Androidの標準の制限により、制限のあるエミュレーターが対応するまで、すべてのエミュレーターでのコントローラー管理はできません。現在制限があるもの：ARMSX2、HakuX、Xendroid+、Flycast、M64Plus FZ。\n\nAndroid 11〜16では、専用の補助アプリによりすべてのエミュレーターに対応しています。</string>
+    <string name="pads_folder">%1$s はコントローラーの設定を専用のフォルダに保存します。「許可」を押し、次の画面で「このフォルダを使用」を押すと、以後は Brekitt がプレイヤーを設定します。</string>
+    <string name="pads_folder_skip">このままプレイ</string>
 </resources>

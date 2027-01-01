@@ -7,7 +7,9 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.provider.Settings
+import android.util.Base64
 import androidx.annotation.RequiresApi
+import com.vincitikus.brekitt.data.controllers.EmulatorFiles
 import com.vincitikus.brekitt.data.settings.SecretCodec
 import com.vincitikus.brekitt.data.util.AppLog
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
@@ -65,21 +67,48 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
     /** Installs [apk] without Android asking. Gives back what Android says: "Success" or why not. */
     suspend fun install(apk: File): String = use {
         // Exec passes the bytes on as they are.
-        stream("exec:cmd package install -r -i ${context.packageName} -S ${apk.length()}") { stream ->
-            stream.openOutputStream().let { out -> apk.inputStream().use { it.copyTo(out, 64 * 1024) }; out.flush() }
-            stream.openInputStream().readBytes().decodeToString().trim()
+        runInterruptible {
+            stream("exec:cmd package install -r -i ${context.packageName} -S ${apk.length()}") { stream ->
+                stream.openOutputStream().let { out -> apk.inputStream().use { it.copyTo(out, 64 * 1024) }; out.flush() }
+                stream.openInputStream().readBytes().decodeToString().trim()
+            }
         }
     }
 
+    /** Lets [work] read and change the files [packageName] keeps in its own folder on shared storage. */
+    suspend fun files(packageName: String, work: suspend (EmulatorFiles) -> Unit) = use {
+        val root = "/storage/emulated/0/Android/data/$packageName/files"
+        var changed = false
+        fun quoted(path: String) = "'" + "$root/$path".replace("'", "'\\''") + "'"
+        fun shell(line: String) = stream("shell:$line") { it.openInputStream().readBytes() }
+        fun sure(line: String) { shell("$line && echo done").decodeToString().trim().let { if (it != "done") throw IOException(it) } }
+        work(object : EmulatorFiles {
+            override suspend fun read(path: String): String? = runInterruptible {
+                // Two letters in front tell an empty file from none.
+                shell("[ -f ${quoted(path)} ] && echo -n ok && cat ${quoted(path)}").decodeToString().takeIf { it.startsWith("ok") }?.drop(2)
+            }
+            override suspend fun write(path: String, text: String) = runInterruptible {
+                sure("mkdir -p ${quoted(path.substringBeforeLast('/', ""))}")
+                val code = Base64.encodeToString(text.toByteArray(), Base64.NO_WRAP)
+                // A single argument may not be longer than 128 KB. Four letters make three bytes, so each part stands for itself.
+                code.chunked(60_000).ifEmpty { listOf("") }.forEachIndexed { at, part -> sure("echo $part | base64 -d ${if (at == 0) ">" else ">>"} ${quoted(path)}") }
+                changed = true
+            }
+            override suspend fun delete(path: String) = runInterruptible { sure("rm -f ${quoted(path)}") }
+        })
+        // One that still waits in the background would go on with what it read before.
+        if (changed) runInterruptible { command("am kill $packageName") }
+    }
+
     /** Switches Wireless Debugging on for [work] and off again, unless the person had it on. */
-    private suspend fun <T> use(work: () -> T): T = oneAtATime.withLock {
+    private suspend fun <T> use(work: suspend () -> T): T = oneAtATime.withLock {
         withContext(Dispatchers.IO) {
             val settings = context.contentResolver
             val wasOn = runCatching { Settings.Global.getInt(settings, WirelessDebugging, 0) == 1 }.getOrDefault(false)
             if (!wasOn) Settings.Global.putInt(settings, WirelessDebugging, 1)
             try {
                 connect()
-                runInterruptible { work() }
+                work()
             } finally {
                 runCatching { link.disconnect() }
                 if (!wasOn) runCatching { Settings.Global.putInt(settings, WirelessDebugging, 0) }

@@ -757,4 +757,6 @@
     <string name="pads_all_of_these">Todos usam seus ajustes de controle do Brekitt</string>
     <string name="pads_retroarch">NES, SNES, PS1 e muitos mais</string>
     <string name="pads_android_17">Android 17 e mais recentes: por causa das restrições padrão do Android, só será possível gerenciar controles em todos os emuladores quando os restritos oferecerem suporte. Restritos por enquanto: ARMSX2, HakuX, Xendroid+, Flycast e M64Plus FZ.\n\nAndroid 11 a 16 têm suporte completo a todos os emuladores por meio de um app auxiliar próprio.</string>
+    <string name="pads_folder">O %1$s guarda os controles na própria pasta. Aperte Permitir e, na página seguinte, Usar esta pasta. Daí em diante o Brekitt define os jogadores ali.</string>
+    <string name="pads_folder_skip">Jogar sem isso</string>
 </resources>

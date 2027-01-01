@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import com.vincitikus.brekitt.data.settings.SettingsRepository
 import com.vincitikus.brekitt.data.util.AppLog
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,10 @@ enum class PadLink { BuiltIn, Bluetooth, Wired }
 data class Pad(
     val id: String, val descriptor: String, val deviceId: Int, val name: String, val link: PadLink,
     val battery: Int? = null, val vendor: Int = 0, val product: Int = 0, val number: Int = 0,
+    /** The analog axes it has, by Android's numbers. */
+    val axes: Set<Int> = emptySet(),
+    /** Its place among everything with sticks or buttons in Android's own list, from 0. */
+    val port: Int = 0,
 ) {
     /** What fits on a card: "Xbox Wireless Controller" is "Xbox" there. */
     val shortName: String
@@ -110,6 +115,7 @@ class Pads(
         private fun connectedPads(context: Context): List<Pad> {
             val cables = runCatching { context.getSystemService(UsbManager::class.java).deviceList.values.map { it.vendorId to it.productId } }.getOrDefault(emptyList())
             val seen = HashMap<String, Int>()
+            val listed = InputDevice.getDeviceIds().filter { id -> InputDevice.getDevice(id)?.let(::hasControls) == true }
             return InputDevice.getDeviceIds().sorted().mapNotNull(InputDevice::getDevice).filter(::isPad).map { device ->
                 // Two controllers of the same kind can have the same descriptor.
                 val nth = (seen[device.descriptor] ?: 0) + 1
@@ -122,6 +128,7 @@ class Pads(
                 Pad(
                     if (nth == 1) device.descriptor else "${device.descriptor}#$nth", device.descriptor, device.id, device.name, link,
                     battery(device).takeIf { link != PadLink.BuiltIn }, device.vendorId, device.productId, device.controllerNumber,
+                    device.motionRanges.mapTo(HashSet()) { it.axis }, listed.indexOf(device.id).coerceAtLeast(0),
                 )
             }
         }
@@ -130,6 +137,23 @@ class Pads(
         private fun isPad(device: InputDevice) = !device.isVirtual && !device.name.startsWith(OwnName) &&
             device.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD &&
             device.hasKeys(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B).all { it }
+
+        /** Anything an emulator may count as a controller, even a remote. */
+        private fun hasControls(device: InputDevice): Boolean {
+            fun from(source: Int) = device.sources and source == source
+            if (device.isVirtual || !(from(InputDevice.SOURCE_GAMEPAD) || from(InputDevice.SOURCE_JOYSTICK))) return false
+            return device.motionRanges.any { it.axis in Axes } || device.hasKeys(*Buttons).any { it }
+        }
+        private val Axes = setOf(
+            MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_Z, MotionEvent.AXIS_RX, MotionEvent.AXIS_RY, MotionEvent.AXIS_RZ,
+            MotionEvent.AXIS_HAT_X, MotionEvent.AXIS_HAT_Y, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_RTRIGGER,
+        )
+        private val Buttons = intArrayOf(
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2,
+            KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+        )
 
         private fun isExternal(device: InputDevice): Boolean =
             if (Build.VERSION.SDK_INT >= 29) device.isExternal
