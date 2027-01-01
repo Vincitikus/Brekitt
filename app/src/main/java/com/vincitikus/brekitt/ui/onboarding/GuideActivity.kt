@@ -27,6 +27,7 @@ import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.AppBackdrop
 import com.vincitikus.brekitt.ui.components.LocalControllerStyle
 import com.vincitikus.brekitt.ui.theme.BrekittTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -52,6 +53,8 @@ class GuideActivity : ComponentActivity() {
         GuideService.start(this)
         lifecycleScope.launch {
             guide.active.first { !it }
+            // Stays until the app covers the whole screen, or Android's settings would do so for a moment.
+            if (container.settings.current.prefs.setupJustDone) delay(CoveredWithinMs)
             finish()
         }
         onBackPressedDispatcher.addCallback(this) {
@@ -89,4 +92,6 @@ class GuideActivity : ComponentActivity() {
     private fun openBeside(page: Intent): Boolean = runCatching {
         startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
     }.onFailure { AppLog.warn("Guide", "${page.action} did not open", it) }.isSuccess
+
+    private companion object { const val CoveredWithinMs = 5_000L }
 }

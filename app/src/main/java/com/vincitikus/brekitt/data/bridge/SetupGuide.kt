@@ -210,7 +210,8 @@ class DeviceGuidePlace(private val context: Context, private val bridge: Bridge)
             "am start --windowingMode 1 -n $me/com.vincitikus.brekitt.MainActivity",
             "sleep 3", "settings put global ${Bridge.WirelessDebugging} 0",
         ).joinToString("; ")
-        bridge.run(listOf("setsid nohup sh -c '$all' >/dev/null 2>&1 &"))
+        // Android hangs up on what is in the background as soon as the command ends, often before it gets away by itself.
+        bridge.run(listOf("trap '' HUP; setsid nohup sh -c '$all' >/dev/null 2>&1 & sleep 1; echo started"))
         withTimeoutOrNull(RightsWithinMs) { while (!bridge.ready) delay(100) } ?: error("Android kept the rights to itself")
     }
 
