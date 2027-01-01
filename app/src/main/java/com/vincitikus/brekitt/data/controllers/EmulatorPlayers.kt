@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.widget.Toast
+import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.bridge.Bridge
 import com.vincitikus.brekitt.data.emulators.DocumentTree
 import com.vincitikus.brekitt.data.emulators.EmulatorCatalog
@@ -11,7 +13,10 @@ import com.vincitikus.brekitt.data.emulators.InstalledEmulator
 import com.vincitikus.brekitt.data.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.io.IOException
 
@@ -56,7 +61,13 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     private fun key(with: InstalledEmulator) = "told/${with.packageName}"
 
     /** Whether a game of these players needs the app's own controllers in [with]. */
-    private fun needsOwn(with: InstalledEmulator, now: PadsState): Boolean = now.forGame.size > 1 && when (with.emulator.id) {
+    private fun needsOwn(with: InstalledEmulator, now: PadsState): Boolean = when {
+        // Once its players are the app's own controllers, it listens to no other.
+        with.emulator.id == "hakux" && settled(with, true) -> now.forGame.isNotEmpty()
+        else -> now.forGame.size > 1 && needsOwnForSeveral(with, now)
+    }
+
+    private fun needsOwnForSeveral(with: InstalledEmulator, now: PadsState): Boolean = when (with.emulator.id) {
         in ByFirstPress -> true
         // RetroArch can't tell two controllers of the same kind apart.
         "retroarch" -> now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size
@@ -64,7 +75,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     }
 
     /** Whether an emulator is on this device that only gets its players through the app's own controllers. */
-    fun hereForOwnPads(): Boolean = EmulatorCatalog.all.filter { it.id in ByFirstPress }.any { emulator ->
+    fun hereForOwnPads(): Boolean = EmulatorCatalog.all.filter { it.id in ByFirstPress || it.id in EmulatorTour.Needed }.any { emulator ->
         emulator.packages.any { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }
     }
 
@@ -78,8 +89,8 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         val now = pads.state.value
         val asked = when {
             needsFolder(with) -> PlayersQuestion.Folder
-            !bridge.supported || !needsOwn(with, now) -> null
-            own.runs && !failed -> null
+            !bridge.supported || (!needsOwn(with, now) && tourFor(with, now) == null) -> null
+            own.runs && !failed && (tourFor(with, now) == null || bridge.reachable) -> null
             !bridge.ready || bridge.lost -> PlayersQuestion.Setup
             !bridge.reachable -> PlayersQuestion.Wifi
             failed -> PlayersQuestion.Failed
@@ -121,9 +132,50 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         return now.map { it.descriptor }.toTypedArray().takeIf { with.emulator.id in TakesPlayers && now.any { pad -> pad.link != PadLink.BuiltIn } }
     }
 
+    private fun settledKey(with: InstalledEmulator) = "settled/${with.packageName}"
+    private fun installed(with: InstalledEmulator) = runCatching { context.packageManager.getPackageInfo(with.packageName, 0) }.getOrNull()
+    /** Removing an emulator takes its settings along. */
+    private fun settled(with: InstalledEmulator, on: Boolean) = kept.getString(settledKey(with), null) == "$on ${installed(with)?.firstInstallTime}"
+
+    /** What a setting of the emulator has to be changed to for these players, where it keeps that to itself; null for nothing to do. */
+    private fun tourFor(with: InstalledEmulator, now: PadsState): Boolean? {
+        val on = when (with.emulator.id) {
+            "hakux", "m64plus" -> true.takeIf { now.forGame.size > 1 }
+            // A few games don't start with it, so it is on for three and more only.
+            "armsx2" -> (now.forGame.size > 2).takeIf { it || settled(with, true) }
+            else -> null
+        } ?: return null
+        // What did not work twice only will with another version.
+        return on.takeIf { !settled(with, on) && kept.getInt(missedKey(with), 0) < 2 }
+    }
+    private fun missedKey(with: InstalledEmulator) = "missed/${with.packageName}/${installed(with)?.lastUpdateTime}"
+
+    /** Changes that setting through the emulator's own pages, which takes a few seconds and happens once. */
+    private suspend fun settle(with: InstalledEmulator, on: Boolean) {
+        suspend fun say(text: Int) = withContext(Dispatchers.Main) { Toast.makeText(context, context.getString(text, with.emulator.name), Toast.LENGTH_LONG).show() }
+        try {
+            val tour = EmulatorTour.of(context, with.emulator.id, with.packageName, on) ?: return
+            say(R.string.pads_tour)
+            // It can only choose controllers that are there.
+            if (with.emulator.id == "hakux" && !own.begin(speak = false, atLeast = 4)) return
+            withTimeout(TourWithinMs) { bridge.tour(with.packageName) { tour.walk(it) } }
+            // Android lets only an app in front open a game.
+            delay(BackWithinMs)
+            kept.edit().putString(settledKey(with), "$on ${installed(with)?.firstInstallTime}").apply()
+            AppLog.info(Tag, "${with.emulator.name} is ready for several controllers")
+        } catch (e: Exception) {
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
+            AppLog.warn(Tag, "${with.emulator.name} could not be made ready", e)
+            kept.edit().putInt(missedKey(with), kept.getInt(missedKey(with), 0) + 1).apply()
+            say(R.string.pads_tour_failed)
+            delay(BackWithinMs)
+        } finally { if (with.emulator.id == "hakux") own.end() }
+    }
+
     /** Gets the players to [with] for a game of [system]. False when there is a [question] first, which is not asked twice. */
     suspend fun prepare(with: InstalledEmulator, system: String, game: File?): Boolean {
         val now = pads.state.value
+        if (bridge.supported && bridge.reachable) tourFor(with, now)?.let { settle(with, it) }
         val wanted = bridge.supported && needsOwn(with, now) && own.available && !(failed && PlayersQuestion.Failed in playAnyway)
         val ownPads = wanted && own.begin(speak = with.emulator.id in ByFirstPress)
         failed = wanted && !ownPads
@@ -231,7 +283,9 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         /** The players of a game in order, by Android's descriptor of each controller. */
         const val Extra = "controller_players"
         /** Emulators that number the players by who presses a button first. */
-        private val ByFirstPress = setOf("armsx2", "xendroid")
+        private val ByFirstPress = setOf("armsx2", "xendroid", "m64plus")
+        private const val TourWithinMs = 60_000L
+        private const val BackWithinMs = 1_000L
         private val TakesPlayers = setOf("armsx3", "dufolium")
     }
 }

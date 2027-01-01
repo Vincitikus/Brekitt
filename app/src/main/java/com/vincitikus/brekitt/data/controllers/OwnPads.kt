@@ -64,16 +64,17 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
 
     /**
      * Makes a controller for each player of a game that is about to start. With [speak], each one presses a button
-     * in order while the emulator starts, as the first to press is its first player. False when it did not work.
+     * in order while the emulator starts, as the first to press is its first player. There are [atLeast] so many.
+     * False when it did not work.
      */
-    suspend fun begin(speak: Boolean): Boolean = withContext(Dispatchers.IO) {
+    suspend fun begin(speak: Boolean, atLeast: Int = 1): Boolean = withContext(Dispatchers.IO) {
         oneAtATime.withLock {
             leaving?.cancel()
             try {
-                try { withTimeout(StartWithinMs) { start(speak) } } catch (e: IOException) {
+                try { withTimeout(StartWithinMs) { start(speak, atLeast) } } catch (e: IOException) {
                     AppLog.warn(Tag, "Once more", e)
                     program?.close()
-                    withTimeout(StartWithinMs) { start(speak) }
+                    withTimeout(StartWithinMs) { start(speak, atLeast) }
                 }
                 true
             } catch (e: Exception) {
@@ -86,7 +87,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         }
     }
 
-    private suspend fun start(speak: Boolean) {
+    private suspend fun start(speak: Boolean, atLeast: Int) {
         val program = running()
         seats = Seats(emptyList()).with(pads.state.value.forGame.map(Pad::id))
         // Some handhelds replace the first new controller with a copy of their own, which must not count as one that just connected.
@@ -94,7 +95,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         try {
             val before = InputDevice.getDeviceIds().toSet()
             val spare = kept.getBoolean(SpareKey, true)
-            program.ask("play ${seats.seats.size} ${if (spare) 1 else 0}", "playing")
+            program.ask("play ${maxOf(seats.seats.size, atLeast)} ${if (spare) 1 else 0}", "playing")
             val copies = InputDevice.getDeviceIds().filter { it !in before && InputDevice.getDevice(it)?.name?.startsWith(Pads.OwnName) == false }
             kept.edit().putBoolean(SpareKey, copies.isNotEmpty()).apply()
             pads.ignored = copies.toSet()

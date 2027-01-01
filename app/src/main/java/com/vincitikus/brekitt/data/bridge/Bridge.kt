@@ -10,12 +10,15 @@ import android.provider.Settings
 import android.util.Base64
 import androidx.annotation.RequiresApi
 import com.vincitikus.brekitt.data.controllers.EmulatorFiles
+import com.vincitikus.brekitt.data.controllers.Hands
+import com.vincitikus.brekitt.data.controllers.Shown
 import com.vincitikus.brekitt.data.settings.SecretCodec
 import com.vincitikus.brekitt.data.util.AppLog
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbPairingRequiredException
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -110,6 +113,23 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         if (changed) runInterruptible { command("am kill $packageName") }
     }
 
+    /** Opens [packageName] and lets [work] use its pages as a person would. Afterwards this app is in front again. */
+    suspend fun tour(packageName: String, work: suspend (Hands) -> Unit) = use {
+        fun shell(line: String) = stream("shell:$line") { it.readAll().decodeToString().trim() }
+        fun open(name: String) {
+            val start = context.packageManager.getLaunchIntentForPackage(name)?.component ?: throw IOException("$name can't be opened")
+            shell("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${start.flattenToString()}")
+        }
+        try {
+            runInterruptible { open(packageName) }
+            work(object : Hands {
+                override suspend fun look() = Shown.read(runInterruptible { shell("rm -f $Picture; uiautomator dump $Picture > /dev/null 2>&1; cat $Picture; rm -f $Picture") }, packageName)
+                override suspend fun tap(x: Int, y: Int) { runInterruptible { shell("input tap $x $y") } }
+                override suspend fun swipe(x: Int, fromY: Int, toY: Int) { runInterruptible { shell("input swipe $x $fromY $x $toY 300") } }
+            })
+        } finally { withContext(NonCancellable) { runCatching { open(context.packageName) } } }
+    }
+
     /**
      * Starts the program behind the app's own controllers, which lets in only who knows [word], and gives back the port it
      * listens on. Android ends it once all debugging is off, so that stays on until [release].
@@ -196,6 +216,7 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         const val WirelessDebugging = "adb_wifi_enabled"
         private const val UsbDebugging = "adb_enabled"
         private const val HoldingKey = "holding"
+        private const val Picture = "/data/local/tmp/brekitt-page.xml"
         private const val PadsProgram = "/data/local/tmp/brekitt-pads"
         /** Android 16. */
         private const val LastVersion = 36

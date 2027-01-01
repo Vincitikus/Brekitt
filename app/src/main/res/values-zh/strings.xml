@@ -760,5 +760,7 @@
     <string name="pads_play_anyway">仍然开始</string>
     <string name="pads_question_text">你仍然可以游戏。在此之前，%1$s 会自行分配玩家。</string>
     <string name="pads_ready">手柄已就绪</string>
+    <string name="pads_tour">正在为多个手柄设置 %1$s。仅此一次，请稍候不要触碰屏幕。</string>
+    <string name="pads_tour_failed">无法为所有玩家设置 %1$s。它可能不会响应每个手柄。</string>
     <string name="guide_debugging">为了管理手柄，Brekitt 可能会让 Android 的 USB 调试保持开启，直到下次重启。某些银行应用可能会因此发出提示。</string>
 </resources>

@@ -768,5 +768,7 @@
     <string name="pads_play_anyway">Jouer quand même</string>
     <string name="pads_question_text">Vous pouvez jouer quand même. En attendant, %1$s choisit les joueurs lui-même.</string>
     <string name="pads_ready">Manettes prêtes</string>
+    <string name="pads_tour">Préparation de %1$s pour plusieurs manettes. Cela n\'arrive qu\'une fois. Ne touchez à rien un instant.</string>
+    <string name="pads_tour_failed">%1$s n\'a pas pu être préparé pour tous les joueurs. Il se peut qu\'il ne réponde pas à toutes les manettes.</string>
     <string name="guide_debugging">Pour gérer les manettes, Brekitt peut laisser le débogage USB d’Android activé jusqu’au prochain redémarrage. Certaines applis bancaires peuvent s’en plaindre.</string>
 </resources>

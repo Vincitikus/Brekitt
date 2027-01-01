@@ -760,5 +760,7 @@
     <string name="pads_play_anyway">このままプレイ</string>
     <string name="pads_question_text">このままでも遊べます。それまでは%1$sが自動でプレイヤーを決めます。</string>
     <string name="pads_ready">コントローラーの準備ができました</string>
+    <string name="pads_tour">%1$sを複数のコントローラー用に準備しています。最初の一度だけです。少しの間、何も触らないでください。</string>
+    <string name="pads_tour_failed">%1$sを全プレイヤー用に設定できませんでした。反応しないコントローラーがあるかもしれません。</string>
     <string name="guide_debugging">コントローラーを管理するため、BrekittはAndroidのUSBデバッグを次の再起動までオンにしておくことがあります。一部の銀行アプリで警告が出る場合があります。</string>
 </resources>

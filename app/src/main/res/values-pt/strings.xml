@@ -768,5 +768,7 @@
     <string name="pads_play_anyway">Jogar mesmo assim</string>
     <string name="pads_question_text">Você pode jogar mesmo assim. Até lá, o %1$s escolhe os jogadores sozinho.</string>
     <string name="pads_ready">Controles prontos</string>
+    <string name="pads_tour">Preparando o %1$s para vários controles. Isso acontece só uma vez. Não toque em nada por um momento.</string>
+    <string name="pads_tour_failed">Não foi possível preparar o %1$s para todos os jogadores. Ele pode não responder a todos os controles.</string>
     <string name="guide_debugging">Para gerenciar os controles, o Brekitt pode deixar a depuração USB do Android ligada até a próxima reinicialização. Alguns apps de banco podem reclamar.</string>
 </resources>

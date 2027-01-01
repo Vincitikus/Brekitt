@@ -772,5 +772,7 @@
     <string name="pads_play_anyway">Play Anyway</string>
     <string name="pads_question_text">You can still play. Until then, %1$s picks the players by itself.</string>
     <string name="pads_ready">Controllers ready</string>
+    <string name="pads_tour">Getting %1$s ready for several controllers. This happens once. Please don\'t touch anything for a moment.</string>
+    <string name="pads_tour_failed">%1$s could not be set up for all players. It may not listen to every controller.</string>
     <string name="guide_debugging">To manage controllers, Brekitt can keep Android’s USB debugging on until the next restart. Some bank apps may complain about that.</string>
 </resources>

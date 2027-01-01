@@ -1,0 +1,78 @@
+package com.vincitikus.brekitt.data
+
+import com.vincitikus.brekitt.data.controllers.EmulatorTour
+import com.vincitikus.brekitt.data.controllers.Hands
+import com.vincitikus.brekitt.data.controllers.Shown
+import com.vincitikus.brekitt.data.controllers.Stop
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+
+class EmulatorTourTest {
+    private fun node(text: String, at: Int, more: String = "", inside: String = "") =
+        """<node text="$text" content-desc="" class="View" package="emu" bounds="[0,${at}][1000,${at + 100}]" $more>$inside</node>"""
+    private fun page(vararg nodes: String) = """<?xml version="1.0"?><hierarchy rotation="0"><node text="" package="emu" bounds="[0,0][1000,1000]">${nodes.joinToString("")}</node></hierarchy>"""
+
+    /** An emulator whose pages change with what is touched. */
+    private class Emulator(var xml: String, val touched: Emulator.(Int) -> Unit) : Hands {
+        val taps = ArrayList<Int>()
+        var swipes = 0
+        override suspend fun look() = Shown.read(xml, "emu")
+        override suspend fun tap(x: Int, y: Int) { taps += y; touched(y) }
+        override suspend fun swipe(x: Int, fromY: Int, toY: Int) { swipes++; touched(-1) }
+    }
+
+    private val settings = Stop.Tap(setOf("Settings"))
+    private val input = Stop.Tap(setOf("Input", "Eingabe"))
+
+    @Test fun `it finds its way to a switch further down and turns it on`() = runTest {
+        fun row(on: Boolean) = node("", 300, inside = node("Mapping", 300) + """<node text="" package="emu" checkable="true" checked="$on" bounds="[900,340][960,390]"/>""")
+        val other = node("", 100, inside = node("Other", 100) + """<node text="" package="emu" checkable="true" checked="true" bounds="[900,140][960,190]"/>""")
+        val list = """<node text="" package="emu" scrollable="true" bounds="[0,0][1000,900]"/>"""
+        val emulator = Emulator(page("""<node text="" class="android.widget.ImageButton" clickable="true" package="emu" bounds="[0,0][80,80]"/>""")) { y ->
+            xml = when (y) {
+                40 -> page(node("Settings", 200))
+                250 -> page(node("Settings", 200), node("Eingabe", 400))
+                450 -> page(list, other)
+                -1 -> page(list, other, row(false))
+                365 -> page(list, other, row(true))
+                else -> error("Touched $y")
+            }
+        }
+        EmulatorTour(listOf(Stop.Menu, settings, input), listOf(Stop.Switch(setOf("Mapping"), true))).walk(emulator)
+        assertEquals(listOf(40, 250, 450, 365), emulator.taps)
+    }
+
+    @Test fun `a switch that is right already and pages that are open stay as they are`() = runTest {
+        val emulator = Emulator(page(node("Mapping", 300, "checkable=\"true\" checked=\"true\""))) { error("Touched $it") }
+        EmulatorTour(listOf(Stop.Menu, settings), listOf(Stop.Switch(setOf("Mapping"), true))).walk(emulator)
+        assertTrue(emulator.taps.isEmpty())
+    }
+
+    @Test fun `a choice waits for its dialog`() = runTest {
+        val behind = page(node("Controllers", 0), node("Player 1", 200), node("Brekitt Player 1", 500))
+        var looks = 0
+        val emulator = object : Hands {
+            var xml = behind
+            val taps = ArrayList<Int>()
+            override suspend fun look(): List<Shown> {
+                if (taps.size == 1 && ++looks == 2) xml = page(node("Player 1", 100), node("Brekitt Player 1", 700))
+                return Shown.read(xml, "emu")
+            }
+            override suspend fun tap(x: Int, y: Int) { taps += y; if (y == 750) xml = behind }
+            override suspend fun swipe(x: Int, fromY: Int, toY: Int) = Unit
+        }
+        val title = setOf("Controllers")
+        EmulatorTour(listOf(settings), listOf(Stop.Tap(setOf("Player 1")), Stop.Choose(setOf("Brekitt Player 1"), title), Stop.See(title))).walk(emulator)
+        assertEquals(listOf(250, 750), emulator.taps)
+    }
+
+    @Test fun `it gives up when the page looks different, and never touches another app`() {
+        val emulator = Emulator(page(node("Settings", 200)).replace("\"emu\"", "\"other\"")) { error("Touched $it") }
+        assertThrows(IOException::class.java) { runTest { EmulatorTour(listOf(Stop.Menu, settings), listOf(Stop.See(setOf("x")))).walk(emulator) } }
+        assertTrue(emulator.taps.isEmpty())
+    }
+}

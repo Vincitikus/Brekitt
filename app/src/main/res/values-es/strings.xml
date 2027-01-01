@@ -768,5 +768,7 @@
     <string name="pads_play_anyway">Jugar igualmente</string>
     <string name="pads_question_text">Puedes jugar igualmente. Hasta entonces, %1$s elige los jugadores por su cuenta.</string>
     <string name="pads_ready">Mandos listos</string>
+    <string name="pads_tour">Preparando %1$s para varios mandos. Solo ocurre una vez. No toques nada por un momento.</string>
+    <string name="pads_tour_failed">No se pudo preparar %1$s para todos los jugadores. Puede que no responda a todos los mandos.</string>
     <string name="guide_debugging">Para gestionar los mandos, Brekitt puede dejar activada la depuración USB de Android hasta el próximo reinicio. Algunas apps de bancos pueden quejarse.</string>
 </resources>
