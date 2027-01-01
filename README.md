@@ -15,6 +15,7 @@ A work-in-progress controller-first Android frontend for your game collection. C
 - **Scroll bar:** every page, list and popup with more than fits on the screen shows how much there is and where you are.
 - **From row to row:** right on the last card of a row goes on to the next row, and left goes back the same way.
 - **Real cartridges:** a game without a picture of its cartridge goes on a picture of a real one of its console, with its own art on the label. A picture of only a sticker goes on it too, and scanned cards lose the white edge around them.
+- **Secure FTP:** FTPS works with servers that only accept one TLS session for the whole connection, such as vsftpd with its standard settings. Before, signing in worked but no files were listed.
 
 ## Current Features (0.5.3)
 
@@ -48,10 +49,6 @@ A work-in-progress controller-first Android frontend for your game collection. C
 - **Controller first:** everything works with a gamepad. On-screen button hints for Nintendo, Xbox or PlayStation layouts, shoulder buttons to switch tabs, triggers to change the cover size, L3 for a game's info, R3 for the downloads, one-press popups, a quick menu on Start, plus menu sounds, background music and vibration. Touch works everywhere too.
 - **Seven languages:** English, German, Spanish, French, Japanese, Portuguese and Chinese, following the device language or picked in Settings.
 - **Backup:** export and import your sources, shelves, favorites and settings; view and export the app log; reset the app.
-
-## Coming in 0.5.4
-
-- **Secure FTP:** FTPS works with servers that only accept one TLS session for the whole connection, such as vsftpd with its standard settings. Before, signing in worked but no files were listed.
 
 ## Screenshots
 
