@@ -39,6 +39,7 @@ class BrekittApp : Application(), SingletonImageLoader.Factory {
         // Pick up a queue that was interrupted when the app was last closed.
         container.downloads.startWorker()
         container.pads.watch()
+        container.ownPads.tidy()
         LibrarySyncWorker.schedule(this)
         // Where versions up to 0.5.2 kept covers, in their full size.
         container.appScope.launch(Dispatchers.IO) { cacheDir.resolve("covers").deleteRecursively() }

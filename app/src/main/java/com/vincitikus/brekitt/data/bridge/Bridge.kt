@@ -100,6 +100,39 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         if (changed) runInterruptible { command("am kill $packageName") }
     }
 
+    /**
+     * Starts the program behind the app's own controllers, which lets in only who knows [word], and gives back the port it
+     * listens on. Android ends it once all debugging is off, so that stays on until [release].
+     */
+    suspend fun startPads(word: String): Int {
+        val settings = context.contentResolver
+        if (runCatching { Settings.Global.getInt(settings, UsbDebugging, 0) }.getOrDefault(0) == 0) {
+            // Written down first: whatever happens to the app, it is switched off again.
+            kept.edit().putBoolean(HoldingKey, true).commit()
+            Settings.Global.putInt(settings, UsbDebugging, 1)
+        }
+        return use {
+            runInterruptible {
+                val said = stream(
+                    "shell:rm -f $PadsProgram; unzip -p '${context.applicationInfo.sourceDir}' assets/pads/${Build.SUPPORTED_ABIS.first()} > $PadsProgram && " +
+                        "chmod 700 $PadsProgram && BREKITT_WORD=$word $PadsProgram 2>&1",
+                ) { it.openInputStream().readBytes().decodeToString().trim() }
+                said.lines().last().removePrefix("port ").toIntOrNull() ?: throw IOException(said)
+            }
+        }
+    }
+
+    /** Whether the app switched debugging on and has yet to switch it off. */
+    val holding: Boolean get() = kept.getBoolean(HoldingKey, false)
+
+    /** Switches debugging off again, where the app was who switched it on. */
+    fun release() {
+        if (!holding) return
+        runCatching { Settings.Global.putInt(context.contentResolver, UsbDebugging, 0) }.onFailure { AppLog.warn(Tag, "Debugging could not be switched off", it) }
+        kept.edit().remove(HoldingKey).apply()
+    }
+    private val kept = context.getSharedPreferences("bridge", Context.MODE_PRIVATE)
+
     /** Switches Wireless Debugging on for [work] and off again, unless the person had it on. */
     private suspend fun <T> use(work: suspend () -> T): T = oneAtATime.withLock {
         withContext(Dispatchers.IO) {
@@ -133,6 +166,9 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         }
 
         const val WirelessDebugging = "adb_wifi_enabled"
+        private const val UsbDebugging = "adb_enabled"
+        private const val HoldingKey = "holding"
+        private const val PadsProgram = "/data/local/tmp/brekitt-pads"
         /** Android 16. */
         private const val LastVersion = 36
         private const val ConnectMs = 15_000L

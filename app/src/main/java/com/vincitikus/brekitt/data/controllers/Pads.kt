@@ -70,6 +70,13 @@ class Pads(
         override fun onInputDeviceChanged(deviceId: Int) = refresh()
     }
 
+    /** Devices that are no controllers of the person's, by Android's id. */
+    @Volatile var ignored: Set<Int> = emptySet()
+    @Volatile private var held = false
+
+    /** While [on], controllers that come and go are not looked at yet. */
+    fun hold(on: Boolean) { held = on; if (!on) refresh() }
+
     /** From the main thread. */
     fun watch() {
         context.getSystemService(InputManager::class.java).registerInputDeviceListener(listener, null)
@@ -78,7 +85,8 @@ class Pads(
 
     /** Looks at what is connected right now, and at how full the batteries are. */
     fun refresh() {
-        val pads = runCatching(read).onFailure { AppLog.warn(Tag, "The controllers could not be read", it) }.getOrNull() ?: return
+        if (held) return
+        val pads = runCatching(read).map { all -> all.filter { it.deviceId !in ignored } }.onFailure { AppLog.warn(Tag, "The controllers could not be read", it) }.getOrNull() ?: return
         val before = _state.value
         change { PadsState(pads, it.lineup.with(pads.map(Pad::id), pads.filter { pad -> pad.link == PadLink.BuiltIn }.mapTo(HashSet()) { pad -> pad.id })) }
         if (before.pads.map(Pad::id) != pads.map(Pad::id)) AppLog.info(Tag, "Connected: " + pads.joinToString { "${it.name} (${it.link})" }.ifEmpty { "none" })

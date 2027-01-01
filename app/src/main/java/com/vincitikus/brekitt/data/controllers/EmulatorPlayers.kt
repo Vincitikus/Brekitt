@@ -22,7 +22,7 @@ interface EmulatorFiles {
 }
 
 /** Tells an emulator which controller is which player, right before it starts a game. */
-class EmulatorPlayers(private val context: Context, private val pads: Pads, private val bridge: Bridge, private val shared: () -> File) {
+class EmulatorPlayers(private val context: Context, private val pads: Pads, private val bridge: Bridge, private val own: OwnPads, private val shared: () -> File) {
     private val kept = context.getSharedPreferences("controllers", Context.MODE_PRIVATE)
 
     /** The emulators whose players are in files of their own folder, and what that folder's provider is called. */
@@ -69,20 +69,28 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     suspend fun prepare(with: InstalledEmulator, system: String, game: File?) {
         val now = pads.state.value
         if (!matters(with, now)) return
+        val ownPads = when (with.emulator.id) {
+            in ByFirstPress -> if (now.forGame.size > 1 && own.available) own.begin(speak = true) else false
+            // RetroArch can't tell two controllers of the same kind apart.
+            "retroarch" -> if (now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size && own.available) own.begin(speak = false) else false
+            else -> false
+        }
+        if (with.emulator.id in ByFirstPress) return
         try {
             withContext(Dispatchers.IO) {
                 if (with.emulator.id == "retroarch") {
                     val core = EmulatorCatalog.retroArchCore(system, game) ?: return@withContext
-                    retroArch(now.forGame, core)
+                    retroArch(if (ownPads) now.forGame.mapIndexed { at, pad -> pad.copy(vendor = OwnPads.Vendor, product = OwnPads.Products[at]) } else now.forGame, core)
                 } else {
-                    val authority = authority(with) ?: return@withContext
-                    val tree = opened(authority)
+                    val authority = authority(with)
+                    if (authority == null && with.emulator.id != "flycast") return@withContext
+                    val tree = authority?.let(::opened)
                     // Going through Android's Wireless Debugging takes a moment, so only when someone changed.
                     val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number}" }
                     when {
-                        tree != null -> tell(with, InTree(DocumentTree(context.contentResolver, tree)), now.forGame)
+                        tree != null -> tell(with, InTree(DocumentTree(context.contentResolver, tree)), now.forGame, now.pads)
                         kept.getString(key(with), null) == told -> return@withContext
-                        bridge.reachable -> bridge.files(with.packageName) { tell(with, it, now.forGame) }
+                        bridge.reachable -> bridge.files(with.packageName) { tell(with, it, now.forGame, now.pads) }
                         else -> return@withContext
                     }
                     kept.edit().putString(key(with), told).apply()
@@ -108,7 +116,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         file.writeText(after)
     }
 
-    private suspend fun tell(with: InstalledEmulator, files: EmulatorFiles, players: List<Pad>) {
+    private suspend fun tell(with: InstalledEmulator, files: EmulatorFiles, players: List<Pad>, all: List<Pad>) {
         suspend fun change(path: String, how: (String) -> String) {
             val before = files.read(path).orEmpty()
             val after = how(before)
@@ -121,6 +129,8 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
                 change("Config/Dolphin.ini") { PlayerFiles.dolphinPorts(it, players.size) }
             }
             "eden" -> change("config/config.ini") { PlayerFiles.eden(it, players) }
+            // Before its first start it has no settings, and would take a file with only these for all of them.
+            "flycast" -> change("emu.cfg") { if (it.isBlank()) it else PlayerFiles.flycast(it, players, all) }
             "cemu" -> {
                 fun file(at: Int) = "controllerProfiles/controller$at.xml"
                 val made = kept.getStringSet("cemu", null).orEmpty()
@@ -151,6 +161,8 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         private const val Root = "root"
         /** The players of a game in order, by Android's descriptor of each controller. */
         const val Extra = "controller_players"
+        /** Emulators that number the players by who presses a button first. */
+        private val ByFirstPress = setOf("armsx2", "xendroid")
         private val TakesPlayers = setOf("armsx3", "dufolium")
     }
 }

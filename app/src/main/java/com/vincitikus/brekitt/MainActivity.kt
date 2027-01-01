@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
         // Not in onStart: an emulator that closes at once never hides this app, only pauses it.
         container.playTimes.returned()
         container.earlyClose.returned()
+        container.ownPads.returned()
         // Android's installer is only a window over this app, too.
         container.installer.cameBack()
     }
@@ -176,6 +177,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         container.installQueue.inFront.value = false
+        container.ownPads.left()
         super.onPause()
     }
 

@@ -192,4 +192,23 @@ object PlayerFiles {
             "\t\t<rumble>1</rumble>\n" + range("axis") + range("rotation") + range("trigger") +
             "\t\t<mappings>\n$entries\t\t</mappings>\n\t</controller>\n</emulated_controller>\n"
     }
+
+    // Flycast: the port of each controller by Android's descriptor, and what is plugged into each port.
+
+    /** Flycast's settings, with [players] on its four ports and everyone else of [all] on none. */
+    fun flycast(text: String, players: List<Pad>, all: List<Pad>): String {
+        val plugged = section(text, "input")
+        val ports = players.take(4)
+        val changes = LinkedHashMap<String, String>()
+        all.forEach { pad -> if (pad !in ports) changes["maple_${pad.descriptor}"] = "-1" }
+        ports.forEachIndexed { at, pad -> changes["maple_${pad.descriptor}"] = "$at" }
+        for (at in 1..3) {
+            val now = plugged["device${at + 1}"]
+            if (at < ports.size && (now == null || now == FlycastNone)) changes["device${at + 1}"] = FlycastController
+            if (at >= ports.size && now == FlycastController) changes["device${at + 1}"] = FlycastNone
+        }
+        return GameSettingsFiles.merge(text, mapOf("input" to changes))
+    }
+    private const val FlycastController = "0"
+    private const val FlycastNone = "10"
 }

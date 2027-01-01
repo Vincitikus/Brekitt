@@ -84,4 +84,13 @@ class PlayerFilesTest {
         val changed = PlayerFiles.cemu(one.replace("<button>34<", "<button>99<"), 0, eight)
         assertTrue("its buttons stay", "<button>99<" in changed && "<uuid>desc-8</uuid>" in changed && "desc-x" !in changed)
     }
+
+    @Test fun flycastGetsAPortForEachPlayer() {
+        val built = Pad("b", "desc-b", 1, "Built-in", PadLink.BuiltIn)
+        val two = PlayerFiles.flycast("[config]\nx = 1\n\n[input]\ndevice2 = 10\ndevice3 = 0\n", listOf(xbox, eight), listOf(built, xbox, eight))
+        assertTrue(two, "maple_desc-x = 0" in two && "maple_desc-8 = 1" in two && "maple_desc-b = -1" in two && "x = 1" in two)
+        assertTrue(two, "device2 = 0" in two && "device3 = 10" in two)
+        val alone = PlayerFiles.flycast(two, listOf(built), listOf(built))
+        assertTrue(alone, "maple_desc-b = 0" in alone && "device2 = 10" in alone)
+    }
 }

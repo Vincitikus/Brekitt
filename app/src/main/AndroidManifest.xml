@@ -155,6 +155,11 @@
             android:name=".data.updates.InstallWatchService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- Keeps the app running during a game with the app's own controllers. -->
+        <service
+            android:name=".data.controllers.PadsService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <!-- Keeps the app running beside Android's settings during the guided setup, and shows the next step where there is no room beside them. -->
         <service
             android:name=".data.bridge.GuideService"

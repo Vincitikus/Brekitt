@@ -26,6 +26,9 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
 
+    // Only for src/main/cpp/pads.cpp.
+    ndkVersion = "29.0.14206865"
+
     defaultConfig {
         applicationId = "com.vincitikus.brekitt"
         minSdk = 26
@@ -118,7 +121,34 @@ abstract class CheckPictures : DefaultTask() {
     }
 }
 
+/** Builds the program behind Brekitt's own controllers, one for each kind of processor. It is a file the app carries, not a library it loads. */
+abstract class BuildPads : DefaultTask() {
+    @get:InputFile abstract val source: RegularFileProperty
+    @get:Internal abstract val ndk: DirectoryProperty
+    @get:Input abstract val ndkVersion: Property<String>
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @get:Inject abstract val exec: ExecOperations
+
+    @TaskAction fun build() {
+        val host = ndk.get().dir("toolchains/llvm/prebuilt").asFile.listFiles()!!.first { it.isDirectory }
+        val targets = mapOf("arm64-v8a" to "aarch64-linux-android30", "armeabi-v7a" to "armv7a-linux-androideabi30", "x86_64" to "x86_64-linux-android30")
+        targets.forEach { (abi, target) ->
+            val file = out.get().file("pads/$abi").asFile.apply { parentFile.mkdirs() }
+            val clang = File(host, "bin/clang++").takeIf { it.exists() } ?: File(host, "bin/clang++.exe")
+            exec.exec { commandLine(clang.path, "--target=$target", "-std=c++17", "-Os", "-Wall", "-Werror", "-fno-exceptions", "-fno-rtti", "-nostdlib++", "-s", "-Wl,-z,max-page-size=16384", source.get().asFile.path, "-o", file.path) }
+        }
+    }
+}
+
 androidComponents {
+    onVariants { variant ->
+        val pads = tasks.register<BuildPads>("build${variant.name.replaceFirstChar(Char::uppercase)}Pads") {
+            source.set(layout.projectDirectory.file("src/main/cpp/pads.cpp"))
+            ndk.set(sdkComponents.ndkDirectory)
+            ndkVersion.set(android.ndkVersion)
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(pads, BuildPads::out)
+    }
     onVariants(selector().withBuildType("release")) { variant ->
         val check = tasks.register<CheckPictures>("checkReleasePictures") {
             apks.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK))
