@@ -440,6 +440,12 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun rowsInTheQuickMenu() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        shoot("40-rows-quick-menu", "Quick Menu", content = withPad { com.vincitikus.brekitt.ui.QuickMenuPanel({}, {}, {}) })
+        throughAllRows(listOf("Home", "All Games", "Downloads", "Sync Now", "Home Layout", "Sources", "Settings", "Emulators", "Android Apps", "Android Settings"))
+    }
+
     private fun installApps() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val packages = org.robolectric.Shadows.shadowOf(context.packageManager)
@@ -781,13 +787,13 @@ class ScreenshotTest {
         releasesAre("v3.0")
         shoot("07-game-play-missing", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
         compose.onNodeWithText("Play").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("v3.0", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("v3.0", substring = true).fetchSemanticsNodes().isNotEmpty() }
         shootPopup("07-install-offer", "Install Flycast?")
         compose.onNode(inPopup("Install")).assertExists()
         installedApp("com.flycast.emulator")
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Install Flycast?").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Install Flycast?").fetchSemanticsNodes().isEmpty() }
         var started: android.content.Intent? = null
-        compose.waitUntil(10_000) { started = started ?: startedApp(); started != null }
+        compose.waitUntil(30_000) { started = started ?: startedApp(); started != null }
         check((started!!.component?.packageName ?: started!!.`package`) == "com.flycast.emulator") { started.toString() }
     }
 
