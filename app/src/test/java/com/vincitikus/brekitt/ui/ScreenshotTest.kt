@@ -1211,6 +1211,98 @@ class ScreenshotTest {
         compose.waitUntil(5_000) { isSelected("Super Nintendo") }
     }
 
+    /** Forty games on one console, all of them installed. Their titles, in order. */
+    private fun manyGames(): Pair<String, List<String>> {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val system = runBlocking {
+            val library = container.library.library.first { it?.systems?.isNotEmpty() == true }!!
+            val system = library.systems.first().slug
+            val some = container.database.games().byKey(library.games.first { it.system == system }.key).first()
+            container.database.games().replaceSystem("romm", system, (10..49).map {
+                some.copy(id = 0, remoteKey = "many-$it", fileName = "Many $it.zip", title = "Many $it", gameKey = GameEntity.keyOf(system, "Many $it.zip"))
+            })
+            container.library.library.first { all -> all!!.games.count { it.system == system } >= 40 }
+            system
+        }
+        install(system, *(10..49).map { "Many $it.zip" }.toTypedArray())
+        return system to (10..49).map { "Many $it" }
+    }
+
+    /** Right goes through all [cards] one by one, from row to row, and stays on the last; left goes the same way back. */
+    private fun throughAllRows(cards: List<String>) {
+        fun on(card: String) = focusedTexts().any { it == card }
+        fun go(key: androidx.compose.ui.input.key.Key, to: String) {
+            press(key)
+            runCatching { compose.waitUntil(2_000) { on(to) } }
+            org.junit.Assert.assertTrue("$key should go to $to, not ${focusedTexts()}", on(to))
+        }
+        compose.waitUntil(5_000) { on(cards.first()) }
+        cards.drop(1).forEach { go(androidx.compose.ui.input.key.Key.DirectionRight, it) }
+        go(androidx.compose.ui.input.key.Key.DirectionRight, cards.last())
+        cards.dropLast(1).reversed().forEach { go(androidx.compose.ui.input.key.Key.DirectionLeft, it) }
+    }
+
+    @Test fun rowsOfCartridges() {
+        val (system, games) = manyGames()
+        console("40-rows-cartridges", "40 Installed", GameView.Cartridges, system)
+        throughAllRows(games)
+        // The shop is before the first game, and nothing is before the shop.
+        repeat(2) { press(androidx.compose.ui.input.key.Key.DirectionLeft) }
+        org.junit.Assert.assertTrue(focusedTexts().toString(), focusedTexts().any { it.startsWith("Shop") })
+    }
+
+    @Test fun rowsOfCovers() {
+        val (system, games) = manyGames()
+        console("40-rows-covers", "40 Installed", GameView.Covers, system)
+        throughAllRows(games)
+    }
+
+    private fun withPad(content: @Composable () -> Unit): @Composable () -> Unit = {
+        CompositionLocalProvider(
+            com.vincitikus.brekitt.ui.components.LocalPad provides pad, androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch, content = content,
+        )
+    }
+
+    @Test fun rowsInTheLibrary() {
+        val (system, games) = manyGames()
+        shoot("40-rows-library", "Many 10", content = withPad { LibraryScreen(system, null, {}, {}, {}, {}) })
+        repeat(4) { if (focusedTexts().none { it.startsWith("Many") }) press(androidx.compose.ui.input.key.Key.DirectionDown) }
+        repeat(8) { if ("Many 10" !in focusedTexts()) press(androidx.compose.ui.input.key.Key.DirectionLeft) }
+        // The other source has more games of this console.
+        throughAllRows(games + container.library.library.value!!.games.filter { it.system == system && it.title !in games }.map { it.title }.sorted())
+    }
+
+    @Test fun rowsInTheSearch() {
+        val (_, games) = manyGames()
+        shoot("40-rows-search", "Type a game", content = withPad { SearchScreen({}, {}) })
+        val field = compose.onNode(androidx.compose.ui.test.hasSetTextAction())
+        field.performTextInput("Many")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Many 10").fetchSemanticsNodes().isNotEmpty() }
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionDown) }
+        throughAllRows(games)
+    }
+
+    @Test fun rowsInTheHomeGrid() {
+        homeWith(HomeLayout.Grid)
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        shoot("40-rows-home", "All Games", content = withPad { HomeScreen({}, {}, {}, {}, {}, {}) })
+        throughAllRows(listOf("All Games") + container.library.library.value!!.systems.map { it.name })
+    }
+
+    /** Beside the consoles right goes on in the next row, and left from the first card still goes to the consoles. */
+    @Test fun rowsInTheSideList() {
+        val (system, games) = manyGames()
+        homeWith(HomeLayout.SideList)
+        shoot("40-rows-side-list", "Many 10", content = withPad { HomeScreen({}, {}, {}, {}, {}, {}) })
+        val console = container.library.library.value!!.systems.first { it.slug == system }.name
+        compose.waitUntil(5_000) { console in focusedTexts() }
+        games.forEach { game ->
+            press(androidx.compose.ui.input.key.Key.DirectionRight)
+            runCatching { compose.waitUntil(2_000) { game in focusedTexts() } }
+            org.junit.Assert.assertTrue("$game, not ${focusedTexts()}", game in focusedTexts())
+        }
+    }
+
     /** From any game, moving left goes back to the console whose games these are, not to the one level with the game. */
     @Test fun sideListGoesBackToItsConsole() {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)

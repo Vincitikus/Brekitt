@@ -24,7 +24,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +76,7 @@ import com.vincitikus.brekitt.ui.components.GameCard
 import com.vincitikus.brekitt.ui.components.Pill
 import com.vincitikus.brekitt.ui.components.SectionTitle
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.rememberGridRows
 import com.vincitikus.brekitt.ui.components.systemBarHeight
 import com.vincitikus.brekitt.ui.components.systemLook
 import com.vincitikus.brekitt.ui.detail.playedFor
@@ -277,6 +279,8 @@ fun HomeSideList(
     val firstGame = remember { FocusRequester() }
     val first = remember { FocusRequester() }
     val state = rememberLazyListState()
+    val grid = rememberLazyGridState()
+    val rows = rememberGridRows(grid)
     val keys = keysInUse()
     // The console the selector starts on: the chosen one, so coming back from its games finds it again.
     var place by remember { mutableStateOf(selected.ifEmpty { LibraryKey }) }
@@ -320,17 +324,17 @@ fun HomeSideList(
             ) else LazyVerticalGrid(
                 GridCells.Fixed(5),
                 // Coming from the consoles, the selector starts on the first game rather than on the shop before it.
-                Modifier.focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Right) firstGame.requestPageFocus() } }.focusGroup(),
+                Modifier.focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Right) firstGame.requestPageFocus() } }.focusGroup().then(rows.rows(leaveLeft = true)), grid,
                 contentPadding = PaddingValues(start = 2.dp, top = 2.dp, end = 20.dp, bottom = systemBarHeight() + 44.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (shop) item(key = ShopKey) {
-                    ShopCard({ onOpenShop(selected) }, if (games.isEmpty()) Modifier.focusRequester(firstGame) else Modifier, onLongClick = { onMenu(selected) }) { onFocus(ShopKey + selected) }
+                    ShopCard({ onOpenShop(selected) }, (if (games.isEmpty()) Modifier.focusRequester(firstGame) else Modifier).then(rows.card(0)), onLongClick = { onMenu(selected) }) { onFocus(ShopKey + selected) }
                 }
-                items(games, key = { it.key }) { game ->
+                itemsIndexed(games, key = { _, game -> game.key }) { index, game ->
                     GameCard(
                         game, badges, showSystem = selected.isEmpty(), onClick = { play(game) },
-                        modifier = if (game === games.first()) Modifier.focusRequester(firstGame) else Modifier,
+                        modifier = (if (game === games.first()) Modifier.focusRequester(firstGame) else Modifier).then(rows.card(if (shop) index + 1 else index)),
                         onFocused = { onFocus(game.key) }, onLongClick = { onMenu(game.key) },
                     )
                 }
