@@ -2,6 +2,8 @@
 <resources>
     <string name="about_art">封面图</string>
     <string name="about_art_detail">封面来自你的 RomM 服务器；其他来源则来自 libretro thumbnails 项目。</string>
+    <string name="about_cartridges">卡带和光盘</string>
+    <string name="about_cartridges_detail">图画来自 Retro Media。许可证和改动见 github.com/Vincitikus/Brekitt 的 docs/CARTRIDGES.md。</string>
     <string name="about_logos">主机标志</string>
     <string name="about_logos_detail">HVR88 的 Monochrome Gaming Logos (github.com/HVR88/Monochrome-Gaming-Logos)。 RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">版本 %1$s</string>
@@ -181,13 +183,13 @@
     <string name="detail_screenshots">截图</string>
     <string name="download_all">全部下载</string>
     <string name="download_all_sure">确定要下载来源中的所有游戏吗？</string>
-    <string name="auto_covers">自动下载封面</string>
-    <string name="auto_covers_detail">仅在 Wi-Fi 下于后台下载游戏库的封面。</string>
-    <string name="download_covers">下载全部封面</string>
-    <string name="download_covers_detail">将封面保存到此设备，以便离线浏览。</string>
-    <string name="download_covers_progress">封面 %1$d / %2$d</string>
+    <string name="auto_covers">自动获取图片</string>
+    <string name="auto_covers_detail">仅在 Wi-Fi 下于后台查找游戏的封面、标题和背景。</string>
+    <string name="download_covers">下载全部图片</string>
+    <string name="download_covers_detail">将游戏图片保存到此设备，以便离线浏览。</string>
+    <string name="download_covers_progress">图片 %1$d / %2$d</string>
     <string name="saved_pictures">已保存的图片</string>
-    <string name="saved_pictures_confirm">将从此设备删除封面和其他图片。只要能连接服务器，浏览时会重新保存。自动下载封面将关闭。</string>
+    <string name="saved_pictures_confirm">将从此设备删除封面和其他图片。只要能连接服务器，浏览时会重新保存。自动获取图片将关闭。</string>
     <string name="saved_pictures_delete">删除图片</string>
     <string name="saved_pictures_detail">此设备上占用 %1$s</string>
     <string name="download_retrying">正在重试（%1$d / %2$d）…</string>
@@ -688,4 +690,26 @@
     <plurals name="queue_install">
         <item quantity="other">安装 %1$d 个模拟器</item>
     </plurals>
+    <string name="get_art">获取图片</string>
+    <string name="get_art_detail">用于此游戏或整个主机</string>
+    <string name="get_art_detail_console">用于此主机的所有游戏</string>
+    <string name="get_art_this_game">此游戏</string>
+    <string name="get_art_console">全部 %1$s</string>
+    <string name="art_launchbox_detail">标题、背景、封面、卡带和光盘盒。无需账号</string>
+    <string name="art_screenscraper_detail">标题、背景、封面、卡带和光盘盒</string>
+    <string name="art_steamgriddb_detail">标题、背景和封面</string>
+    <string name="art_folder">本设备上的文件夹</string>
+    <string name="art_folder_detail">与游戏同名的图片</string>
+    <string name="art_replace">替换已有图片</string>
+    <string name="art_replace_detail">关闭时只补充缺少的图片</string>
+    <string name="art_stop">停止</string>
+    <string name="art_stopped">已停止。已添加 %1$d 张图片</string>
+    <string name="art_case">光盘盒</string>
+    <string name="screenscraper_user">用户名</string>
+    <string name="screenscraper_password">密码</string>
+    <string name="screenscraper_hint">使用 screenscraper.fr 的免费账号登录</string>
+    <string name="screenscraper_refused">ScreenScraper 未接受此用户名和密码。</string>
+    <string name="screenscraper_sign_out">退出登录</string>
+    <string name="setup_art">游戏图片</string>
+    <string name="setup_art_text">优先使用你自己服务器上的图片。查找主机时，这些来源会在后台补充缺少的图片。</string>
 </resources>

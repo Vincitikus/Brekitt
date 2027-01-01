@@ -1,6 +1,5 @@
 package com.vincitikus.brekitt.ui.console
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -59,7 +58,7 @@ import com.vincitikus.brekitt.ui.card.CardTarget
 import com.vincitikus.brekitt.ui.components.ConsoleLogo
 import com.vincitikus.brekitt.ui.components.ControllerHints
 import com.vincitikus.brekitt.ui.components.CoverImage
-import com.vincitikus.brekitt.ui.components.GameCard
+import com.vincitikus.brekitt.ui.components.GameCover
 import com.vincitikus.brekitt.ui.components.GameLogo
 import com.vincitikus.brekitt.ui.components.Hint
 import com.vincitikus.brekitt.ui.components.LoadingState
@@ -70,14 +69,13 @@ import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PageBackdrop
 import com.vincitikus.brekitt.ui.components.Reel
-import com.vincitikus.brekitt.ui.components.ShopCard
+import com.vincitikus.brekitt.ui.components.CoverAspect
 import com.vincitikus.brekitt.ui.components.ShopPicture
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.components.rememberConsoleArt
 import com.vincitikus.brekitt.ui.components.rememberGameArt
 import com.vincitikus.brekitt.ui.components.requestPageFocus
-import com.vincitikus.brekitt.ui.components.roomForGlow
 import com.vincitikus.brekitt.ui.components.systemBarHeight
 import com.vincitikus.brekitt.ui.home.ReelHints
 import com.vincitikus.brekitt.ui.home.ViewsDialog
@@ -133,6 +131,7 @@ fun ConsoleScreen(
             PadButton.Y -> onSearch()
             PadButton.X -> views = true
             PadButton.Select -> menu = target(current)
+            PadButton.L3 -> game?.let { onOpenGame(it.key) }
             PadButton.L1 -> if (view == GameView.Titles && cards.isNotEmpty()) chosen = cards[(cards.indexOf(current) - Jump).coerceAtLeast(0)]
             PadButton.R1 -> if (view == GameView.Titles && cards.isNotEmpty()) chosen = cards[(cards.indexOf(current) + Jump).coerceAtMost(cards.size - 1)]
             PadButton.L2 -> if (view != GameView.Titles) zoom(1)
@@ -144,7 +143,9 @@ fun ConsoleScreen(
     if (views) ViewsDialog({ views = false }, startOnGames = true)
 
     val background = rememberGameArt(game, ArtKind.Background)
-    PageBackdrop(background ?: rememberConsoleArt(system, ArtKind.Background))
+    val behind = background ?: rememberConsoleArt(system, ArtKind.Background)
+    // Cards and their names lie all over the picture here, and have to stand out from it.
+    PageBackdrop(behind, dim = if (behind != null && view != GameView.Titles) 0.6f else 0f)
 
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(
@@ -162,15 +163,17 @@ fun ConsoleScreen(
             when {
                 shown == null -> LoadingState()
                 cards.isEmpty() -> MessageState(str(R.string.empty_installed))
-                view == GameView.Titles -> TitleReel(console, games, cards, current, { chosen = it }, ::open, onOpenGame) { menu = target(it) }
-                else -> CardGrid(cards, current, ZoomSizes[settings.prefs.gridZoom.coerceIn(0, 4)]) { key, modifier ->
+                view == GameView.Titles -> TitleReel(console, games, cards, current, { chosen = it }, ::open) { menu = target(it) }
+                else -> CardGrid(cards, current, ZoomSizes[settings.prefs.gridZoom.coerceIn(0, 4)], room = 24.dp) { key, modifier ->
                     val one = remember(key, games) { games.firstOrNull { it.key == key } }
                     val onMenu = { chosen = key; menu = target(key) }
                     val onClick = { chosen = key; open(key) }
                     when {
-                        one == null -> ShopCard(onClick, modifier, onLongClick = onMenu) { chosen = key }
+                        view == GameView.Cartridges && one == null -> FloatingShop(system, onClick, modifier, onMenu) { chosen = key }
+                        // A cover moves as a cartridge does, and keeps its name and marks on it.
+                        one == null -> FloatingCard(key, null, CoverAspect, onClick, onMenu, { chosen = key }, modifier) { ShopPicture(it, Modifier.fillMaxSize()) }
                         view == GameView.Cartridges -> CartridgeCard(one, onClick, modifier, onMenu) { chosen = key }
-                        else -> GameCard(one, badges, showSystem = false, onClick = onClick, modifier = modifier.roomForGlow(), onFocused = { chosen = key }, onLongClick = onMenu)
+                        else -> FloatingCard(key, null, CoverAspect, onClick, onMenu, { chosen = key }, modifier) { GameCover(one, badges, showSystem = false, Modifier.fillMaxSize()) }
                     }
                 }
             }
@@ -178,7 +181,7 @@ fun ConsoleScreen(
                 listOfNotNull(
                     Hint(PadButton.A, str(if (game != null) R.string.action_play else R.string.shop_open)),
                     Hint(PadButton.B, str(R.string.action_back)),
-                    Hint(PadButton.Right, str(R.string.game_info)).takeIf { game != null && view == GameView.Titles },
+                    Hint(PadButton.L3, str(R.string.game_info)).takeIf { game != null },
                     Hint(PadButton.Y, str(R.string.search)),
                     Hint(PadButton.X, str(R.string.views)),
                     Hint(PadButton.L2, str(R.string.hint_zoom), PadButton.R2).takeIf { view != GameView.Titles },
@@ -201,7 +204,7 @@ private const val TitlesAt = 0.625f
 @Composable
 private fun TitleReel(
     console: LibrarySystem, games: List<LibraryGame>, cards: List<String>, current: String,
-    onSelect: (String) -> Unit, onOpen: (String) -> Unit, onInfo: (String) -> Unit, onMenu: (String) -> Unit,
+    onSelect: (String) -> Unit, onOpen: (String) -> Unit, onMenu: (String) -> Unit,
 ) {
     val focus = remember { FocusRequester() }
     val held = holdFocus(focus)
@@ -224,7 +227,6 @@ private fun TitleReel(
             focus, modifier = held, at = TitlesAt, title = { byKey[cards[it]]?.title ?: shop }, below = below, round = false,
             // The bag is taller than a title, so it gets smaller to fit above one.
             small = { if (cards[it] == ShopKey) 0.36f else 0.5f }, itemKey = { cards[it] },
-            onRight = { val game = byKey[cards[it]]; if (game != null) onInfo(game.key); game != null },
         ) { index, middle ->
             val game = byKey[cards[index]]
             if (game == null) ShopPicture(middle, Modifier.size(bag * 0.72f, bag))
@@ -233,15 +235,18 @@ private fun TitleReel(
     }
 }
 
+/** The button hints lie over the end of the list, so the selected card stays above them. */
+internal val HintRoom = 56.dp
+
 /** The cards in rows, starting on [current], which gets the focus back after a popup too. */
 @Composable
-private fun CardGrid(cards: List<String>, current: String, size: Dp, card: @Composable (String, Modifier) -> Unit) {
+private fun CardGrid(cards: List<String>, current: String, size: Dp, room: Dp, card: @Composable (String, Modifier) -> Unit) {
     val start = remember { current }
     val focus = remember { FocusRequester() }
     val state = rememberLazyGridState(cards.indexOf(start).coerceAtLeast(0).let { if (it <= 1) 0 else it })
     LazyVerticalGrid(
         GridCells.Adaptive(size), Modifier.fillMaxSize().then(holdFocus(focus)), state,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = systemBarHeight() + 44.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = room, bottom = systemBarHeight() + HintRoom),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(cards, key = { it }) { key -> card(key, if (key == current) Modifier.focusRequester(focus) else Modifier) }
@@ -265,28 +270,4 @@ private fun holdFocus(focus: FocusRequester): Modifier {
         }
     }
     return Modifier.onFocusChanged { inside = it.hasFocus }
-}
-
-/** A game as its cartridge or disc. A game without such a picture shows its cover. */
-@Composable
-private fun CartridgeCard(game: LibraryGame, onClick: () -> Unit, modifier: Modifier, onMenu: () -> Unit, onFocused: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    val picture = rememberGameArt(game, ArtKind.Cartridge)
-    Column(
-        modifier.aspectRatio(0.72f).onFocusChanged { if (it.isFocused) onFocused() }.neonClickable(shape, onLongClick = onMenu, onClick = onClick)
-            .background(Neon.Panel.copy(alpha = 0.72f), shape).padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (picture == null) CoverImage(game.coverUrl, "", Modifier.fillMaxSize(), ContentScale.Fit)
-            else SubcomposeAsyncImage(
-                picture, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(),
-                error = { CoverImage(game.coverUrl, "", Modifier.fillMaxSize(), ContentScale.Fit) },
-            )
-        }
-        Text(
-            game.title, color = Neon.Text, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp),
-        )
-    }
 }

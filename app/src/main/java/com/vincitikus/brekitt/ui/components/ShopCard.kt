@@ -72,15 +72,7 @@ private val Int.dpValue get() = Dp(toFloat())
 /** A shopping bag with the app's face, which winks once each time the card gets [selected]. */
 @Composable
 fun ShopPicture(selected: Boolean, modifier: Modifier = Modifier) {
-    val wink = remember { Animatable(0f) }
-    LaunchedEffect(selected) {
-        wink.snapTo(0f)
-        if (!selected) return@LaunchedEffect
-        delay(200)
-        wink.animateTo(1f, tween(180))
-        delay(570)
-        wink.animateTo(0f, tween(200))
-    }
+    val wink = rememberWink(selected)
     BoxWithConstraints(modifier.background(Neon.PanelHigh.copy(alpha = 0.85f), RoundedCornerShape(14.dpValue))) {
         val unit = minOf(maxWidth / 300f, maxHeight / 432f)
         val density = LocalDensity.current
@@ -89,7 +81,7 @@ fun ShopPicture(selected: Boolean, modifier: Modifier = Modifier) {
             withTransform({
                 translate((size.width - 300 * scale) / 2, (size.height - 432 * scale) / 2 - 30 * scale)
                 scale(scale, scale, Offset.Zero)
-            }) { bag(wink.value) }
+            }) { bag(wink()) }
         }
         Column(Modifier.fillMaxWidth().align(Alignment.Center).offset(y = unit * 134), horizontalAlignment = Alignment.CenterHorizontally) {
             // Sized with the card, not with the text size setting: they are part of the picture.
@@ -99,6 +91,34 @@ fun ShopPicture(selected: Boolean, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             )
         }
+    }
+}
+
+/** 0 with both eyes open, 1 with one closed: once each time something gets [selected]. */
+@Composable
+private fun rememberWink(selected: Boolean): () -> Float {
+    val wink = remember { Animatable(0f) }
+    LaunchedEffect(selected) {
+        wink.snapTo(0f)
+        if (!selected) return@LaunchedEffect
+        delay(200)
+        wink.animateTo(1f, tween(180))
+        delay(570)
+        wink.animateTo(0f, tween(200))
+    }
+    return { wink.value }
+}
+
+/** Only the bag, as large as it fits. It winks as [ShopPicture] does. */
+@Composable
+fun ShopBag(selected: Boolean, modifier: Modifier = Modifier) {
+    val wink = rememberWink(selected)
+    Canvas(modifier) {
+        val scale = minOf(size.height / 280f, size.width / 214f)
+        withTransform({
+            translate(size.width / 2 - 150 * scale, size.height / 2 - 186 * scale)
+            scale(scale, scale, Offset.Zero)
+        }) { bag(wink()) }
     }
 }
 

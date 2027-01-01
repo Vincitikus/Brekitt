@@ -2,10 +2,13 @@ package com.vincitikus.brekitt.data.art
 
 import kotlinx.serialization.Serializable
 
-/** The pictures a card can have. A console has the first two, a game all of them. */
+/** The pictures a card can have. A console has the first two, a game all of them, except that only discs have a case. */
 @Serializable
 enum class ArtKind {
-    Logo, Background, Cover, Screenshot, Cartridge;
+    Logo, Background, Cover, Screenshot, Cartridge,
+
+    /** What a disc came in. */
+    Case;
 
     companion object {
         val OfConsole = listOf(Logo, Background)

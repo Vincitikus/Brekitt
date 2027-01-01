@@ -52,15 +52,23 @@ fun GameCard(
     picked: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    Box(
+    GameCover(
+        game, badges, showSystem,
         modifier
-            .aspectRatio(0.72f)
+            .aspectRatio(CoverAspect)
             .onFocusChanged { if (it.isFocused) onFocused() }
-            .neonClickable(shape, onLongClick = onLongClick, onClick = onClick)
-            .clip(shape)
-            .background(Neon.Panel),
-    ) {
+            .neonClickable(RoundedCornerShape(14.dp), onLongClick = onLongClick, onClick = onClick),
+        sourceBadge, picked,
+    )
+}
+
+/** Width to height of a cover tile. */
+const val CoverAspect = 0.72f
+
+/** What a [GameCard] shows, without being a button itself. */
+@Composable
+fun GameCover(game: LibraryGame, badges: GameBadges, showSystem: Boolean, modifier: Modifier = Modifier, sourceBadge: String? = null, picked: Boolean? = null) {
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(Neon.Panel)) {
         CoverImage(game.coverUrl, "", Modifier.fillMaxSize())
         Box(
             Modifier.fillMaxWidth().height(90.dp).align(Alignment.BottomCenter)

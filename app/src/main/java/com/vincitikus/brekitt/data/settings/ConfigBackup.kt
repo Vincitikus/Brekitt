@@ -44,7 +44,7 @@ class ConfigBackup(
         val current = settings.current
         val document = ConfigDocument(
             // The RetroAchievements key is sealed for this device only, so it never travels.
-            prefs = current.prefs.copy(lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", sgdbKeySealed = "", steamId = "", installQueue = emptyList(), artVersion = 0),
+            prefs = current.prefs.copy(lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", sgdbKeySealed = "", ssUser = "", ssPasswordSealed = "", steamId = "", installQueue = emptyList(), artVersion = 0),
             sources = current.sources.map { if (withSecrets) it else it.copy(auth = SourceAuth(username = it.auth.username, domain = it.auth.domain)) },
             favorites = database.favorites().keys(),
             shelves = shelves.all().map { ShelfDocument(it.id, it.name, it.position, it.sort, it.rules, it.manual, it.excluded.toList()) },
@@ -58,7 +58,7 @@ class ConfigBackup(
         val parts = runCatching { Codec.parseToJsonElement(json).jsonObject }.getOrNull()
         require(parts != null && parts.keys.containsAll(Parts)) { "Not a Brekitt config file." }
         val document = Codec.decodeFromJsonElement(ConfigDocument.serializer(), parts)
-        settings.updatePrefs { document.prefs.copy(onboarded = true, lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", sgdbKeySealed = "", steamId = "", installQueue = emptyList(), artVersion = 0) }
+        settings.updatePrefs { document.prefs.copy(onboarded = true, lastSyncAt = 0, raKeySealed = "", steamKeySealed = "", sgdbKeySealed = "", ssUser = "", ssPasswordSealed = "", steamId = "", installQueue = emptyList(), artVersion = 0) }
         settings.updateSources { document.sources }
         database.favorites().clear()
         document.favorites.forEach { database.favorites().add(FavoriteEntity(it)) }

@@ -2,6 +2,8 @@
 <resources>
     <string name="about_art">Jaquettes</string>
     <string name="about_art_detail">Les jaquettes viennent de votre serveur RomM ou, pour les autres sources, du projet libretro thumbnails.</string>
+    <string name="about_cartridges">Cartouches et disques</string>
+    <string name="about_cartridges_detail">Dessins de Retro Media. La licence et les modifications sont dans docs/CARTRIDGES.md sur github.com/Vincitikus/Brekitt.</string>
     <string name="about_logos">Logos des consoles</string>
     <string name="about_logos_detail">Monochrome Gaming Logos par HVR88 (github.com/HVR88/Monochrome-Gaming-Logos). RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">Version %1$s</string>
@@ -181,13 +183,13 @@
     <string name="detail_screenshots">Captures d\'écran</string>
     <string name="download_all">Tout télécharger</string>
     <string name="download_all_sure">Voulez-vous vraiment télécharger tous les jeux de vos sources ?</string>
-    <string name="auto_covers">Jaquettes automatiques</string>
-    <string name="auto_covers_detail">Télécharge les jaquettes de votre bibliothèque en arrière-plan, en Wi-Fi uniquement.</string>
-    <string name="download_covers">Télécharger toutes les jaquettes</string>
-    <string name="download_covers_detail">Conserve les jaquettes sur cet appareil pour naviguer hors ligne.</string>
-    <string name="download_covers_progress">%1$d jaquettes sur %2$d</string>
+    <string name="auto_covers">Images automatiques</string>
+    <string name="auto_covers_detail">Cherche jaquettes, titres et arrière-plans pour vos jeux en arrière-plan, en Wi-Fi uniquement.</string>
+    <string name="download_covers">Télécharger toutes les images</string>
+    <string name="download_covers_detail">Conserve les images de vos jeux sur cet appareil pour naviguer hors ligne.</string>
+    <string name="download_covers_progress">%1$d images sur %2$d</string>
     <string name="saved_pictures">Images enregistrées</string>
-    <string name="saved_pictures_confirm">Les jaquettes et autres images sont supprimées de cet appareil. Elles reviennent en naviguant, tant que le serveur est joignable. Les jaquettes automatiques sont désactivées.</string>
+    <string name="saved_pictures_confirm">Les jaquettes et autres images sont supprimées de cet appareil. Elles reviennent en naviguant, tant que le serveur est joignable. Les images automatiques sont désactivées.</string>
     <string name="saved_pictures_delete">Supprimer les images</string>
     <string name="saved_pictures_detail">%1$s sur cet appareil</string>
     <string name="download_retrying">Nouvel essai (%1$d sur %2$d)…</string>
@@ -696,4 +698,26 @@
         <item quantity="one">Installer %1$d émulateur</item>
         <item quantity="other">Installer %1$d émulateurs</item>
     </plurals>
+    <string name="get_art">Obtenir des images</string>
+    <string name="get_art_detail">Pour ce jeu ou toute la console</string>
+    <string name="get_art_detail_console">Pour tous les jeux de cette console</string>
+    <string name="get_art_this_game">Ce jeu</string>
+    <string name="get_art_console">Tout : %1$s</string>
+    <string name="art_launchbox_detail">Titres, arrière-plans, jaquettes, cartouches et boîtiers. Sans compte</string>
+    <string name="art_screenscraper_detail">Titres, arrière-plans, jaquettes, cartouches et boîtiers</string>
+    <string name="art_steamgriddb_detail">Titres, arrière-plans et jaquettes</string>
+    <string name="art_folder">Un dossier de cet appareil</string>
+    <string name="art_folder_detail">Images portant le nom de vos jeux</string>
+    <string name="art_replace">Remplacer les images existantes</string>
+    <string name="art_replace_detail">Si désactivé, seul ce qui manque est ajouté</string>
+    <string name="art_stop">Arrêter</string>
+    <string name="art_stopped">Arrêté. %1$d images ajoutées</string>
+    <string name="art_case">Boîtier</string>
+    <string name="screenscraper_user">Nom d\'utilisateur</string>
+    <string name="screenscraper_password">Mot de passe</string>
+    <string name="screenscraper_hint">Connectez-vous avec votre compte gratuit screenscraper.fr</string>
+    <string name="screenscraper_refused">ScreenScraper n\'a pas accepté ce nom et ce mot de passe.</string>
+    <string name="screenscraper_sign_out">Se déconnecter</string>
+    <string name="setup_art">Images pour vos jeux</string>
+    <string name="setup_art_text">Les images de votre serveur passent en premier. Ces sources complètent ce qui manque en arrière-plan pendant la recherche de vos consoles.</string>
 </resources>

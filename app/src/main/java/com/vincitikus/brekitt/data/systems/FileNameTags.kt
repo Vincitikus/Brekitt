@@ -59,7 +59,7 @@ data class FileNameTags(
         }
 
         /** Endings longer than most, which would else be taken for a part of the title. */
-        private val LongEndings = setOf("arduboy", "dirksimple")
+        private val LongEndings = setOf("arduboy", "dirksimple", "desktop", "easyrpg", "scummvm", "psvita", "bin777", "ptn777", "tvcwav")
 
         fun extension(fileName: String): String =
             fileName.substring(stripExtension(fileName).length).removePrefix(".").lowercase()

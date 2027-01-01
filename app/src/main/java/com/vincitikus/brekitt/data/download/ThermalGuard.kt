@@ -48,12 +48,23 @@ class ThermalGuard(
         }
     }
 
+    /**
+     * Called between pictures that are fetched ahead. Nobody waits for those, so they make way for a warm device early:
+     * Android itself stops background work from moderate heat on, and lets it wait longer each time.
+     */
+    suspend fun restForArt() {
+        while (status() >= Moderate) delay(CoolCheckMs)
+        if (status() >= Light) delay(SlowRestMs)
+    }
+
     /** Downloads ended: nothing is held back any more. */
     fun idle() {
         _heat.value = Heat.Fine
     }
 
     companion object {
+        const val Light = 1
+        const val Moderate = 2
         const val Severe = 3
         const val Critical = 4
 

@@ -69,6 +69,7 @@ data class ScreenScraperArt(
     @SerialName("fanart_path") val fanart: String? = null,
     /** The cartridge or disc. */
     @SerialName("physical_path") val physical: String? = null,
+    @SerialName("box3d_path") val case: String? = null,
     @SerialName("box2d_path") val box: String? = null,
     @SerialName("title_screen_path") val titleScreen: String? = null,
 )

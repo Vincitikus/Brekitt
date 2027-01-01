@@ -2,6 +2,8 @@
 <resources>
     <string name="about_art">Carátulas</string>
     <string name="about_art_detail">Las carátulas vienen de tu servidor RomM o, para otras fuentes, del proyecto libretro thumbnails.</string>
+    <string name="about_cartridges">Cartuchos y discos</string>
+    <string name="about_cartridges_detail">Dibujos de Retro Media. La licencia y los cambios están en docs/CARTRIDGES.md en github.com/Vincitikus/Brekitt.</string>
     <string name="about_logos">Logotipos de consolas</string>
     <string name="about_logos_detail">Monochrome Gaming Logos de HVR88 (github.com/HVR88/Monochrome-Gaming-Logos). RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">Versión %1$s</string>
@@ -181,13 +183,13 @@
     <string name="detail_screenshots">Capturas</string>
     <string name="download_all">Descargar todo</string>
     <string name="download_all_sure">¿Seguro que quieres descargar todos los juegos de tus fuentes?</string>
-    <string name="auto_covers">Carátulas automáticas</string>
-    <string name="auto_covers_detail">Descarga las carátulas de tu biblioteca en segundo plano, solo con Wi-Fi.</string>
-    <string name="download_covers">Descargar todas las carátulas</string>
-    <string name="download_covers_detail">Guarda las carátulas en este dispositivo para navegar sin conexión.</string>
-    <string name="download_covers_progress">%1$d de %2$d carátulas</string>
+    <string name="auto_covers">Arte automático</string>
+    <string name="auto_covers_detail">Busca carátulas, títulos y fondos para tus juegos en segundo plano, solo con Wi-Fi.</string>
+    <string name="download_covers">Descargar todo el arte</string>
+    <string name="download_covers_detail">Guarda el arte de tus juegos en este dispositivo para navegar sin conexión.</string>
+    <string name="download_covers_progress">%1$d de %2$d imágenes</string>
     <string name="saved_pictures">Imágenes guardadas</string>
-    <string name="saved_pictures_confirm">Las carátulas y demás imágenes se borran de este dispositivo. Vuelven al navegar, mientras el servidor esté disponible. Las carátulas automáticas se desactivan.</string>
+    <string name="saved_pictures_confirm">Las carátulas y demás imágenes se borran de este dispositivo. Vuelven al navegar, mientras el servidor esté disponible. El arte automático se desactiva.</string>
     <string name="saved_pictures_delete">Borrar imágenes</string>
     <string name="saved_pictures_detail">%1$s en este dispositivo</string>
     <string name="download_retrying">Reintentando (%1$d de %2$d)…</string>
@@ -696,4 +698,26 @@
         <item quantity="one">Instalar %1$d emulador</item>
         <item quantity="other">Instalar %1$d emuladores</item>
     </plurals>
+    <string name="get_art">Obtener arte</string>
+    <string name="get_art_detail">Para este juego o toda la consola</string>
+    <string name="get_art_detail_console">Para todos los juegos de esta consola</string>
+    <string name="get_art_this_game">Este juego</string>
+    <string name="get_art_console">Todo: %1$s</string>
+    <string name="art_launchbox_detail">Títulos, fondos, carátulas, cartuchos y cajas. Sin cuenta</string>
+    <string name="art_screenscraper_detail">Títulos, fondos, carátulas, cartuchos y cajas</string>
+    <string name="art_steamgriddb_detail">Títulos, fondos y carátulas</string>
+    <string name="art_folder">Una carpeta de este dispositivo</string>
+    <string name="art_folder_detail">Imágenes con el nombre de tus juegos</string>
+    <string name="art_replace">Reemplazar el arte existente</string>
+    <string name="art_replace_detail">Si está desactivado, solo se añade lo que falta</string>
+    <string name="art_stop">Detener</string>
+    <string name="art_stopped">Detenido. %1$d imágenes añadidas</string>
+    <string name="art_case">Caja</string>
+    <string name="screenscraper_user">Nombre de usuario</string>
+    <string name="screenscraper_password">Contraseña</string>
+    <string name="screenscraper_hint">Entra con tu cuenta gratuita de screenscraper.fr</string>
+    <string name="screenscraper_refused">ScreenScraper no aceptó este nombre y contraseña.</string>
+    <string name="screenscraper_sign_out">Cerrar sesión</string>
+    <string name="setup_art">Arte para tus juegos</string>
+    <string name="setup_art_text">El arte de tu propio servidor va primero. Estas fuentes completan lo que falta en segundo plano mientras se buscan tus consolas.</string>
 </resources>

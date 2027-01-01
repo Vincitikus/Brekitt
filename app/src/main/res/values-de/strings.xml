@@ -2,6 +2,8 @@
 <resources>
     <string name="about_art">Cover</string>
     <string name="about_art_detail">Cover stammen von deinem RomM-Server oder, bei anderen Quellen, vom libretro-Thumbnails-Projekt.</string>
+    <string name="about_cartridges">Module und Discs</string>
+    <string name="about_cartridges_detail">Zeichnungen aus Retro Media. Lizenz und Änderungen stehen in docs/CARTRIDGES.md auf github.com/Vincitikus/Brekitt.</string>
     <string name="about_logos">Konsolenlogos</string>
     <string name="about_logos_detail">Monochrome Gaming Logos von HVR88 (github.com/HVR88/Monochrome-Gaming-Logos). RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">Version %1$s</string>
@@ -181,13 +183,13 @@
     <string name="detail_screenshots">Screenshots</string>
     <string name="download_all">Alle herunterladen</string>
     <string name="download_all_sure">Möchtest du wirklich alle Spiele aus deinen Quellen herunterladen?</string>
-    <string name="auto_covers">Automatische Cover</string>
-    <string name="auto_covers_detail">Lädt die Cover deiner Bibliothek im Hintergrund, nur im WLAN.</string>
-    <string name="download_covers">Alle Cover herunterladen</string>
-    <string name="download_covers_detail">Speichert Cover auf diesem Gerät, damit das Stöbern offline klappt.</string>
-    <string name="download_covers_progress">%1$d von %2$d Covern</string>
+    <string name="auto_covers">Automatische Bilder</string>
+    <string name="auto_covers_detail">Sucht im Hintergrund Cover, Titel und Hintergründe für deine Spiele, nur im WLAN.</string>
+    <string name="download_covers">Alle Bilder herunterladen</string>
+    <string name="download_covers_detail">Speichert die Bilder deiner Spiele auf diesem Gerät, damit das Stöbern offline klappt.</string>
+    <string name="download_covers_progress">%1$d von %2$d Bildern</string>
     <string name="saved_pictures">Gespeicherte Bilder</string>
-    <string name="saved_pictures_confirm">Cover und andere Bilder werden von diesem Gerät gelöscht. Sie kommen beim Stöbern zurück, solange dein Server erreichbar ist. Automatische Cover wird ausgeschaltet.</string>
+    <string name="saved_pictures_confirm">Cover und andere Bilder werden von diesem Gerät gelöscht. Sie kommen beim Stöbern zurück, solange dein Server erreichbar ist. Automatische Bilder wird ausgeschaltet.</string>
     <string name="saved_pictures_delete">Bilder löschen</string>
     <string name="saved_pictures_detail">%1$s auf diesem Gerät</string>
     <string name="download_retrying">Neuer Versuch (%1$d von %2$d)…</string>
@@ -696,4 +698,26 @@
         <item quantity="one">%1$d Emulator installieren</item>
         <item quantity="other">%1$d Emulatoren installieren</item>
     </plurals>
+    <string name="get_art">Bilder holen</string>
+    <string name="get_art_detail">Für dieses Spiel oder die ganze Konsole</string>
+    <string name="get_art_detail_console">Für alle Spiele dieser Konsole</string>
+    <string name="get_art_this_game">Dieses Spiel</string>
+    <string name="get_art_console">Ganze Konsole: %1$s</string>
+    <string name="art_launchbox_detail">Titel, Hintergründe, Cover, Module und Hüllen. Ohne Konto</string>
+    <string name="art_screenscraper_detail">Titel, Hintergründe, Cover, Module und Hüllen</string>
+    <string name="art_steamgriddb_detail">Titel, Hintergründe und Cover</string>
+    <string name="art_folder">Ein Ordner auf diesem Gerät</string>
+    <string name="art_folder_detail">Bilder, die wie deine Spiele heißen</string>
+    <string name="art_replace">Vorhandene Bilder ersetzen</string>
+    <string name="art_replace_detail">Wenn aus, wird nur Fehlendes ergänzt</string>
+    <string name="art_stop">Stoppen</string>
+    <string name="art_stopped">Gestoppt. %1$d Bilder hinzugefügt</string>
+    <string name="art_case">Hülle</string>
+    <string name="screenscraper_user">Benutzername</string>
+    <string name="screenscraper_password">Passwort</string>
+    <string name="screenscraper_hint">Melde dich mit deinem kostenlosen Konto von screenscraper.fr an</string>
+    <string name="screenscraper_refused">ScreenScraper hat Name und Passwort nicht akzeptiert.</string>
+    <string name="screenscraper_sign_out">Abmelden</string>
+    <string name="setup_art">Bilder für deine Spiele</string>
+    <string name="setup_art_text">Bilder von deinem eigenen Server kommen zuerst. Diese hier ergänzen im Hintergrund, was fehlt, während deine Konsolen gesucht werden.</string>
 </resources>

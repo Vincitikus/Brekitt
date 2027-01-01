@@ -53,6 +53,8 @@ import com.vincitikus.brekitt.ui.components.LocalControllerStyle
 import com.vincitikus.brekitt.ui.detail.GameDetailScreen
 import com.vincitikus.brekitt.ui.downloads.DownloadsScreen
 import com.vincitikus.brekitt.ui.home.HomeScreen
+import com.vincitikus.brekitt.ui.home.continueGames
+import com.vincitikus.brekitt.ui.home.nextGames
 import com.vincitikus.brekitt.ui.library.LibraryScreen
 import com.vincitikus.brekitt.ui.onboarding.OnboardingScreen
 import com.vincitikus.brekitt.ui.onboarding.RetroSetupScreen
@@ -153,7 +155,7 @@ class ScreenshotTest {
                 Source("nas", "NAS", SourceType.Smb, endpoints = listOf("nas.local"), share = "roms", priority = 1),
             )
         }
-        container.settings.updatePrefs { it.copy(onboarded = true, controllerStyle = ControllerStyle.Xbox, homeLayout = HomeLayout.Carousel, raUser = "", raKeySealed = "", playerSettings = null, playerSettingsSeen = emptySet(), trustedCores = emptySet()) }
+        container.settings.updatePrefs { it.copy(onboarded = true, controllerStyle = ControllerStyle.Xbox, homeLayout = HomeLayout.Carousel, raUser = "", raKeySealed = "", launchBox = true, playerSettings = null, playerSettingsSeen = emptySet(), trustedCores = emptySet()) }
         val files = mapOf(
             "snes" to listOf("Super Mario World (USA).sfc", "Super Mario World (Europe).sfc", "Chrono Trigger (USA).sfc", "Super Metroid (Japan, USA) (En,Ja).sfc", "Donkey Kong Country (USA) (Rev 2).sfc"),
             "n64" to listOf("Super Mario 64 (USA).z64", "Mario Kart 64 (Europe).z64"),
@@ -293,15 +295,21 @@ class ScreenshotTest {
     @Config(qualifiers = "w830dp-h470dp-xhdpi")
     @Test fun onboardingRomFolderSmall() = shoot("01-onboarding-3-roms-small", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
 
-    @Test fun onboardingRomFolder() = shoot("01-onboarding-3-roms", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
+    @Test fun onboardingRomFolder() {
+        runBlocking { container.settings.updatePrefs { it.copy(romRoot = "/storage/emulated/0/ROMs") } }
+        shoot("01-onboarding-3-roms", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
+    }
 
-    @Test fun onboardingBios() = shoot("01-onboarding-4-bios", "Where Your BIOS Files Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 3) }
+    @Test fun onboardingBios() {
+        runBlocking { container.settings.updatePrefs { it.copy(biosRoot = "/storage/emulated/0/BIOS") } }
+        shoot("01-onboarding-4-bios", "Where Your BIOS Files Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 3) }
+    }
 
     /** The last page of setup: what the found consoles need is ticked, and one press installs it all. */
     @Test fun onboardingEmulators() {
         installPackage("com.android.vending")
         installedApp("com.flycast.emulator")
-        shoot("01-onboarding-6-emulators", "Emulators For Your Consoles") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
+        shoot("01-onboarding-7-emulators", "Emulators For Your Consoles") { OnboardingScreen({ _, _ -> }, {}, startPage = 6) }
         compose.onNodeWithText("Install 2 Emulators").assertExists()
         compose.onNodeWithText("Dolphin").performClick()
         compose.onNodeWithText("Install 3 Emulators").assertExists()
@@ -309,11 +317,11 @@ class ScreenshotTest {
 
     @Test fun onboardingEmulatorsSmallGerman() {
         org.robolectric.RuntimeEnvironment.setQualifiers("+de-w640dp-h320dp")
-        shoot("01-onboarding-6-emulators-small-de", "Emulatoren für deine Konsolen") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
+        shoot("01-onboarding-7-emulators-small-de", "Emulatoren für deine Konsolen") { OnboardingScreen({ _, _ -> }, {}, startPage = 6) }
     }
 
     @Test fun onboardingFindsConsoles() {
-        shoot("01-onboarding-6-finding", "Dreamcast") {
+        shoot("01-onboarding-7-finding", "Dreamcast") {
             androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 com.vincitikus.brekitt.ui.onboarding.FindingConsoles(
                     com.vincitikus.brekitt.data.library.SyncState(running = false, errors = mapOf("nas" to "Could not connect")), com.vincitikus.brekitt.ui.onboarding.rememberFoundConsoles(),
@@ -341,14 +349,14 @@ class ScreenshotTest {
         listOf("Google Play", "Website", "Skip", "Stop").forEach { compose.onNodeWithText(it).assertExists() }
         System.getenv("SCREENSHOT_DIR")?.let { dir ->
             val bitmap = compose.onAllNodes(androidx.compose.ui.test.isDialog()).onLast().captureToImage().asAndroidBitmap()
-            File(dir, "01-onboarding-7-play.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(dir, "01-onboarding-8-play.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 
     @Test fun installedInARow() {
         val step = com.vincitikus.brekitt.data.updates.InstallStep.Installed
         val items = listOf(queued("melonds", step), queued("ppsspp", step), queued("azahar", com.vincitikus.brekitt.data.updates.InstallStep.Skipped, "Cancelled"), queued("cemu", com.vincitikus.brekitt.data.updates.InstallStep.Failed, "Could not connect. Is the server on and the address right?"))
-        shootPopup("01-onboarding-7-summary", "Some Emulators Are Missing") {
+        shootPopup("01-onboarding-8-summary", "Some Emulators Are Missing") {
             com.vincitikus.brekitt.ui.onboarding.InstallQueuePopup(com.vincitikus.brekitt.data.updates.InstallQueueState(items, 3, finished = true)) {}
         }
         compose.onNodeWithText("Retry").assertExists()
@@ -359,6 +367,9 @@ class ScreenshotTest {
         runBlocking { container.settings.updatePrefs { it.copy(onboarded = false) } }
         var done = false
         shoot("01-onboarding-5-sources", "Where Your Games Come From") { OnboardingScreen({ _, _ -> }, { done = true }, startPage = 4) }
+        compose.onNodeWithText("Next").performClick()
+        // Where art comes from is asked while the consoles are being found.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Art For Your Games").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Next").performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("Next").fetchSemanticsNodes().isNotEmpty() }
         org.junit.Assert.assertFalse(done)
@@ -371,6 +382,18 @@ class ScreenshotTest {
         compose.onNodeWithText("Skip").performClick()
         compose.waitUntil(10_000) { done }
         org.junit.Assert.assertTrue(container.settings.current.prefs.onboarded)
+    }
+
+    @Test fun onboardingArt() {
+        shoot("01-onboarding-6-art", "Art For Your Games") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
+        compose.onNodeWithText("LaunchBox").performClick()
+        compose.waitUntil(5_000) { !container.settings.current.prefs.launchBox }
+        compose.onNodeWithText("ScreenScraper").assertDoesNotExist()
+    }
+
+    @Test fun onboardingArtSmallGerman() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+de-w640dp-h320dp")
+        shoot("01-onboarding-6-art-small-de", "Bilder für deine Spiele") { OnboardingScreen({ _, _ -> }, {}, startPage = 5) }
     }
 
     @Test fun onboardingSources() = shoot("01-onboarding-5-sources", "Where Your Games Come From") { OnboardingScreen({ _, _ -> }, {}, startPage = 4) }
@@ -1102,6 +1125,64 @@ class ScreenshotTest {
         shoot("02-home-continue", "Chrono Trigger") { HomeScreen({}, {}, {}, {}, {}, {}) }
     }
 
+    /** Right goes from the large game to each of the ones beside it, and never up to the buttons at the top. */
+    private fun rightInContinue(name: String) {
+        listOf("Crazy Taxi", "Super").forEach { runCatching { downloaded(it) } }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        homeWith(HomeLayout.Continue)
+        var page: String? = null
+        shoot(name, "Chrono Trigger") {
+            CompositionLocalProvider(
+                com.vincitikus.brekitt.ui.components.LocalPad provides pad, androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch,
+            ) { HomeScreen({}, {}, {}, {}, {}, {}, onOpenGame = { page = it }) }
+        }
+        // A game without a cover says its title as text, one with a cover as the picture's description.
+        fun selected() = compose.onAllNodes(androidx.compose.ui.test.isFocused()).fetchSemanticsNodes().firstNotNullOfOrNull { node ->
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.firstOrNull()?.text
+                ?: node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.firstOrNull()
+        }
+        compose.waitUntil(5_000) { selected() == "Chrono Trigger" }
+        val library = runBlocking { container.library.library.first { it != null }!! }
+        val here = runBlocking { container.consoles.first { it != null }!! }.values.flatMap { it.here }
+        val recent = continueGames(library, container.playTimes.played.value)
+        val games = (recent.take(1) + nextGames(recent, here)).map { it.title }
+        check(games.size >= 4) { games.toString() }
+        val right = games.drop(1).map { press(androidx.compose.ui.input.key.Key.DirectionRight); selected() }
+        org.junit.Assert.assertEquals(games.drop(1), right)
+        // At the end the selector stays, and does not go up to the buttons at the top.
+        press(androidx.compose.ui.input.key.Key.DirectionRight)
+        org.junit.Assert.assertEquals(games.last(), selected())
+        org.junit.Assert.assertNull(page)
+        press(com.vincitikus.brekitt.ui.components.PadButton.L3)
+        org.junit.Assert.assertEquals(games.last(), library.byKey[page]?.title)
+        val left = games.dropLast(1).map { press(androidx.compose.ui.input.key.Key.DirectionLeft); selected() }
+        org.junit.Assert.assertEquals(games.dropLast(1).reversed(), left)
+        press(androidx.compose.ui.input.key.Key.DirectionLeft)
+        org.junit.Assert.assertEquals(games.first(), selected())
+        // Up still reaches them, and down the consoles.
+        press(androidx.compose.ui.input.key.Key.DirectionUp)
+        check(selected() !in games) { selected().toString() }
+        press(androidx.compose.ui.input.key.Key.DirectionDown)
+        check(selected() in games) { selected().toString() }
+        press(androidx.compose.ui.input.key.Key.DirectionDown)
+        // On a phone the other games stand below the large one, before the consoles.
+        if (selected() in games) press(androidx.compose.ui.input.key.Key.DirectionDown)
+        check(selected() !in games) { selected().toString() }
+    }
+
+    @Test fun gamesOnTheDeviceFollowThePlayedOnesInContinue() {
+        val games = runBlocking { container.library.library.first { it?.games?.isNotEmpty() == true }!! }.games.distinctBy { it.key }.take(5)
+        val played = listOf(games[3], games[1])
+        org.junit.Assert.assertEquals(listOf(games[1]) + listOf(games[0], games[2]).sortedBy { it.title.lowercase() }, nextGames(played, listOf(games[0], games[1], games[2], games[3])))
+        org.junit.Assert.assertEquals(emptyList<Any>(), nextGames(played.take(1), emptyList()))
+    }
+
+    @Test fun rightInContinueGoesToTheNextGame() = rightInContinue("02-home-continue-right")
+
+    @Test @Config(qualifiers = "w640dp-h360dp-xhdpi") fun rightInContinueOnASmallScreen() = rightInContinue("02-home-continue-right-small")
+
+    @Test @Config(qualifiers = "w400dp-h850dp-xhdpi") fun rightInContinueOnAPhone() = rightInContinue("02-home-continue-right-phone")
+
     @Test fun homeSideList() {
         homeWith(com.vincitikus.brekitt.data.settings.HomeLayout.SideList)
         shoot("02-home-side-list", "Super Nintendo") { HomeScreen({}, {}, {}, {}, {}, {}) }
@@ -1769,8 +1850,10 @@ class ScreenshotTest {
         var page: String? = null
         console("31-console-titles", "4 Installed", GameView.Titles, onGame = { page = it }) { shop = true }
         compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
-        // Right opens the page of the game in the middle.
+        // Right stays where it is, L3 opens the page of the game in the middle.
         press(androidx.compose.ui.input.key.Key.DirectionRight)
+        org.junit.Assert.assertNull(page)
+        press(com.vincitikus.brekitt.ui.components.PadButton.L3)
         org.junit.Assert.assertEquals(chronoKey, page)
         press(androidx.compose.ui.input.key.Key.DirectionUp)
         org.junit.Assert.assertTrue("Shop" in focusedTexts())
@@ -1793,8 +1876,27 @@ class ScreenshotTest {
     @Test fun consoleCartridges() {
         installSnes()
         listOf("Chrono Trigger (USA).sfc", "Super Mario World (USA).sfc").forEach { pick(com.vincitikus.brekitt.data.art.ArtKey.game(GameEntity.keyOf("snes", it)), ArtKind.Cartridge, picture("cart", cartridge = true)) }
-        console("33-console-cartridges", "Super Metroid", GameView.Cartridges)
+        var page: String? = null
+        console("33-console-cartridges", "Super Metroid", GameView.Cartridges, onGame = { page = it })
         save("33-console-cartridges")
+        compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
+        press(com.vincitikus.brekitt.ui.components.PadButton.L3)
+        org.junit.Assert.assertEquals(chronoKey, page)
+    }
+
+    /** Every built-in cartridge, card, disc, disk and tape with art on it. */
+    @Test fun everyCartridge() {
+        val art = picture("hills")
+        shoot("37-every-cartridge", "Lynx") {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(12)) {
+                items(com.vincitikus.brekitt.ui.console.Cartridge.entries.size) { at ->
+                    val one = com.vincitikus.brekitt.ui.console.Cartridge.entries[at]
+                    val game = com.vincitikus.brekitt.data.library.LibraryGame(one.name, "", "", one.name, one.name, "a.bin", art, 0, emptyList(), emptyList(), null, false, emptyList(), false)
+                    com.vincitikus.brekitt.ui.console.CartridgePicture(one, game, Modifier.padding(8.dp))
+                }
+            }
+        }
+        save("37-every-cartridge")
     }
 
     /** With nothing installed the shop is the only card, and it is selected. */
@@ -1842,9 +1944,12 @@ class ScreenshotTest {
         compose.onNode(inPopup("Add To Favorites")).performClick()
         compose.waitUntil(5_000) { chronoKey in container.library.favorites.value }
         compose.onNode(inPopup("Edit Art")).performClick()
-        shootPopup("36-game-art", "Get Missing Art")
+        shootPopup("36-game-art", "LaunchBox")
+        compose.onNode(inPopup("ScreenScraper")).assertDoesNotExist()
+        compose.onNode(inPopup("Get Art")).performClick()
+        shootPopup("36-game-get-art", "A Folder On This Device")
         press(com.vincitikus.brekitt.ui.components.PadButton.R1)
-        compose.onNode(inPopup("Get Missing Art")).performClick()
+        compose.onNode(inPopup("SteamGridDB")).performClick()
         // There is no key yet, so it is asked for first.
         compose.waitUntil(5_000) { compose.onAllNodesWithText("steamgriddb.com/profile", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }

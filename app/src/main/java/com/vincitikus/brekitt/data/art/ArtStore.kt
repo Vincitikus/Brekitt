@@ -71,6 +71,9 @@ class ArtStore(
         return fetch(key, url, null) ?: throw IOException("The server sent no picture.")
     }
 
+    /** Whether the picture is on the device. */
+    suspend fun has(url: String): Boolean = withContext(Dispatchers.IO) { readNote(keyOf(url))?.let { it.missingSince == null } == true }
+
     /** Puts the picture on the device without showing it, and says whether it is there now. */
     suspend fun keep(url: String): Kept = try {
         val key = keyOf(url)
@@ -136,7 +139,7 @@ class ArtStore(
                 Note(version, response.header("ETag"), response.header("Last-Modified")) to source.readByteArray()
             }
         } ?: return null
-        val kept = shrinking.withPermit { withContext(drawing) { ArtShrinker.shrink(raw) } }
+        val kept = shrinking.withPermit { withContext(drawing) { ArtShrinker.shrink(raw, cutOut = Paper.Shape.of(url)) } }
             ?: throw IOException("The server's answer is not a picture.")
         withContext(Dispatchers.IO) { write(key, note, kept) }
         return kept

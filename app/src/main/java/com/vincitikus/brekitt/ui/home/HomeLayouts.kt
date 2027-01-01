@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,7 @@ import com.vincitikus.brekitt.data.download.RomStorage
 import com.vincitikus.brekitt.data.emulators.AndroidGames
 import com.vincitikus.brekitt.data.emulators.EmulatorCatalog
 import com.vincitikus.brekitt.data.emulators.InstalledEmulator
+import com.vincitikus.brekitt.data.emulators.RetroArchGames
 import com.vincitikus.brekitt.data.library.Library
 import com.vincitikus.brekitt.data.library.LibraryGame
 import com.vincitikus.brekitt.data.library.LibrarySystem
@@ -96,9 +98,13 @@ val HomeLayout.label: Int
     }
 
 /** The games to go on with: the last played first, newest sitting first. Games no source lists any more are left out. */
-fun continueGames(library: Library, played: Map<String, Played>, limit: Int = 4): List<LibraryGame> =
+fun continueGames(library: Library, played: Map<String, Played>, limit: Int = 12): List<LibraryGame> =
     played.entries.filter { it.value.lastPlayedAt > 0 }.sortedByDescending { it.value.lastPlayedAt }
         .mapNotNull { library.byKey[it.key] }.take(limit)
+
+/** What stands beside the last played game: the ones played before it, then games on this device that were not played yet. */
+fun nextGames(played: List<LibraryGame>, here: List<LibraryGame>, limit: Int = 12): List<LibraryGame> =
+    (played.drop(1) + (here - played.toSet()).sortedBy { it.title.lowercase() }).distinctBy { it.key }.take(limit)
 
 /**
  * Starts [game] at once when it is on this device and there is no doubt about its emulator.
@@ -116,8 +122,11 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
     val file = withContext(Dispatchers.IO) {
         game.fileHere(container.settings.current)?.let { EmulatorCatalog.playFile(it, game.system) }
     } ?: return false
+    val retroArch = with.emulator.id == "retroarch"
+    if (retroArch) withContext(Dispatchers.IO) { RetroArchGames.placeBios(container.settings.current, game.system) }
     if (container.missingCore(with, game.system, file) != null) return false
-    return runCatching { with.start(context, file, game.system) }
+    val given = if (retroArch) withContext(Dispatchers.IO) { RetroArchGames.prepare(game.system, file) } else file
+    return runCatching { with.start(context, given, game.system) }
         .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }
         .onSuccess {
             AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName}) from the home screen")
@@ -162,24 +171,31 @@ fun HomeContinue(
 ) {
     val container = LocalContainer.current
     val played by container.playTimes.played.collectAsState()
+    val consoles by container.consoles.collectAsState()
     val recent = remember(library, played) { continueGames(library, played) }
+    val next = remember(recent, consoles) { nextGames(recent, consoles.orEmpty().values.flatMap { it.here }) }
     val first = remember { FocusRequester() }
+    // The game after the large one. On a narrow screen it stands below it, and right goes there all the same.
+    val second = remember { FocusRequester() }
     val keys = keysInUse()
     LaunchedEffect(recent.isEmpty(), keys) { first.takePageFocus() }
     val play = rememberPlayer(onOpenGame)
 
     Column(Modifier.fillMaxSize().padding(top = 4.dp, bottom = systemBarHeight() + 34.dp)) {
         recent.firstOrNull()?.let { game ->
-            Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            val large: @Composable () -> Unit = {
                 val shape = RoundedCornerShape(14.dp)
                 CoverImage(
                     game.coverUrl, game.title,
-                    Modifier.fillMaxHeight().aspectRatio(0.72f).focusRequester(first)
+                    Modifier.fillMaxHeight().aspectRatio(0.72f, matchHeightConstraintsFirst = true).focusRequester(first)
+                        .focusProperties { if (next.isNotEmpty()) right = second }
                         .onFocusChanged { if (it.hasFocus) onFocus(game.key) }
                         .neonClickable(shape, onLongClick = { onMenu(game.key) }) { play(game) }
                         .clip(shape).background(Neon.Panel),
                 )
-                Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+            }
+            val about: @Composable (Modifier) -> Unit = { modifier ->
+                Column(modifier.padding(horizontal = 16.dp)) {
                     SectionTitle(str(R.string.layout_continue), Modifier.padding(top = 0.dp))
                     Text(game.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineSmall)
                     val times = played[game.key]
@@ -191,16 +207,37 @@ fun HomeContinue(
                         color = Neon.TextDim, maxLines = 2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                Row(Modifier.fillMaxHeight(0.7f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    recent.drop(1).forEach { other ->
+            }
+            val others: @Composable (Modifier, PaddingValues) -> Unit = { modifier, edges ->
+                LazyRow(modifier, contentPadding = edges, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    items(next, key = { it.key }) { other ->
                         CoverImage(
                             other.coverUrl, other.title,
-                            Modifier.fillMaxHeight().aspectRatio(0.72f)
+                            Modifier.fillMaxHeight().aspectRatio(0.72f, matchHeightConstraintsFirst = true)
+                                .then(if (other === next.first()) Modifier.focusRequester(second).focusProperties { left = first } else Modifier)
                                 .onFocusChanged { if (it.hasFocus) onFocus(other.key) }.neonClickable(RoundedCornerShape(10.dp), onLongClick = { onMenu(other.key) }) { play(other) }
-                                
                                 .clip(RoundedCornerShape(10.dp)).background(Neon.Panel),
                         )
                     }
+                }
+            }
+            // Left and right stay among the games: at either end the selector must not jump to a button at the top.
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().weight(1f).focusProperties {
+                    onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
+                }.focusGroup(),
+            ) {
+                val room = maxHeight
+                if (maxWidth < 600.dp) Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                    Row(Modifier.fillMaxWidth().height(minOf(room * 0.55f, 250.dp)).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        large()
+                        about(Modifier.weight(1f))
+                    }
+                    if (next.isNotEmpty()) others(Modifier.fillMaxWidth().height(minOf(room * 0.45f, 210.dp)).padding(top = 14.dp, bottom = 8.dp), PaddingValues(horizontal = 24.dp, vertical = 3.dp))
+                } else Row(Modifier.fillMaxSize().padding(start = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    large()
+                    about(Modifier.weight(1f))
+                    if (next.isNotEmpty()) others(Modifier.weight(1.6f).fillMaxHeight(0.7f), PaddingValues(start = 4.dp, end = 24.dp, top = 3.dp, bottom = 3.dp))
                 }
             }
         }

@@ -7,7 +7,6 @@ import com.vincitikus.brekitt.data.emuready.SettingsTrial
 import com.vincitikus.brekitt.ui.components.requestPageFocus
 import android.content.Context
 import android.content.Intent
-import android.os.Environment
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.horizontalScroll
@@ -95,12 +94,10 @@ import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.TextInputDialog
 import com.vincitikus.brekitt.data.emulators.InstalledEmulator
 import com.vincitikus.brekitt.data.emulators.EmulatorCatalog
-import com.vincitikus.brekitt.data.emulators.EmulatorBios
-import com.vincitikus.brekitt.data.bios.BiosStorage
 import com.vincitikus.brekitt.data.emulators.AndroidGames
 import com.vincitikus.brekitt.data.emulators.AndroidPackage
 import com.vincitikus.brekitt.data.emulators.IisuShortcuts
-import com.vincitikus.brekitt.data.emulators.RetroArchOptions
+import com.vincitikus.brekitt.data.emulators.RetroArchGames
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.data.db.DownloadEntity
 import com.vincitikus.brekitt.data.db.DownloadStatus
@@ -369,21 +366,14 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
             val file = withContext(Dispatchers.IO) {
                 game.fileHere(container.settings.current)?.let { EmulatorCatalog.playFile(it, game.system) }
             }
-            // The better Saturn core needs the console's BIOS, so one the app has already is put in its place first.
-            if (with.emulator.id == "retroarch" && game.system == "saturn") withContext(Dispatchers.IO) {
-                val shared = Environment.getExternalStorageDirectory()
-                if (!EmulatorBios.hasSaturnBios(shared)) runCatching { EmulatorBios.copyToRetroArch(game.system, BiosStorage.systemDir(container.settings.current, game.system), shared) }
-                    .onFailure { AppLog.warn("Play", "The BIOS could not be copied into RetroArch", it) }
-            }
+            val retroArch = with.emulator.id == "retroarch"
+            if (retroArch) withContext(Dispatchers.IO) { RetroArchGames.placeBios(container.settings.current, game.system) }
             container.missingCore(with, game.system, file)?.let { missing ->
                 missingCore.value = missing
                 return@launch
             }
-            if (with.emulator.id == "retroarch") withContext(Dispatchers.IO) {
-                runCatching { EmulatorCatalog.retroArchCore(game.system, file)?.let { RetroArchOptions.prepare(it, Environment.getExternalStorageDirectory()) } }
-                    .onFailure { AppLog.warn("Play", "RetroArch's core options could not be written", it) }
-            }
-            val started = file != null && runCatching { with.start(context, file, game.system) }
+            val given = if (retroArch && file != null) withContext(Dispatchers.IO) { RetroArchGames.prepare(game.system, file) } else file
+            val started = given != null && runCatching { with.start(context, given, game.system) }
                 .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }.isSuccess
             if (started) {
                 AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName})")

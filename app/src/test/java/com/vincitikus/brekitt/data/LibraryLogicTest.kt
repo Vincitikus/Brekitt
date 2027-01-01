@@ -176,6 +176,9 @@ class LibraryLogicTest {
             "wiiu/Kart/meta/meta.xml",
             "ps3/Racer/PS3_GAME/USRDIR/EBOOT.BIN",
             "ps3/Racer/PS3_DISC.SFB",
+            "quake2/Quake II/baseq2/pak0.pak",
+            "scummvm/Island/Island.scummvm",
+            "scummvm/Island/monkey.000",
             "psp/ULUS1/EBOOT.PBP",
             "psp/ULUS2/EBOOT.PBP",
         )
@@ -185,6 +188,8 @@ class LibraryLogicTest {
         assertEquals("xbox360/Halo", xbox.getValue("Halo").path)
         assertEquals(listOf("Kart" to true), FolderScanner.scan(files, "wiiu").map { it.name to it.isDirectory })
         assertEquals(listOf("Racer" to true), FolderScanner.scan(files, "ps3").map { it.name to it.isDirectory })
+        assertEquals(listOf("Quake II" to true), FolderScanner.scan(files, "quake2").map { it.name to it.isDirectory })
+        assertEquals(listOf("Island" to true), FolderScanner.scan(files, "scummvm").map { it.name to it.isDirectory })
         // A program file alone in its folder is listed as before, as that file.
         assertEquals(listOf("EBOOT.PBP", "EBOOT.PBP"), FolderScanner.scan(files, "psp").map { it.name })
     }

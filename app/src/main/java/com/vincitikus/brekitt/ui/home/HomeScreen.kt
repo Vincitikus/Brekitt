@@ -136,6 +136,7 @@ fun HomeScreen(
             PadButton.Y -> onSearch()
             PadButton.X -> views = true
             PadButton.Select -> openMenu(focused)
+            PadButton.L3 -> (on as? CardTarget.Game)?.let { card -> onOpenGame(card.game.key) }
             else -> Unit
         }
     }
@@ -219,6 +220,7 @@ fun HomeScreen(
                     Hint(PadButton.Y, str(R.string.search)),
                     Hint(PadButton.X, str(R.string.views)),
                     on?.let { Hint(PadButton.Select, str(if (it is CardTarget.Game) R.string.edit_game else R.string.edit_console)) },
+                    Hint(PadButton.L3, str(R.string.game_info)).takeIf { on is CardTarget.Game },
                     Hint(PadButton.R3, str(R.string.downloads_title)),
                     Hint(PadButton.Start, str(R.string.hint_menu)),
                 ),

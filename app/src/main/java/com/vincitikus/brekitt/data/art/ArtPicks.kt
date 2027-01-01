@@ -54,6 +54,9 @@ class ArtPicks(private val file: File, private val pictures: File) {
         target.path
     }
 
+    /** The same for one of many pictures: made as small as those from the web. */
+    suspend fun keepSmall(file: File): String = keep((withContext(Dispatchers.Default) { ArtShrinker.shrink(file.readBytes()) } ?: throw java.io.IOException("Not a picture: ${file.name}")).inputStream())
+
     private suspend fun change(transform: (Map<String, Map<ArtKind, String>>) -> Map<String, Map<ArtKind, String>>) = lock.withLock {
         val before = _choices.value.map
         val after = transform(before).filterValues { it.isNotEmpty() }
