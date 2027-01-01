@@ -67,6 +67,7 @@ import com.vincitikus.brekitt.data.settings.ControllerStyle
 import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.SettingRow
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.settings.ArtSourceRows
 import com.vincitikus.brekitt.ui.settings.BiosFolderRow
 import com.vincitikus.brekitt.ui.settings.FileAccess
 import com.vincitikus.brekitt.ui.settings.RomFolderRow
@@ -83,14 +84,17 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** Number of pages in the first-run wizard. */
-const val OnboardingPages = 6
+const val OnboardingPages = 7
+
+/** Where art comes from. The first sync runs behind it already, and finding art with it. */
+const val ArtPage = 5
 
 /** The last page: the first sync finds the consoles, then their emulators are installed. */
-const val EmulatorsPage = 5
+const val EmulatorsPage = 6
 
 /**
  * First run, one page per step: what Android has to allow, controller buttons, the ROM folder, the BIOS folder,
- * where games come from, and the emulators for the consoles found there. [startPage] is zero-based.
+ * where games come from, where their art comes from, and the emulators for the consoles found there. [startPage] is zero-based.
  */
 @Composable
 fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: () -> Unit, startPage: Int = 0) {
@@ -134,7 +138,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
         }
     }
 
-    /** Goes on to the emulators. With no source yet (or when asked), the ROM folder itself becomes one. */
+    /** Starts the first sync and goes on. With no source yet (or when asked), the ROM folder itself becomes one. */
     fun findConsoles(addLocal: Boolean) {
         scope.launch {
             if (addLocal || container.settings.current.sources.isEmpty()) {
@@ -142,7 +146,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
             }
             container.sync.start()
             finding = true
-            page = EmulatorsPage
+            page = ArtPage
         }
     }
 
@@ -154,7 +158,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
             }.onSuccess {
                 container.sync.start()
                 finding = true
-                page = EmulatorsPage
+                page = ArtPage
             }.onFailure { error = context.getString(R.string.import_failed, it.friendlyMessage(context)) }
         }
     }
@@ -182,6 +186,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                 2 -> R.string.setup_games_saved
                 3 -> R.string.setup_bios_saved
                 4 -> R.string.setup_sources
+                ArtPage -> R.string.setup_art
                 else -> if (finding) R.string.setup_finding else R.string.setup_emulators
             }
             Text(
@@ -203,6 +208,10 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                             FolderLayout(str(R.string.setup_roms_layout_text), "roms", str(R.string.setup_layout_games))
                         }
                         3 -> BiosPage()
+                        ArtPage -> {
+                            Text(str(R.string.setup_art_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
+                            ArtSourceRows()
+                        }
                         EmulatorsPage -> if (finding) FindingConsoles(sync, consoles) else EmulatorList(choices, ticked.map { it.state.app.id }.toSet(), Modifier.weight(1f), nextFocus) {
                             if (it.state.installed == null) chosen = chosen + (it.state.app.id to (it !in ticked))
                         }
@@ -224,7 +233,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                 Spacer(Modifier.weight(1f))
                 val focused = Modifier.focusRequester(nextFocus)
                 when {
-                    page < EmulatorsPage - 1 -> WizardButton(str(R.string.action_next), primary = true, modifier = focused) { page++ }
+                    page < ArtPage - 1 || page == ArtPage -> WizardButton(str(R.string.action_next), primary = true, modifier = focused) { page++ }
                     page < EmulatorsPage -> WizardButton(str(R.string.action_next), primary = true, modifier = focused) { findConsoles(addLocal = false) }
                     finding -> {
                         if (!sync.running && sync.errors.isNotEmpty()) {

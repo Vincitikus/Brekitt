@@ -71,7 +71,7 @@ data class UserPrefs(
     val simultaneousDownloads: Int = 2,
     /** Hold downloads back while the device is hot. */
     val slowWhenHot: Boolean = true,
-    /** Fetch the covers of the whole library ahead of time, on Wi-Fi. */
+    /** Find and fetch the art of the whole library ahead of time, on Wi-Fi. */
     val autoCovers: Boolean = true,
     /** How often the app was opened since it last synced because of an opening. */
     val opensSinceSync: Int = 0,
@@ -127,6 +127,11 @@ data class UserPrefs(
     val gameEmulators: Map<String, String> = emptyMap(),
     /** The key for pictures from SteamGridDB, sealed like the others. */
     val sgdbKeySealed: String = "",
+    /** Whether LaunchBox fills in what the games' own sources have no pictures of. */
+    val launchBox: Boolean = true,
+    /** The account at ScreenScraper; empty for none. */
+    val ssUser: String = "",
+    val ssPasswordSealed: String = "",
     /** Which pictures the last sync knew to read. */
     val artVersion: Int = 0,
     /** Whether settings other players use may be looked up on EmuReady. Null until the user was asked. */
@@ -247,6 +252,13 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val se
     val artKey: String? get() = current.prefs.sgdbKeySealed.takeIf { it.isNotEmpty() }?.let(secrets::decrypt)?.takeIf { it.isNotEmpty() }
 
     suspend fun setArtKey(key: String) = updatePrefs { it.copy(sgdbKeySealed = if (key.isEmpty()) "" else secrets.encrypt(key)) }
+
+    val screenScraperPassword: String? get() = current.prefs.ssPasswordSealed.takeIf { it.isNotEmpty() }?.let(secrets::decrypt)?.takeIf { it.isNotEmpty() }
+
+    /** Saves the ScreenScraper account; blank values remove it. */
+    suspend fun setScreenScraper(user: String, password: String) = updatePrefs {
+        it.copy(ssUser = user, ssPasswordSealed = if (password.isEmpty()) "" else secrets.encrypt(password))
+    }
 
     /** Wipes every preference and source. */
     suspend fun clear() {

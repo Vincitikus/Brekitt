@@ -2,6 +2,8 @@
 <resources>
     <string name="about_art">パッケージ画像</string>
     <string name="about_art_detail">カバーはRomMサーバーから、他のソースではlibretro thumbnailsプロジェクトから取得します。</string>
+    <string name="about_cartridges">カートリッジとディスク</string>
+    <string name="about_cartridges_detail">Retro Media のイラストです。ライセンスと変更点は github.com/Vincitikus/Brekitt の docs/CARTRIDGES.md にあります。</string>
     <string name="about_logos">本体ロゴ</string>
     <string name="about_logos_detail">HVR88 による Monochrome Gaming Logos (github.com/HVR88/Monochrome-Gaming-Logos)。 RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">バージョン %1$s</string>
@@ -181,13 +183,13 @@
     <string name="detail_screenshots">スクリーンショット</string>
     <string name="download_all">すべてダウンロード</string>
     <string name="download_all_sure">ソースにあるすべてのゲームをダウンロードしてもよろしいですか？</string>
-    <string name="auto_covers">カバーの自動取得</string>
-    <string name="auto_covers_detail">Wi-Fi 接続時のみ、ライブラリのカバーをバックグラウンドで取得します。</string>
-    <string name="download_covers">すべてのカバーをダウンロード</string>
-    <string name="download_covers_detail">カバー画像を端末に保存し、オフラインでも表示できるようにします。</string>
-    <string name="download_covers_progress">カバー %1$d / %2$d</string>
+    <string name="auto_covers">画像の自動取得</string>
+    <string name="auto_covers_detail">Wi-Fi 接続時のみ、ゲームのカバー、タイトル、背景をバックグラウンドで取得します。</string>
+    <string name="download_covers">すべての画像をダウンロード</string>
+    <string name="download_covers_detail">ゲームの画像を端末に保存し、オフラインでも表示できるようにします。</string>
+    <string name="download_covers_progress">画像 %1$d / %2$d</string>
     <string name="saved_pictures">保存した画像</string>
-    <string name="saved_pictures_confirm">カバーなどの画像をこの端末から削除します。サーバーに接続できれば、閲覧時に再び保存されます。カバーの自動取得はオフになります。</string>
+    <string name="saved_pictures_confirm">カバーなどの画像をこの端末から削除します。サーバーに接続できれば、閲覧時に再び保存されます。画像の自動取得はオフになります。</string>
     <string name="saved_pictures_delete">画像を削除</string>
     <string name="saved_pictures_detail">この端末に %1$s</string>
     <string name="download_retrying">再試行中（%1$d / %2$d）…</string>
@@ -669,4 +671,26 @@
     <plurals name="queue_install">
         <item quantity="other">%1$d個をインストール</item>
     </plurals>
+    <string name="get_art">画像を取得</string>
+    <string name="get_art_detail">このゲーム、または機種全体</string>
+    <string name="get_art_detail_console">この機種の全ゲーム</string>
+    <string name="get_art_this_game">このゲーム</string>
+    <string name="get_art_console">%1$s すべて</string>
+    <string name="art_launchbox_detail">タイトル、背景、カバー、カートリッジ、ケース。アカウント不要</string>
+    <string name="art_screenscraper_detail">タイトル、背景、カバー、カートリッジ、ケース</string>
+    <string name="art_steamgriddb_detail">タイトル、背景、カバー</string>
+    <string name="art_folder">この端末のフォルダー</string>
+    <string name="art_folder_detail">ゲームと同じ名前の画像</string>
+    <string name="art_replace">既存の画像を置き換える</string>
+    <string name="art_replace_detail">オフの場合、足りないものだけ追加します</string>
+    <string name="art_stop">停止</string>
+    <string name="art_stopped">停止しました。%1$d 枚追加</string>
+    <string name="art_case">ケース</string>
+    <string name="screenscraper_user">ユーザー名</string>
+    <string name="screenscraper_password">パスワード</string>
+    <string name="screenscraper_hint">screenscraper.fr の無料アカウントでログインしてください</string>
+    <string name="screenscraper_refused">ScreenScraper がこのユーザー名とパスワードを受け付けませんでした。</string>
+    <string name="screenscraper_sign_out">ログアウト</string>
+    <string name="setup_art">ゲームの画像</string>
+    <string name="setup_art_text">自分のサーバーの画像が優先されます。足りないものは、ゲーム機の検索中にバックグラウンドでここから補います。</string>
 </resources>

@@ -2,6 +2,8 @@
 <resources>
     <string name="about_art">Capas</string>
     <string name="about_art_detail">As capas vêm do seu servidor RomM ou, para outras fontes, do projeto libretro thumbnails.</string>
+    <string name="about_cartridges">Cartuchos e discos</string>
+    <string name="about_cartridges_detail">Desenhos do Retro Media. A licença e as mudanças estão em docs/CARTRIDGES.md em github.com/Vincitikus/Brekitt.</string>
     <string name="about_logos">Logotipos dos consoles</string>
     <string name="about_logos_detail">Monochrome Gaming Logos por HVR88 (github.com/HVR88/Monochrome-Gaming-Logos). RetroArch Assets, libretro (github.com/libretro/retroarch-assets), CC BY 4.0.</string>
     <string name="about_version">Versão %1$s</string>
@@ -181,13 +183,13 @@
     <string name="detail_screenshots">Capturas de tela</string>
     <string name="download_all">Baixar tudo</string>
     <string name="download_all_sure">Tem certeza de que deseja baixar todos os jogos das suas fontes?</string>
-    <string name="auto_covers">Capas automáticas</string>
-    <string name="auto_covers_detail">Baixa as capas da sua biblioteca em segundo plano, só no Wi-Fi.</string>
-    <string name="download_covers">Baixar todas as capas</string>
-    <string name="download_covers_detail">Mantém as capas neste dispositivo para navegar offline.</string>
-    <string name="download_covers_progress">%1$d de %2$d capas</string>
+    <string name="auto_covers">Arte automática</string>
+    <string name="auto_covers_detail">Busca capas, títulos e fundos para seus jogos em segundo plano, só no Wi-Fi.</string>
+    <string name="download_covers">Baixar toda a arte</string>
+    <string name="download_covers_detail">Mantém a arte dos seus jogos neste dispositivo para navegar offline.</string>
+    <string name="download_covers_progress">%1$d de %2$d imagens</string>
     <string name="saved_pictures">Imagens salvas</string>
-    <string name="saved_pictures_confirm">As capas e outras imagens são apagadas deste dispositivo. Elas voltam ao navegar, enquanto o servidor estiver acessível. As capas automáticas são desativadas.</string>
+    <string name="saved_pictures_confirm">As capas e outras imagens são apagadas deste dispositivo. Elas voltam ao navegar, enquanto o servidor estiver acessível. A arte automática é desativada.</string>
     <string name="saved_pictures_delete">Apagar imagens</string>
     <string name="saved_pictures_detail">%1$s neste dispositivo</string>
     <string name="download_retrying">Tentando de novo (%1$d de %2$d)…</string>
@@ -677,4 +679,26 @@
         <item quantity="one">Instalar %1$d emulador</item>
         <item quantity="other">Instalar %1$d emuladores</item>
     </plurals>
+    <string name="get_art">Obter arte</string>
+    <string name="get_art_detail">Para este jogo ou o console inteiro</string>
+    <string name="get_art_detail_console">Para todos os jogos deste console</string>
+    <string name="get_art_this_game">Este jogo</string>
+    <string name="get_art_console">Tudo: %1$s</string>
+    <string name="art_launchbox_detail">Títulos, fundos, capas, cartuchos e caixas. Sem conta</string>
+    <string name="art_screenscraper_detail">Títulos, fundos, capas, cartuchos e caixas</string>
+    <string name="art_steamgriddb_detail">Títulos, fundos e capas</string>
+    <string name="art_folder">Uma pasta neste dispositivo</string>
+    <string name="art_folder_detail">Imagens com o nome dos seus jogos</string>
+    <string name="art_replace">Substituir a arte existente</string>
+    <string name="art_replace_detail">Se desativado, só adiciona o que falta</string>
+    <string name="art_stop">Parar</string>
+    <string name="art_stopped">Parado. %1$d imagens adicionadas</string>
+    <string name="art_case">Caixa</string>
+    <string name="screenscraper_user">Nome de usuário</string>
+    <string name="screenscraper_password">Senha</string>
+    <string name="screenscraper_hint">Entre com sua conta gratuita do screenscraper.fr</string>
+    <string name="screenscraper_refused">O ScreenScraper não aceitou este nome e senha.</string>
+    <string name="screenscraper_sign_out">Sair</string>
+    <string name="setup_art">Arte para seus jogos</string>
+    <string name="setup_art_text">A arte do seu servidor vem primeiro. Estas fontes completam o que falta em segundo plano enquanto seus consoles são encontrados.</string>
 </resources>

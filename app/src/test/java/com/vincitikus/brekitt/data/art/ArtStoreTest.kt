@@ -25,6 +25,7 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import kotlin.math.hypot
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -110,11 +112,76 @@ class ArtStoreTest {
     }
 
     @Test fun seeThroughPartsStaySeeThrough() = runBlocking {
-        picture = art(800, 800, clear = true)
+        val random = Random(2)
+        val disc = Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888)
+        // A disc: its corners and the hole in the middle are clear.
+        for (x in 0 until 500) for (y in 0 until 500) if (Math.hypot(x - 250.0, y - 250.0) in 60.0..250.0) disc.setPixel(x, y, random.nextInt() or 0xFF000000.toInt())
+        picture = ByteArrayOutputStream().also { disc.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         val kept = store().load(cover())
         val bitmap = BitmapFactory.decodeByteArray(kept, 0, kept.size)
-        assertEquals(0, Color.alpha(bitmap.getPixel(10, 400)))
-        assertEquals(255, Color.alpha(bitmap.getPixel(700, 400)))
+        assertEquals(0, Color.alpha(bitmap.getPixel(5, 5)))
+        assertEquals(0, Color.alpha(bitmap.getPixel(250, 250)))
+        assertEquals(255, Color.alpha(bitmap.getPixel(250, 100)))
+    }
+
+    /** Makers of cut-out pictures leave all kinds of room around them. */
+    @Test fun anEmptyEdgeIsCutOff() {
+        val noise = Random(1)
+        val bitmap = Bitmap.createBitmap(600, 500, Bitmap.Config.ARGB_8888)
+        for (x in 100 until 400) for (y in 50 until 250) bitmap.setPixel(x, y, noise.nextInt() or 0xFF000000.toInt())
+        val raw = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val small = ArtShrinker.shrink(raw)!!
+        val size = android.graphics.BitmapFactory.decodeByteArray(small, 0, small.size)
+        assertEquals(300 to 200, size.width to size.height)
+    }
+
+    private fun scan(width: Int, height: Int, paint: (Int, Int) -> Int) = IntArray(width * height) { paint(it % width, it / width) or (0xff shl 24) }
+
+    @Test fun discIsCutRoundWithItsHole() {
+        val disc = scan(140, 100) { x, y -> if (hypot(x - 69.5, y - 49.5) < 50) 0x303080 else 0xfafafa }
+        assertEquals(Paper.Area(20, 0, 100, 100), Paper.clear(disc, 140, 100, Paper.Shape.Disc))
+        assertEquals(0, disc[20])
+        assertEquals(0, disc[50 * 140 + 70])
+        assertEquals(0xff303080.toInt(), disc[30 * 140 + 70])
+    }
+
+    /** As the scans of Switch games are: cut to the card, with gray paper left in the corners. */
+    @Test fun gameCardLosesItsCorners() {
+        val card = scan(134, 200) { _, _ -> 0x505050 }
+        assertEquals(Paper.Area(0, 0, 134, 200), Paper.clear(card, 134, 200, Paper.Shape.Card))
+        for (corner in listOf(0, 133, 199 * 134, 200 * 134 - 1)) assertEquals(0, card[corner])
+        assertEquals(0xff505050.toInt(), card[100 * 134])
+    }
+
+    @Test fun cartridgeIsCutWhereItsEdgeIsClear() {
+        // A step at the lower left, as on a Famicom cartridge.
+        val cartridge = scan(200, 120) { x, y -> if (x < 20 && y > 100) 0xf0f0f0 else 0xa02020 }
+        assertEquals(Paper.Area(0, 0, 200, 120), Paper.clear(cartridge, 200, 120, Paper.Shape.Any))
+        assertEquals(0, cartridge[110 * 200 + 5])
+        assertEquals(0xffa02020.toInt(), cartridge[60 * 200 + 5])
+        assertEquals(0xffa02020.toInt(), cartridge[0])
+    }
+
+    @Test fun pictureStaysWhenItsEdgeIsNotClear() {
+        val gray = scan(200, 120) { x, y -> if (x < 20 && y > 100) 0xb0b0b0 else 0xa0a0a0 }
+        val wide = scan(200, 120) { _, y -> if (y < 60) 0x101010 else 0x303080 }
+        for (picture in listOf(gray, wide)) {
+            val before = picture.copyOf()
+            for (shape in Paper.Shape.entries) assertNull(Paper.clear(picture, 200, 120, shape))
+            assertArrayEquals(before, picture)
+        }
+    }
+
+    @Test fun addressSaysHowAPictureIsCut() {
+        for (shape in Paper.Shape.entries) assertEquals(shape, Paper.Shape.of("https://host/a.jpg" + shape.mark))
+        assertNull(Paper.Shape.of("https://host/a.jpg"))
+    }
+
+    /** Only for looking at: cuts the pictures in the folder CUT_IN, named <shape>-<anything>.jpg, and puts them next to it. */
+    @Test fun realScans() {
+        val files = System.getenv("CUT_IN")?.let { java.io.File(it).listFiles() }.orEmpty().filter { it.extension == "jpg" }
+        for (file in files) ArtShrinker.shrink(file.readBytes(), Paper.Shape.entries.first { it.name.lowercase() == file.name.substringBefore('-') })
+            ?.let { java.io.File(file.path.removeSuffix("jpg") + "webp").writeBytes(it) }
     }
 
     @Test fun smallPictureIsKeptAsItCame() = runBlocking {

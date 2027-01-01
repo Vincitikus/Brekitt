@@ -124,20 +124,21 @@ fun rememberFocusInteraction() = remember { MutableInteractionSource() }
 
 /**
  * Scrolling brings a focused item just inside the edge of a list, which cuts off its outline and
- * glow there. This asks for [room] more above and below, so the whole lit item is in view.
+ * glow there. This asks for [room] more above and [below] it, so the whole lit item is in view.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-fun Modifier.roomForGlow(room: androidx.compose.ui.unit.Dp = 22.dp): Modifier = composed {
+fun Modifier.roomForGlow(room: androidx.compose.ui.unit.Dp = 22.dp, below: androidx.compose.ui.unit.Dp = room): Modifier = composed {
     val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var size by remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val extra = with(androidx.compose.ui.platform.LocalDensity.current) { room.toPx() }
+    val under = with(androidx.compose.ui.platform.LocalDensity.current) { below.toPx() }
     this
         .onSizeChanged { size = it }
         .bringIntoViewRequester(requester)
         .onFocusChanged {
             if (it.hasFocus) scope.launch {
-                requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, -extra, size.width.toFloat(), size.height + extra))
+                requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, -extra, size.width.toFloat(), size.height + under))
             }
         }
 }

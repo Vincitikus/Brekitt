@@ -30,7 +30,7 @@ import com.vincitikus.brekitt.ui.theme.Neon
 import com.vincitikus.brekitt.ui.theme.scaled
 
 /** Gamepad buttons by their printed letter. A confirms and B goes back everywhere. */
-enum class PadButton { A, B, X, Y, L1, R1, L2, R2, Start, Select, R3, /** Right on the D-pad: only for hints, since it moves the selector. */ Right }
+enum class PadButton { A, B, X, Y, L1, R1, L2, R2, Start, Select, L3, R3 }
 
 /** One button prompt, like "(Y) Search". [second] adds a paired button, like "(LB)(RB) Tabs". */
 data class Hint(val button: PadButton, val label: String, val second: PadButton? = null)
@@ -53,8 +53,8 @@ fun PadButton.glyph(style: ControllerStyle): String {
         PadButton.R1 -> if (xbox) "RB" else if (ps) "R1" else "R"
         PadButton.L2 -> if (xbox) "LT" else if (ps) "L2" else "ZL"
         PadButton.R2 -> if (xbox) "RT" else if (ps) "R2" else "ZR"
+        PadButton.L3 -> "L3"
         PadButton.R3 -> "R3"
-        PadButton.Right -> "▶"
         PadButton.Start -> if (xbox) "≡" else if (ps) "OPTIONS" else "+"
         PadButton.Select -> if (xbox) "⧉" else if (ps) "SHARE" else "−"
     }
@@ -123,8 +123,8 @@ private fun padPicture(button: PadButton, style: ControllerStyle): Int = when (s
         PadButton.R2 -> R.drawable.pad_nintendo_r2
         PadButton.Start -> R.drawable.pad_nintendo_start
         PadButton.Select -> R.drawable.pad_nintendo_select
+        PadButton.L3 -> R.drawable.pad_l3
         PadButton.R3 -> R.drawable.pad_r3
-        PadButton.Right -> R.drawable.pad_right
     }
     ControllerStyle.Xbox -> when (button) {
         PadButton.A -> R.drawable.pad_xbox_a
@@ -137,8 +137,8 @@ private fun padPicture(button: PadButton, style: ControllerStyle): Int = when (s
         PadButton.R2 -> R.drawable.pad_xbox_r2
         PadButton.Start -> R.drawable.pad_xbox_start
         PadButton.Select -> R.drawable.pad_xbox_select
+        PadButton.L3 -> R.drawable.pad_l3
         PadButton.R3 -> R.drawable.pad_r3
-        PadButton.Right -> R.drawable.pad_right
     }
     ControllerStyle.PlayStation -> when (button) {
         PadButton.A -> R.drawable.pad_playstation_a
@@ -151,8 +151,8 @@ private fun padPicture(button: PadButton, style: ControllerStyle): Int = when (s
         PadButton.R2 -> R.drawable.pad_playstation_r2
         PadButton.Start -> R.drawable.pad_playstation_start
         PadButton.Select -> R.drawable.pad_playstation_select
+        PadButton.L3 -> R.drawable.pad_l3
         PadButton.R3 -> R.drawable.pad_r3
-        PadButton.Right -> R.drawable.pad_right
     }
 }
 

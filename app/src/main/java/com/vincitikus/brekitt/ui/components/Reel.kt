@@ -71,8 +71,6 @@ fun Reel(
     small: (Int) -> Float = { 0.52f },
     /** What makes an item itself, so its picture stays when others come or go. */
     itemKey: (Int) -> Any = { it },
-    /** What right does in a reel that goes up and down. False leaves the key to move the selector. */
-    onRight: (Int) -> Boolean = { false },
     item: @Composable (index: Int, middle: Boolean) -> Unit,
 ) {
     if (count == 0) return
@@ -107,8 +105,6 @@ fun Reel(
                 when (event.key) {
                     back -> { if (down) step(-1); true }
                     on -> { if (down) step(1); true }
-                    // Held down it still counts once.
-                    Key.DirectionRight -> down && (event.nativeKeyEvent.repeatCount > 0 || onRight(place.mod(count)))
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
                         // Only a press that started here counts, not the end of one from another screen.
                         if (down) confirmDown = true

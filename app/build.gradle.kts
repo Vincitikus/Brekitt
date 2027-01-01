@@ -9,6 +9,12 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+/** The key ScreenScraper gives to the app's developer, from a file that is never part of the project. Without it the app does not mention the site. */
+val artProps = Properties().apply {
+    val file = rootProject.file("screenscraper.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -24,8 +30,10 @@ android {
         applicationId = "com.vincitikus.brekitt"
         minSdk = 26
         targetSdk = 37
-        versionCode = 81
+        versionCode = 88
         versionName = "0.5.3"
+        buildConfigField("String", "SCREENSCRAPER_ID", "\"${artProps.getProperty("id", "")}\"")
+        buildConfigField("String", "SCREENSCRAPER_PASSWORD", "\"${artProps.getProperty("password", "")}\"")
         // The processors of phones, handhelds and Android TV boxes; the rar library is native code.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -78,6 +86,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -51,6 +51,7 @@ private fun padFunction(button: PadButton, mode: PadDiagramMode): Int? = when (m
         PadButton.Y -> R.string.pad_fn_search
         PadButton.X -> R.string.pad_fn_views
         PadButton.Select -> R.string.pad_fn_edit
+        PadButton.L3 -> R.string.game_info
         PadButton.R3 -> R.string.pad_fn_downloads
         PadButton.Start -> R.string.pad_fn_quick_menu
         else -> null
@@ -61,12 +62,12 @@ private fun padFunction(button: PadButton, mode: PadDiagramMode): Int? = when (m
         PadButton.Y -> R.string.pad_fn_search
         PadButton.X -> R.string.pad_fn_views
         PadButton.Select -> R.string.pad_fn_edit
+        PadButton.L3 -> R.string.game_info
         PadButton.R3 -> R.string.pad_fn_downloads
         PadButton.Start -> R.string.pad_fn_quick_menu
         PadButton.L1, PadButton.R1 -> R.string.pad_fn_switch_tabs
         PadButton.L2 -> R.string.pad_fn_zoom_out
         PadButton.R2 -> R.string.pad_fn_zoom_in
-        PadButton.Right -> null
     }
 }
 
@@ -165,6 +166,7 @@ private fun spots(style: ControllerStyle, shape: PadShape): List<Spot> {
         Spot(bottom, shape.bottom, shape.face, straight(shape.bottom, faceRadius, Offset(RightEnd, 78f)), Side.Right),
         Spot(left, shape.left, shape.face, listOf(edge(shape.left, leftBend, faceRadius), leftBend, Offset(RightEnd, 108f)), Side.Right),
         Spot(PadButton.Start, shape.start, 20f, up(shape.start), Side.OverRight),
+        Spot(PadButton.L3, shape.leftStick, 24f, straight(shape.leftStick, 10f, Offset(LeftEnd, if (style == ControllerStyle.PlayStation) 104f else 36f)), Side.Left),
         Spot(PadButton.R3, shape.rightStick, 24f, listOf(edge(shape.rightStick, stickBend, 10f), stickBend, Offset(RightEnd, 138f)), Side.Right),
     )
 }
@@ -211,9 +213,7 @@ fun ControllerDiagram(style: ControllerStyle, mode: PadDiagramMode, modifier: Mo
             }
             all.filter { padFunction(it.button, mode) != null }.forEach { pointer(it.line) }
             pointer(listOf(edge(shape.dPad, moveEnd, 4f), moveEnd))
-            pointer(listOf(edge(shape.leftStick, moveEnd, 4f), moveEnd))
             drawCircle(Neon.Accent, 3f * unit, at(shape.dPad))
-            drawCircle(Neon.Accent, 3f * unit, at(shape.leftStick))
         }
 
         all.forEach { spot ->

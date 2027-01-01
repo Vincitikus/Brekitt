@@ -40,7 +40,7 @@ class SteamGridDb(private val client: OkHttpClient, private val settings: Settin
             ArtKind.Background -> "heroes"
             ArtKind.Cover -> "grids"
             // The site has none of these.
-            ArtKind.Screenshot, ArtKind.Cartridge -> return emptyList()
+            ArtKind.Screenshot, ArtKind.Cartridge, ArtKind.Case -> return emptyList()
         }
         val game = search(title, key) ?: return emptyList()
         val url = base.newBuilder().addPathSegments("api/v2/$list/game/$game").addQueryParameter("types", "static").addQueryParameter("nsfw", "false")

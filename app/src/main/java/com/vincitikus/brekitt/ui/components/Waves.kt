@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -53,12 +54,17 @@ object Backdrop {
     var shade by mutableStateOf(PageShade)
         private set
 
+    /** How much darker the whole screen is, picture included, when cards and their names lie all over it. */
+    var dim by mutableStateOf(0f)
+        private set
+
     private var owner: Any? = null
 
-    internal fun show(by: Any, picture: String?, shade: Float) {
+    internal fun show(by: Any, picture: String?, shade: Float, dim: Float) {
         owner = by
         this.picture = picture
         this.shade = shade
+        this.dim = dim
     }
 
     /** Only the page that is showing its picture can take it away, not one that is still fading out. */
@@ -67,6 +73,7 @@ object Backdrop {
         owner = null
         picture = null
         shade = PageShade
+        dim = 0f
     }
 
     const val PageShade = 0.62f
@@ -75,12 +82,12 @@ object Backdrop {
 
 /** Puts [picture] behind the page for as long as it is shown. */
 @Composable
-fun PageBackdrop(picture: String?, shade: Float = Backdrop.HomeShade) {
+fun PageBackdrop(picture: String?, shade: Float = Backdrop.HomeShade, dim: Float = 0f) {
     val me = remember { Any() }
-    LaunchedEffect(picture, shade) {
+    LaunchedEffect(picture, shade, dim) {
         // Someone running through a list sees the pictures of where they stop, not of everything on the way.
         if (Backdrop.picture != null && picture != null) delay(180)
-        Backdrop.show(me, picture, shade)
+        Backdrop.show(me, picture, shade, dim)
     }
     DisposableEffect(me) { onDispose { Backdrop.leave(me) } }
 }
@@ -89,6 +96,7 @@ fun PageBackdrop(picture: String?, shade: Float = Backdrop.HomeShade) {
 @Composable
 fun AppBackdrop(modifier: Modifier = Modifier) {
     val shade by animateFloatAsState(Backdrop.shade, tween(500), label = "shade")
+    val dim by animateFloatAsState(Backdrop.dim, tween(350), label = "dim")
     Box(modifier.fillMaxSize().background(Neon.Night)) {
         Waves(Modifier.fillMaxSize().drawWithContent { drawContent(); drawRect(Neon.Night.copy(alpha = shade)) })
         Crossfade(Backdrop.picture, animationSpec = tween(350), label = "backdrop") { url ->
@@ -102,6 +110,7 @@ fun AppBackdrop(modifier: Modifier = Modifier) {
                 },
             )
         }
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Neon.Night.copy(alpha = dim)) })
     }
 }
 
