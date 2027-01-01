@@ -48,6 +48,7 @@ import com.vincitikus.brekitt.ui.components.LocalPadKeys
 import com.vincitikus.brekitt.ui.components.OpenPopups
 import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadKeys
+import com.vincitikus.brekitt.ui.components.RightStick
 import com.vincitikus.brekitt.ui.components.leaveTouchMode
 import com.vincitikus.brekitt.ui.theme.BrekittTheme
 import com.vincitikus.brekitt.ui.theme.Neon
@@ -81,7 +82,11 @@ class MainActivity : ComponentActivity() {
 
     private val deviceListener = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) = refreshController()
-        override fun onInputDeviceRemoved(deviceId: Int) = refreshController()
+        override fun onInputDeviceRemoved(deviceId: Int) {
+            // A pad that goes while its stick is pushed never says that it was let go.
+            RightStick.release()
+            refreshController()
+        }
         override fun onInputDeviceChanged(deviceId: Int) = refreshController()
     }
 

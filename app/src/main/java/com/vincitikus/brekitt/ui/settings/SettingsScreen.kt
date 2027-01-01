@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.filled.Article
@@ -43,6 +42,7 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Science
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.home.gamesCount
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Tune
@@ -239,7 +239,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             tabs.forEachIndexed { index, label -> TabChip(str(label), tab == index) { tab = index } }
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(remember(tab) { ScrollState(0) }).padding(horizontal = 16.dp),
+            Modifier.weight(1f).fillMaxWidth().padScroll(remember(tab) { ScrollState(0) }).padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

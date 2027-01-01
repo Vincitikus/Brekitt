@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.sources
 
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.PopupChoice
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -118,7 +118,7 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
             return@Column
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f).fillMaxWidth().padScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             sources.forEachIndexed { index, source ->
@@ -161,7 +161,7 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
         NeonPopup(str(R.string.source_add), onDismiss = { adding = false }, confirm = PopupChoice(PadButton.A, str(R.string.action_select)), maxWidth = 560.dp) {
             // The first kind of source takes the focus: a requester on a group goes to the first item inside it.
             PopupFocus(first)
-            Column(Modifier.focusRequester(first).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.focusRequester(first).padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SourceTypeRows { type, scan -> adding = false; onAdd(type, scan) }
                 SettingRow(sourceIcon(SourceType.Local), str(R.string.source_type_local), str(R.string.add_local_detail)) { adding = false; onAdd(SourceType.Local, false) }
             }

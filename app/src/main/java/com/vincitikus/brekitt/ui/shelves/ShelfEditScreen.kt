@@ -1,5 +1,7 @@
 package com.vincitikus.brekitt.ui.shelves
 
+import com.vincitikus.brekitt.ui.components.PadColumn
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.PopupTextField
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.NeonPopup
@@ -22,11 +24,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
@@ -136,7 +136,7 @@ fun ShelfEditScreen(shelfId: String, onBack: () -> Unit) {
                 IconButton(onClick = { dialog = "delete" }) { Icon(Icons.Filled.Delete, str(R.string.action_delete), tint = Neon.Error) }
             },
         )
-        LazyColumn(
+        PadColumn(
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
@@ -219,7 +219,7 @@ private fun RuleDialog(initial: ShelfRule, systems: List<Pair<String, String>>, 
         backLabel = str(R.string.action_cancel), maxWidth = 580.dp,
     ) {
         PopupFocus(focus)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PopupTextField(
                 text, { text = it }, str(R.string.shelf_rule_title_contains),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

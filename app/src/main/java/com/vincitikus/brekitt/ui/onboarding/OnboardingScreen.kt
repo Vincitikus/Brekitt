@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FileOpen
@@ -67,6 +66,7 @@ import com.vincitikus.brekitt.data.settings.ControllerStyle
 import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.SettingRow
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.settings.ArtSourceRows
 import com.vincitikus.brekitt.ui.settings.BiosFolderRow
 import com.vincitikus.brekitt.ui.settings.FileAccess
@@ -198,7 +198,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                 // The controller page sizes its drawing to the room there is; the other pages scroll when they are long.
                 val body = Modifier.weight(1f).fillMaxWidth()
                 val list = page == EmulatorsPage && !finding
-                Column(if (page == 1 || list) body else body.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(if (page == 1 || list) body else body.padScroll(rememberScrollState(), barAt = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (page) {
                         0 -> PermissionsPage(nextFocus)
                         1 -> ControllerPage()

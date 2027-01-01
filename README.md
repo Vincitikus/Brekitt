@@ -9,6 +9,11 @@ A work-in-progress controller-first Android frontend for your game collection. C
 - **Saves Sync:** Save your game or emulator state for quick resume across different devices
 - **Controllers Management:** Connect controllers while in the Brekitt app to relay those settings over to an emulator so you only have to manage player assignments for your controllers once, without having to tinker with each emulator. Set it once and Brekitt will handle configuring the emulators for you. Some emulators already support this (including: ARMSX3 (PS3), RetroArch (1.20 or newer), Dolphin (GameCube, Wii), Eden (Switch), Cemu (Wii U)) but it has not been released in any build yet; while others do not have a way for Brekitt to handle the controllers yet, this includes: ARMSX2 (PS2), HakuX (Xbox), Xendroid+ (Xbox 360), Flycast (Dreamcast), M64Plus FZ (N64). An issue was raised for each of the non-supported emulators in their github pages to request access to this feature.
 
+## Coming in 0.5.4
+
+- **Right stick scrolling:** push the right stick up or down to scroll any page, list or popup. The selector comes along to what you scrolled to.
+- **Scroll bar:** every page, list and popup with more than fits on the screen shows how much there is and where you are.
+
 ## Current Features (0.5.3)
 
 - **Sources:** RomM servers (scan a QR code, type a pairing code, or use an API token or login), SMB shares, FTP/FTPS servers, web folders and local folders. Add as many as you like; they merge into one library, and the same game on several sources shows as one card with source badges.

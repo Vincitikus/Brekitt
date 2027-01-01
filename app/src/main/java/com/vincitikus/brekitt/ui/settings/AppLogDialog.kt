@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.settings
 
+import com.vincitikus.brekitt.ui.components.PadColumn
 import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PadButton
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,7 +93,7 @@ fun AppLogDialog(lines: List<String>, onExport: () -> Unit, onClear: () -> Unit,
             if (lines.isEmpty()) {
                 Text(str(R.string.error_log_empty), color = Neon.TextDim, modifier = Modifier.align(Alignment.Center))
             } else {
-                LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+                PadColumn(state = list, modifier = Modifier.fillMaxSize(), barAt = 7.dp) {
                     items(lines.size) { index ->
                         val line = lines[index]
                         Text(line, color = lineColor(line), fontFamily = FontFamily.Monospace, fontSize = 11.sp.scaled, lineHeight = 15.sp.scaled)

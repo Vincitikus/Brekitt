@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +31,7 @@ import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.LoadingState
 import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadColumn
 import com.vincitikus.brekitt.ui.components.Pill
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
@@ -74,7 +74,7 @@ fun DuplicatesDialog(onDismiss: () -> Unit) {
             found == null -> LoadingState()
             found.isNotEmpty() -> {
                 PopupFocus(focus, found.size)
-                LazyColumn(Modifier.fillMaxWidth().focusRequester(focus), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PadColumn(Modifier.fillMaxWidth().focusRequester(focus), contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     itemsIndexed(found, key = { _, group -> group.id }) { _, group ->
                         val shape = RoundedCornerShape(10.dp)
                         Row(
