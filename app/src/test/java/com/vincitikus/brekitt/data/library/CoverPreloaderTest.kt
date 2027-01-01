@@ -3,10 +3,14 @@ package com.vincitikus.brekitt.data.library
 import android.graphics.Bitmap
 import androidx.work.NetworkType
 import com.vincitikus.brekitt.data.art.ArtStore
+import com.vincitikus.brekitt.data.download.ThermalGuard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -68,6 +72,20 @@ class CoverPreloaderTest {
         assertEquals(CoverProgress(running = false, done = 20, total = 20), covers.progress.value)
         covers.fill()
         assertEquals(20, asked.size)
+    }
+
+    /** Android would stop it, and let it wait for long. */
+    @Test fun aWarmDeviceIsLeftToCool() = runBlocking {
+        val art = store()
+        var status = ThermalGuard.Moderate
+        val heat = ThermalGuard({ status }) { false }
+        val covers = CoverPreloader({ (1..5).map(::url).map(::Wanted) }, { art }, scope, heat::restForArt)
+        val filling = launch(Dispatchers.Default) { covers.fill() }
+        delay(300)
+        assertEquals(0, asked.size)
+        status = 0
+        withTimeout(20_000) { filling.join() }
+        assertEquals(5, asked.size)
     }
 
     @Test fun gamesThatArriveMeanwhileAreFetchedToo() = runBlocking {

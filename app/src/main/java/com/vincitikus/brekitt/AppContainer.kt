@@ -177,7 +177,7 @@ class AppContainer(
             val here = consoles.filterNotNull().first().values.flatMapTo(HashSet()) { console -> console.here.map { it.key } }
             artFinder.wanted(library.library.filterNotNull().first().games, here)
         },
-        { art }, appScope, artFinder::save,
+        { art }, appScope, thermal::restForArt, artFinder::save,
     )
 
     val backup = ConfigBackup(settings, database, shelves)

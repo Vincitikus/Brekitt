@@ -22,9 +22,12 @@ data class CoverProgress(val running: Boolean = false, val done: Int = 0, val fa
 
 /**
  * Puts the art of every game on the device, so all of it shows at once and without a connection. What is already there is passed over.
- * [between] runs now and then while it goes on, and at the end.
+ * [between] runs now and then while it goes on, and at the end. [rest] runs before each picture and may hold it back.
  */
-class CoverPreloader(private val wanted: suspend () -> List<Wanted>, private val art: () -> ArtStore, private val scope: CoroutineScope, private val between: suspend () -> Unit = {}) {
+class CoverPreloader(
+    private val wanted: suspend () -> List<Wanted>, private val art: () -> ArtStore, private val scope: CoroutineScope,
+    private val rest: suspend () -> Unit = {}, private val between: suspend () -> Unit = {},
+) {
     private val _progress = MutableStateFlow(CoverProgress())
     val progress: StateFlow<CoverProgress> = _progress.asStateFlow()
     private val lock = Mutex()
@@ -65,6 +68,7 @@ class CoverPreloader(private val wanted: suspend () -> List<Wanted>, private val
                 repeat(Parallel) {
                     launch {
                         while (failuresInARow.get() < GiveUpAfter && art().hasRoom) {
+                            rest()
                             val kept = (queue.poll() ?: break).fetch(art())
                             if (kept == Kept.Failed) failuresInARow.incrementAndGet() else failuresInARow.set(0)
                             if (count.incrementAndGet() % 100 == 0) between()
