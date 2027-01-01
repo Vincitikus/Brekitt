@@ -2,6 +2,7 @@ package com.vincitikus.brekitt.data
 
 import com.vincitikus.brekitt.data.controllers.Pad
 import com.vincitikus.brekitt.data.controllers.PadLink
+import com.vincitikus.brekitt.data.controllers.Pads
 import com.vincitikus.brekitt.data.controllers.PlayerFiles
 import com.vincitikus.brekitt.data.controllers.RetroArchFolders
 import com.vincitikus.brekitt.data.emulators.EmulatorCatalog
@@ -66,6 +67,21 @@ class PlayerFilesTest {
         val alone = PlayerFiles.eden(two, listOf(eight))
         assertTrue("player_1_connected = false" in alone)
         assertTrue("player_0_button_a = \"engine:android,guid:00000000000060120000000000002dc8,port:3,button:96\"" in alone)
+    }
+
+    @Test fun edenHasAOnTheRightOfANintendoController() {
+        val pro = eight.copy(vendor = 0x057e, product = 0x2009)
+        val byPlace = PlayerFiles.eden("", listOf(pro))
+        fun a(text: String) = text.lines().first { it.startsWith("player_0_button_a") && "default" !in it }.substringAfterLast(":")
+        assertEquals("97\"", a(byPlace))
+        // What Eden chose by itself, wrong where Android goes by the names.
+        val byName = PlayerFiles.eden(byPlace, listOf(pro.copy(byName = true)))
+        assertEquals("96\"", a(byName))
+        // But not what a person chose.
+        val chosen = byPlace.replace("button:99", "button:105")
+        assertEquals(chosen, PlayerFiles.eden(chosen, listOf(pro.copy(byName = true))))
+        assertTrue(Pads.rightIsA("# x\nkey 304   BUTTON_B\nkey 305   BUTTON_A\n"))
+        assertFalse(Pads.rightIsA("key 305 BUTTON_B"))
     }
 
     @Test fun edenKeepsChosenButtonsAndFollowsThePort() {

@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.File
 
 enum class PadLink { BuiltIn, Bluetooth, Wired }
 
@@ -35,6 +36,8 @@ data class Pad(
     val axes: Set<Int> = emptySet(),
     /** Its place among everything with sticks or buttons in Android's own list, from 0. */
     val port: Int = 0,
+    /** Whether Android calls its buttons what is written on them, where A is on the right as Nintendo has it. */
+    val byName: Boolean = false,
 ) {
     /** What fits on a card: "Xbox Wireless Controller" is "Xbox" there. */
     val shortName: String
@@ -146,6 +149,7 @@ class Pads(
                     if (nth == 1) device.descriptor else "${device.descriptor}#$nth", device.descriptor, device.id, device.name, link,
                     battery(device).takeIf { link != PadLink.BuiltIn }, device.vendorId, device.productId, device.controllerNumber,
                     device.motionRanges.mapTo(HashSet()) { it.axis }, listed.indexOf(device.id).coerceAtLeast(0),
+                    device.vendorId == Nintendo && namedByLabel(device.productId),
                 )
             }
         }
@@ -171,6 +175,14 @@ class Pads(
             KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
         )
+
+        /** Android's list for a Nintendo controller differs between devices: A is the right button in some, and the lower one in others. */
+        private fun namedByLabel(product: Int): Boolean = LayoutFolders.map { File(it, "Vendor_%04x_Product_%04x.kl".format(Nintendo, product)) }
+            .firstOrNull(File::canRead)?.let { file -> runCatching { rightIsA(file.readText()) }.getOrNull() } ?: false
+        private val LayoutFolders = listOf("/odm", "/vendor", "/system", "/product").map { "$it/usr/keylayout" }
+
+        /** Whether the button on the right, which Linux counts as 305, is A in the key layout [text]. */
+        fun rightIsA(text: String) = text.lines().any { it.trim().split(Regex("\\s+")).take(3) == listOf("key", "305", "BUTTON_A") }
 
         private fun isExternal(device: InputDevice): Boolean =
             if (Build.VERSION.SDK_INT >= 29) device.isExternal

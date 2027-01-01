@@ -23,9 +23,9 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 
 /**
  * Runs commands with the rights a computer has over a cable, through Android's own Wireless
@@ -81,9 +81,9 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
     suspend fun install(apk: File): String = use {
         // Exec passes the bytes on as they are.
         runInterruptible {
-            stream("exec:cmd package install -r -i ${context.packageName} -S ${apk.length()}") { stream ->
+            stream("exec:" + Shell.command("cmd package install -r -i ${context.packageName} -S ${apk.length()} 2>&1")) { stream ->
                 stream.openOutputStream().let { out -> apk.inputStream().use { it.copyTo(out, 64 * 1024) }; out.flush() }
-                stream.readAll().decodeToString().trim()
+                Shell.answer(stream.openInputStream()).decodeToString().trim()
             }
         }
     }
@@ -93,7 +93,6 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         val root = "/storage/emulated/0/Android/data/$packageName/files"
         var stopped = false
         fun quoted(path: String) = "'" + "$root/$path".replace("'", "'\\''") + "'"
-        fun shell(line: String) = stream("shell:$line") { it.readAll() }
         fun sure(line: String) { shell("$line && echo done").decodeToString().trim().let { if (it != "done") throw IOException(it) } }
         // One that still has a game open in the background saves what it read before over the change. That game ends with the
         // next one in any case. "am kill" spares an emulator with a notification.
@@ -106,9 +105,14 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
             override suspend fun write(path: String, text: String) = runInterruptible {
                 stop()
                 sure("mkdir -p ${quoted(path.substringBeforeLast('/', ""))}")
+                // Complete and checked before it takes the place of the old one.
+                val draft = "$path.brekitt"
                 val code = Base64.encodeToString(text.toByteArray(), Base64.NO_WRAP)
                 // A single argument may not be longer than 128 KB. Four letters make three bytes, so each part stands for itself.
-                code.chunked(60_000).ifEmpty { listOf("") }.forEachIndexed { at, part -> sure("echo $part | base64 -d ${if (at == 0) ">" else ">>"} ${quoted(path)}") }
+                code.chunked(60_000).ifEmpty { listOf("") }.forEachIndexed { at, part -> sure("echo $part | base64 -d ${if (at == 0) ">" else ">>"} ${quoted(draft)}") }
+                val sum = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+                // Filled in and not replaced: a new file could belong to the shell, and the emulator may not change it then.
+                sure("sha256sum ${quoted(draft)} | grep -q ^$sum && cat ${quoted(draft)} > ${quoted(path)} && sha256sum ${quoted(path)} | grep -q ^$sum && rm -f ${quoted(draft)}")
             }
             override suspend fun delete(path: String) = runInterruptible { stop(); sure("rm -f ${quoted(path)}") }
         })
@@ -116,7 +120,6 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
 
     /** Opens [packageName] and lets [work] use its pages as a person would. Afterwards this app is in front again. */
     suspend fun tour(packageName: String, work: suspend (Hands) -> Unit) = use {
-        fun shell(line: String) = stream("shell:$line") { it.readAll().decodeToString().trim() }
         fun open(name: String) {
             val start = context.packageManager.getLaunchIntentForPackage(name)?.component ?: throw IOException("$name can't be opened")
             shell("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${start.flattenToString()}")
@@ -124,7 +127,7 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         try {
             runInterruptible { open(packageName) }
             work(object : Hands {
-                override suspend fun look() = Shown.read(runInterruptible { shell("rm -f $Picture; uiautomator dump $Picture > /dev/null 2>&1; cat $Picture; rm -f $Picture") }, packageName)
+                override suspend fun look() = Shown.read(runInterruptible { shell("rm -f $Picture; uiautomator dump $Picture > /dev/null 2>&1; cat $Picture; rm -f $Picture") }.decodeToString(), packageName)
                 override suspend fun tap(x: Int, y: Int) { runInterruptible { shell("input tap $x $y") } }
                 override suspend fun swipe(x: Int, fromY: Int, toY: Int) { runInterruptible { shell("input swipe $x $fromY $x $toY 300") } }
             })
@@ -144,10 +147,10 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         }
         return use {
             runInterruptible {
-                val said = stream(
-                    "shell:rm -f $PadsProgram; unzip -p '${context.applicationInfo.sourceDir}' assets/pads/${Build.SUPPORTED_ABIS.first()} > $PadsProgram && " +
+                val said = shell(
+                    "rm -f $PadsProgram; unzip -p '${context.applicationInfo.sourceDir}' assets/pads/${Build.SUPPORTED_ABIS.first()} > $PadsProgram && " +
                         "chmod 700 $PadsProgram && BREKITT_WORD=$word $PadsProgram 2>&1",
-                ) { it.readAll().decodeToString().trim() }
+                ).decodeToString().trim()
                 said.lines().last().removePrefix("port ").toIntOrNull() ?: throw IOException(said)
             }
         }
@@ -190,20 +193,11 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         }
     }
 
-    private fun command(line: String): String = stream("shell:$line") { it.readAll().decodeToString().trim() }
+    private fun command(line: String): String = shell(line).decodeToString().trim()
         .also { AppLog.info(Tag, "$line -> ${it.ifEmpty { "done" }}") }
 
-    /** Everything until the other side is done. The library calls that an error, and not the end. */
-    private fun AdbStream.readAll(): ByteArray {
-        val all = ByteArrayOutputStream()
-        val part = ByteArray(16 * 1024)
-        val from = openInputStream()
-        while (true) {
-            val count = try { from.read(part) } catch (e: IOException) { if (isClosed) -1 else throw e }
-            if (count < 0) return all.toByteArray()
-            all.write(part, 0, count)
-        }
-    }
+    /** Runs [line] and gives back all of what it printed. */
+    private fun shell(line: String): ByteArray = stream("shell:" + Shell.command(line)) { Shell.answer(it.openInputStream()) }
 
     private fun <T> stream(service: String, work: (AdbStream) -> T): T = link.openStream(service).use(work)
 

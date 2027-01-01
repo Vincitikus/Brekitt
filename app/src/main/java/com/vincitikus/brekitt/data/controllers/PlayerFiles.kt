@@ -116,7 +116,7 @@ object PlayerFiles {
         fun stick(x: Int, y: Int) = "$who,axis_x:$x,axis_y:$y,offset_x:0,offset_y:0,invert_x:+,invert_y:-"
         val hat = HatX in pad.axes && HatY in pad.axes
         val (x, y) = rightStick(pad)
-        val swapAb = pad.vendor in SwapsAb
+        val swapAb = pad.vendor in SwapsAb && !pad.byName
         val swapXy = pad.vendor in SwapsXy
         return linkedMapOf(
             "button_a" to key(if (swapAb) 97 else 96), "button_b" to key(if (swapAb) 96 else 97),
@@ -145,7 +145,9 @@ object PlayerFiles {
         fun put(key: String, value: String, default: Boolean = false) { changes["$key\\default"] = default.toString(); changes[key] = value }
         pads.take(MostPlayers).forEachIndexed { at, pad ->
             val own = before.firstOrNull { all -> "button_a" in all && EdenGuid.find(all.getValue("button_a"))?.groupValues?.get(1).equals(edenId(pad), ignoreCase = true) }
-            val buttons = own?.mapValues { it.value.replace(EdenPort, "port:${pad.port}") } ?: edenButtons(pad)
+            // Eden takes for granted that Android calls a Nintendo controller's buttons by their place. Where it is by name, A and B come out swapped.
+            val swapped = pad.byName && own != null && mapOf("button_a" to 97, "button_b" to 96, "button_x" to 99, "button_y" to 100).all { (button, code) -> own[button]?.endsWith("button:$code") == true }
+            val buttons = own?.takeIf { !swapped }?.mapValues { it.value.replace(EdenPort, "port:${pad.port}") } ?: edenButtons(pad)
             put("player_${at}_connected", "true", at == 0)
             for ((button, value) in buttons) put("player_${at}_$button", "\"$value\"")
         }
@@ -156,13 +158,12 @@ object PlayerFiles {
     // Cemu: a file for each player, which names the device by Android's own descriptor.
 
     private fun cemuButtons(pad: Pad, gamePad: Boolean): List<Pair<Int, Int>> {
-        val byName = pad.vendor == Nintendo
         val hat = HatX in pad.axes && HatY in pad.axes
         val zl = if (TriggerL in pad.axes) 42 else 104
         val zr = if (TriggerR in pad.axes) 43 else 105
         val dpad = if (hat) listOf(34, 35, 36, 37) else listOf(19, 20, 21, 22)
         val sticks = listOf(106, 107, 45, 39, 44, 38, 47, 41, 46, 40)
-        val face = if (byName) listOf(96, 97, 99, 100) else listOf(97, 96, 100, 99)
+        val face = if (pad.byName) listOf(96, 97, 99, 100) else listOf(97, 96, 100, 99)
         // A Pro Controller counts its Home button before the cross, a GamePad has it last.
         val inOrder = face + listOf(102, 103, zl, zr, 108, 109) + (if (gamePad) emptyList() else listOf(null)) + dpad + sticks
         return inOrder.mapIndexedNotNull { at, button -> button?.let { at + 1 to it } }
