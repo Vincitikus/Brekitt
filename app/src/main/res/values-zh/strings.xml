@@ -139,7 +139,7 @@
     <string name="delete_text_extras">游戏文件夹中的更新和 DLC 也会一并删除。</string>
     <string name="edit_art">编辑图片</string>
     <string name="edit_art_console">标志和背景</string>
-    <string name="edit_art_game">封面、背景、标志、截图、卡带、光盘盒</string>
+    <string name="edit_art_game">封面、背景、标志、截图、卡带</string>
     <string name="edit_console">编辑主机</string>
     <string name="edit_game">编辑游戏</string>
     <string name="favorite_add">添加到收藏</string>

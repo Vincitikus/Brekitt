@@ -139,7 +139,7 @@
     <string name="delete_text_extras">As atualizações e DLC na pasta do jogo também serão excluídas.</string>
     <string name="edit_art">Editar arte</string>
     <string name="edit_art_console">Logo e fundo</string>
-    <string name="edit_art_game">Capa, fundo, logo, captura, cartucho, caixa</string>
+    <string name="edit_art_game">Capa, fundo, logo, captura, cartucho</string>
     <string name="edit_console">Editar console</string>
     <string name="edit_game">Editar jogo</string>
     <string name="favorite_add">Adicionar aos favoritos</string>

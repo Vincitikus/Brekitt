@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vincitikus.brekitt.ui.components.roomForGlow
+import com.vincitikus.brekitt.ui.components.systemBarHeight
 import com.vincitikus.brekitt.ui.theme.Neon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -97,7 +98,7 @@ internal fun FloatingCard(
     }
 
     Column(
-        modifier.zIndex(if (selected) 1f else 0f).roomForGlow().onFocusChanged { if (it.isFocused) onFocused() }
+        modifier.zIndex(if (selected) 1f else 0f).roomForGlow(below = systemBarHeight() + HintRoom).onFocusChanged { if (it.isFocused) onFocused() }
             .combinedClickable(interactionSource = interaction, indication = null, onLongClick = onMenu, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -38,9 +38,12 @@ class MissingArt(
      * The large pictures of cartridges and cases are only for the games in [here], which are shown that way.
      */
     fun start(games: List<LibraryGame>, site: ArtSite, replace: Boolean = false, folder: File? = null, here: (LibraryGame) -> Boolean = { true }) {
-        if (job?.isActive == true || games.isEmpty()) return
+        if (_progress.value?.running == true || games.isEmpty()) return
         _progress.value = Progress(0, games.size, 0)
+        val before = job
         job = scope.launch {
+            // A search that was just stopped still saves what it had.
+            before?.join()
             var found = 0
             fetched = 0
             val changes = HashMap<String, Map<ArtKind, String?>>()
@@ -62,8 +65,12 @@ class MissingArt(
                     fetched = 0
                     // Written in portions: every choice ever made is in one file.
                     if (changes.size >= 25) { picks.setAll(changes.toMap()); changes.clear() }
-                    _progress.value = Progress(done + 1, games.size, found)
+                    if (done + 1 < games.size) _progress.update { it?.copy(done = done + 1, found = found) }
                 }
+                // Only said once everything is saved.
+                if (changes.isNotEmpty()) picks.setAll(changes.toMap())
+                changes.clear()
+                _progress.update { it?.copy(done = games.size, found = found) }
             } catch (e: IOException) {
                 AppLog.warn("Art", "Stopped looking for art", e)
                 _progress.update { it?.copy(failed = true) }
@@ -79,7 +86,7 @@ class MissingArt(
     }
 
     /** Forgets the result of the last search, so it does not show for another game. */
-    fun seen() { if (job?.isActive != true) _progress.value = null }
+    fun seen() { if (_progress.value?.running != true) _progress.value = null }
 
     private suspend fun firstThere(offers: Map<ArtKind, List<String>>, wanted: List<ArtKind>): Map<ArtKind, String> =
         wanted.mapNotNull { kind -> offers[kind]?.firstOrNull()?.let { kind to it } }.toMap()

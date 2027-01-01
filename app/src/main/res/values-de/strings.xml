@@ -139,7 +139,7 @@
     <string name="delete_text_extras">Updates und DLC im Ordner des Spiels werden ebenfalls gelöscht.</string>
     <string name="edit_art">Bilder bearbeiten</string>
     <string name="edit_art_console">Logo und Hintergrund</string>
-    <string name="edit_art_game">Cover, Hintergrund, Logo, Screenshot, Modul, Hülle</string>
+    <string name="edit_art_game">Cover, Hintergrund, Logo, Screenshot, Modul</string>
     <string name="edit_console">Konsole bearbeiten</string>
     <string name="edit_game">Spiel bearbeiten</string>
     <string name="favorite_add">Zu Favoriten hinzufügen</string>

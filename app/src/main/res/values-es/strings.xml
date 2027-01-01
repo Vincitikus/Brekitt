@@ -139,7 +139,7 @@
     <string name="delete_text_extras">También se eliminarán las actualizaciones y los DLC de la carpeta del juego.</string>
     <string name="edit_art">Editar arte</string>
     <string name="edit_art_console">Logo y fondo</string>
-    <string name="edit_art_game">Carátula, fondo, logo, captura, cartucho, caja</string>
+    <string name="edit_art_game">Carátula, fondo, logo, captura, cartucho</string>
     <string name="edit_console">Editar consola</string>
     <string name="edit_game">Editar juego</string>
     <string name="favorite_add">Añadir a favoritos</string>

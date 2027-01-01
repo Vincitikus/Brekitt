@@ -139,7 +139,7 @@
     <string name="delete_text_extras">ゲームのフォルダー内のアップデートとDLCも削除されます。</string>
     <string name="edit_art">画像を編集</string>
     <string name="edit_art_console">ロゴと背景</string>
-    <string name="edit_art_game">カバー、背景、ロゴ、スクリーンショット、カートリッジ、ケース</string>
+    <string name="edit_art_game">カバー、背景、ロゴ、スクリーンショット、カートリッジ</string>
     <string name="edit_console">機種を編集</string>
     <string name="edit_game">ゲームを編集</string>
     <string name="favorite_add">お気に入りに追加</string>

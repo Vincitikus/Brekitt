@@ -25,6 +25,7 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import kotlin.math.hypot
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -131,6 +133,19 @@ class ArtStoreTest {
         val small = ArtShrinker.shrink(raw)!!
         val size = android.graphics.BitmapFactory.decodeByteArray(small, 0, small.size)
         assertEquals(300 to 200, size.width to size.height)
+    }
+
+    @Test fun whitePaperAroundADiscIsTakenAway() {
+        fun scan(paper: Int, disc: Int): IntArray = IntArray(100 * 100) { at -> if (hypot(at % 100 - 49.5, at / 100 - 49.5) < 48) disc else paper }
+        val disc = scan(0xfffafafa.toInt(), 0xff303080.toInt())
+        assertTrue(Paper.clear(disc, 100, 100))
+        assertEquals(0, disc[0])
+        assertEquals(0xff303080.toInt(), disc[50 * 100 + 50])
+        for (kept in listOf(scan(0xff101010.toInt(), 0xff303080.toInt()), IntArray(10000) { 0xffffffff.toInt() })) {
+            val before = kept.copyOf()
+            assertFalse(Paper.clear(kept, 100, 100))
+            assertArrayEquals(before, kept)
+        }
     }
 
     @Test fun smallPictureIsKeptAsItCame() = runBlocking {

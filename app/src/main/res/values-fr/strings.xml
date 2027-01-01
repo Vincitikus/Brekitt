@@ -139,7 +139,7 @@
     <string name="delete_text_extras">Les mises à jour et DLC du dossier du jeu seront aussi supprimés.</string>
     <string name="edit_art">Modifier les images</string>
     <string name="edit_art_console">Logo et arrière-plan</string>
-    <string name="edit_art_game">Jaquette, arrière-plan, logo, capture, cartouche, boîtier</string>
+    <string name="edit_art_game">Jaquette, arrière-plan, logo, capture, cartouche</string>
     <string name="edit_console">Modifier la console</string>
     <string name="edit_game">Modifier le jeu</string>
     <string name="favorite_add">Ajouter aux favoris</string>

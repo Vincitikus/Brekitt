@@ -74,7 +74,8 @@ internal fun GetArtPage(target: CardTarget, onDismiss: () -> Unit) {
         width = 600.dp,
     ) {
         val focus = remember { FocusRequester() }
-        PopupFocus(focus)
+        // The rows make way for the stop button and come back after it, and the focus with them.
+        PopupFocus(focus, progress?.running == true)
         if (target is CardTarget.Game) {
             PadHandler { if (it == PadButton.L1 || it == PadButton.R1) whole = !whole }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {

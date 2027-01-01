@@ -81,7 +81,10 @@ class LaunchBox(private val open: (String) -> InputStream) {
                 val region = byte(start)
                 val type = byte(start + 1)
                 val file = UUID(data.getLong(start + 2), data.getLong(start + 10)).toString() + "." + Types[type and 7]
-                Entry(Kinds[type shr 3 and 7], regions[region and 127], region > 127, Address + (if (type > 127) "r2_" else "") + file)
+                val kind = Kinds[type shr 3 and 7]
+                // A PNG of a cartridge is see-through around it already. Nothing else can be.
+                val scan = if (kind == ArtKind.Cartridge && Types[type and 7] in listOf("jpg", "jpeg")) ArtStore.CutOut else ""
+                Entry(kind, regions[region and 127], region > 127, Address + (if (type > 127) "r2_" else "") + file + scan)
             }
         }
 

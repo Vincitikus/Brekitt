@@ -21,13 +21,14 @@ object ArtShrinker {
     private const val WideLongSide = 1920
     private const val Quality = 80
 
-    /** Null when [bytes] are not a picture. */
-    fun shrink(bytes: ByteArray): ByteArray? {
+    /** Null when [bytes] are not a picture. With [cutOut] the white paper a cartridge or disc was scanned on is taken away. */
+    fun shrink(bytes: ByteArray, cutOut: Boolean = false): ByteArray? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         val width = bounds.outWidth
         val height = bounds.outHeight
         if (width <= 0 || height <= 0) return null
+        if (cutOut) runCatching { cutOut(bytes, width, height) }.getOrNull()?.let { return it }
         if (bytes.size <= LightBytes) return bytes
         val limit = if (width >= height * 1.5) WideLongSide else LongSide
         val shrink = max(width, height).toDouble() / limit
@@ -64,6 +65,22 @@ object ArtShrinker {
 
     private fun shows(color: Int) = color ushr 24 > 12
 
+    /** Null when there is no white paper around the thing, which is so for most: then the picture stays as it came. */
+    private fun cutOut(bytes: ByteArray, width: Int, height: Int): ByteArray? {
+        val shrink = (max(width, height).toDouble() / LongSide).coerceAtLeast(1.0)
+        val read = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(shrink.toInt()) }) ?: return null
+        val wide = (width / shrink).roundToInt().coerceAtLeast(1)
+        val high = (height / shrink).roundToInt().coerceAtLeast(1)
+        val sized = if (read.width == wide && read.height == high) read else read.scale(wide, high).also { read.recycle() }
+        val pixels = IntArray(wide * high)
+        sized.getPixels(pixels, 0, wide, 0, 0, wide, high)
+        sized.recycle()
+        if (!Paper.clear(pixels, wide, high)) return null
+        val picture = Bitmap.createBitmap(pixels, wide, high, Bitmap.Config.ARGB_8888)
+        val trimmed = withoutMargin(picture)
+        return webp(trimmed).also { if (trimmed !== picture) picture.recycle(); trimmed.recycle() }
+    }
+
     private fun encode(bytes: ByteArray, width: Int, height: Int, shrink: Double): ByteArray? {
         // Reading in at half or a quarter of the size saves memory; it never goes below the wanted size.
         val sample = Integer.highestOneBit(shrink.toInt().coerceAtLeast(1))
@@ -71,12 +88,16 @@ object ArtShrinker {
         val read = withoutMargin(whole)
         if (read !== whole) whole.recycle()
         val sized = if (shrink <= 1) read else read.scale((width / shrink).roundToInt().coerceAtLeast(1), (height / shrink).roundToInt().coerceAtLeast(1))
+        val done = webp(sized)
+        if (sized !== read) read.recycle()
+        sized.recycle()
+        return done
+    }
+
+    private fun webp(picture: Bitmap): ByteArray? {
         val out = ByteArrayOutputStream()
         @Suppress("DEPRECATION")
         val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-        val done = sized.compress(format, Quality, out)
-        if (sized !== read) read.recycle()
-        sized.recycle()
-        return if (done) out.toByteArray() else null
+        return if (picture.compress(format, Quality, out)) out.toByteArray() else null
     }
 }

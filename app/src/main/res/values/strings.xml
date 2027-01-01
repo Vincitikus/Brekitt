@@ -141,7 +141,7 @@
     <string name="delete_text_extras">Its updates and DLC in the game\'s folder are deleted too.</string>
     <string name="edit_art">Edit Art</string>
     <string name="edit_art_console">Logo and background</string>
-    <string name="edit_art_game">Cover, background, logo, screenshot, cartridge, case</string>
+    <string name="edit_art_game">Cover, background, logo, screenshot, cartridge</string>
     <string name="edit_console">Edit Console</string>
     <string name="edit_game">Edit Game</string>
     <string name="favorite_add">Add To Favorites</string>
