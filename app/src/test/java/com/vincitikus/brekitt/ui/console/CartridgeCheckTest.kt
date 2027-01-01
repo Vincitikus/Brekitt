@@ -22,7 +22,7 @@ class CartridgeCheckTest {
     @Test fun labelsHaveTheShapeOfTheStickers() {
         for ((console, shapes) in CartridgeCheck.stickers) {
             val drawn = Cartridge.of(console)!!
-            val label = drawn.aspect * drawn.label.width / drawn.label.height
+            val label = drawn.real!!.run { aspect * label.width / label.height }
             val sticker = (shapes.start + shapes.endInclusive) / 2
             assertEquals(console, 1f, label / sticker, 0.2f)
         }

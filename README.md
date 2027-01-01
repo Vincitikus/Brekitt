@@ -14,7 +14,7 @@ A work-in-progress controller-first Android frontend for your game collection. C
 - **Right stick scrolling:** push the right stick up or down to scroll any page, list or popup. The selector comes along to what you scrolled to.
 - **Scroll bar:** every page, list and popup with more than fits on the screen shows how much there is and where you are.
 - **From row to row:** right on the last card of a row goes on to the next row, and left goes back the same way.
-- **Truer cartridges:** the drawn cartridges have the shape of the real ones, a picture of only a sticker goes on its cartridge, and scanned cards lose the white edge around them.
+- **Real cartridges:** a game without a picture of its cartridge goes on a picture of a real one of its console, with its own art on the label. A picture of only a sticker goes on it too, and scanned cards lose the white edge around them.
 
 ## Current Features (0.5.3)
 

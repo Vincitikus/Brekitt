@@ -26,4 +26,15 @@ class CartridgeTest {
     @Test fun labelsAreOnTheirPictures() = Cartridge.entries.forEach {
         assertTrue(it.name, it.label.left >= 0f && it.label.top >= 0f && it.label.right <= 1f && it.label.bottom <= 1f && it.label.width > 0.2f && it.label.height > 0.1f)
     }
+
+    /** Every one has a real thing standing in for it, with the label where the picture has it. */
+    @Test fun realOnes() {
+        assertEquals(emptyList<Cartridge>(), Cartridge.entries.filter { it.real == null })
+        assertEquals(Cartridge.entries.size, Cartridge.entries.map { it.real!!.url }.distinct().size)
+        for (one in Cartridge.entries) with(one.real!!) {
+            assertTrue(one.name, label.left >= 0f && label.top >= 0f && label.right <= 1f && label.bottom <= 1f && label.width > 0.2f && label.height > 0.1f)
+            // It is as large on the screen as the drawing that may stand in for it.
+            assertEquals(one.name, 1f, aspect / one.aspect, 0.25f)
+        }
+    }
 }
