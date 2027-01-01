@@ -1,0 +1,188 @@
+[
+ {
+  "tag_name": "v27.0.0-R4-patch",
+  "name": "Turnip v27.0.0-R4-patched",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-13T20:12:02Z",
+  "body": "### A7xx \u2014 RE Engine & A7xx gen1\r\n\r\n **RE Engine workarounds (A7xx gen1)** by (Hugo and Nandinho): \r\n\r\n\\- experimental `AtomicInt64` emulation and compute fixes for *Resident Evil Requiem*, *PRAGMATA*, and *Monster Hunter Stories 3*.\r\n\r\n\\- **Mesa MR !45752 (A7xx gen1 / A725)** by Danylo Piliaiev: fixes hangs/rendering issues in *God of War*, *The Witcher 3*, and *Dirt Rally 2*.\r\n\r\n**Note:** Experimental (tested mainly on Adreno 725 with *RE9*; minor shadow flickering may still happen).",
+  "assets": [
+   {
+    "name": "Turnip_v27.0.0-R4-patch.zip",
+    "size": 2589838,
+    "digest": "sha256:59e779c26558590b649e29322015ec073714589eecc4be0424b285d814011c32",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27.0.0-R4-patch/Turnip_v27.0.0-R4-patch.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v27-r4",
+  "name": "Turnip Gen8 V41 / Turnip v27.0.0-R4",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-13T08:07:09Z",
+  "body": "V41 / v27-R4 build from upstream mesa\r\n\r\nhttps://gitlab.freedesktop.org/mesa/mesa\r\n\r\nVulkan Version 1.4.370",
+  "assets": [
+   {
+    "name": "Turnip_Gen8_V41.zip",
+    "size": 2589370,
+    "digest": "sha256:7de273e2f306beaa3134d64e922f15ddd0a4a841a062e81b1d8a4877b4ae6906",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_Gen8_V41.zip"
+   },
+   {
+    "name": "Turnip_Gen8_V41_patched.zip",
+    "size": 2621108,
+    "digest": "sha256:aa9a0bef9138a30a81b0036ee661e8878e463e14cf5aa8db72bc066ea35e55e2",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_Gen8_V41_patched.zip"
+   },
+   {
+    "name": "Turnip_v27.0.0-R4-Oneui.zip",
+    "size": 2588479,
+    "digest": "sha256:d76551863ced6e311bbaa906ba1213a09573b3f33b608f09f9de97fed1c6de51",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_v27.0.0-R4-Oneui.zip"
+   },
+   {
+    "name": "Turnip_v27.0.0-R4-Unified.zip",
+    "size": 2621110,
+    "digest": "sha256:ca48c45e297cd8d946d07eadb06758d861d710fd58747b379357849f7218fb4e",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_v27.0.0-R4-Unified.zip"
+   },
+   {
+    "name": "Turnip_v27.0.0-R4.zip",
+    "size": 2588336,
+    "digest": "sha256:d4405b137f5938ee5de11f70a718bd81786d1607420e205d62ad35d63ea4aed6",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_v27.0.0-R4.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v891.17",
+  "name": "Qualcomm driver v891.17",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-24T16:32:22Z",
+  "body": "Qualcomm Driver v891.17 for Adreno A8xx\r\nCredits to OnickerMeow",
+  "assets": [
+   {
+    "name": "v891.17.zip",
+    "size": 35204434,
+    "digest": "sha256:bbd631be769d458a62a6640255b8c8447ac88c7928cbdb27cdaded067c1b285a",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v891.17/v891.17.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v886.6",
+  "name": "Qualcomm driver v886.6",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-24T18:06:42Z",
+  "body": "Qualcomm Driver v886.6 for Adreno A7xx (android 13 or newer)\r\nCredits to OnickerMeow and Hugo",
+  "assets": [
+   {
+    "name": "v886.6.zip",
+    "size": 15564003,
+    "digest": "sha256:ecc47be4589c12a0e756f0f4a0c4f38436ad606d40924c783b3e0181bc5028a2",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v886.6/v886.6.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v40",
+  "name": "Turnip v27.0.0-R3",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-23T13:20:22Z",
+  "body": " v27-R3/v40 build from upstream mesa https://gitlab.freedesktop.org/mesa/mesa\r\n\r\nNow, a6xx, a7xx, a8xx, and all patches are built into a single driver, making future builds easier to maintain.\r\n\r\nIf you encounter any problems, please report them under [Issues](https://github.com/StevenMXZ/Adreno-Tools-Drivers/issues).\r\nand here the [Patches](https://github.com/StevenMXZ/Adreno-Tools-Drivers/tree/A8xx/patches) and [Credits](https://github.com/StevenMXZ/Adreno-Tools-Drivers/blob/A8xx/CREDITS.md)\r\n\r\nVulkan Version 1.4.368",
+  "assets": [
+   {
+    "name": "Turnip_v27.0.0-R3.zip",
+    "size": 2591380,
+    "digest": "sha256:3a3da776b614550fe8822363bfe7bacca8bc22a5e743d221c196333a54a07add",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v40/Turnip_v27.0.0-R3.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v891.14",
+  "name": "Qualcomm driver v891.14",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-06T00:23:02Z",
+  "body": "Qualcomm Driver v891.14 for Adreno A8xx\r\nCredits to OnickerMeow",
+  "assets": [
+   {
+    "name": "v891.14.zip",
+    "size": 34181579,
+    "digest": "sha256:d4e885027a69219994d8ad577d890ab90c3855889b2aa81ecbc1e785a7b89398",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v891.14/v891.14.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v891.11",
+  "name": "Qualcomm Driver v891.11",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-23T21:45:31Z",
+  "body": "Qualcomm Driver v891.11 for Adreno A8xx\r\nextracted from Xiaomi sources\r\nCredits to OnickerMeow",
+  "assets": [
+   {
+    "name": "891.11.zip",
+    "size": 34254704,
+    "digest": "sha256:750491dae3b82f5e8503988c1571a5666ec628c3bbebbf696d02346e6edc5223",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v891.11/891.11.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v891.7",
+  "name": "Qualcomm Driver v891.7",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-05T19:49:49Z",
+  "body": "Qualcomm Driver v891.7 for Adreno A8xx\r\nextracted from Honor Firmware.",
+  "assets": [
+   {
+    "name": "v891.7.zip",
+    "size": 35912180,
+    "digest": "sha256:177453b85cfc1348b8a1f7e463373ec2e18f8b87280443b0a348aa6e89559fe4",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v891.7/v891.7.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "v39",
+  "name": "Turnip Gen8 V39 / Turnip v27.0.0-R2",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-07T15:51:23Z",
+  "body": "V39 / v27-R2 build from upstream mesa \r\n\r\nhttps://gitlab.freedesktop.org/mesa/mesa \r\n\r\nV39 patched with extra patchs unmerged for AAA games/performance, use unpatched if you have issues\r\n\r\nVulkan Version 1.4.367",
+  "assets": [
+   {
+    "name": "Turnip_Gen8_V39.zip",
+    "size": 2668050,
+    "digest": "sha256:572e415c11b636ea2a4c4968c60a9b24e459302549c8ea38e814dbd07e40654d",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v39/Turnip_Gen8_V39.zip"
+   },
+   {
+    "name": "Turnip_Gen8_V39_Patched.zip",
+    "size": 2705084,
+    "digest": "sha256:bd457b30f195cf93a334b5302c221b1b5cb59c79c485935decf95d560a38c8a2",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v39/Turnip_Gen8_V39_Patched.zip"
+   },
+   {
+    "name": "Turnip_v27.0.0-R2-Oneui.zip",
+    "size": 2663729,
+    "digest": "sha256:a397a00394aab5a5acc2901d98c98dcf9d2ac4169f12464d654eb51dab92ac03",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v39/Turnip_v27.0.0-R2-Oneui.zip"
+   },
+   {
+    "name": "Turnip_v27.0.0-R2.zip",
+    "size": 2663719,
+    "digest": "sha256:8d30be022582d0c03b1918c019540491d00439e14e9e5e1359fe0bb19004f781",
+    "browser_download_url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v39/Turnip_v27.0.0-R2.zip"
+   }
+  ]
+ }
+]
