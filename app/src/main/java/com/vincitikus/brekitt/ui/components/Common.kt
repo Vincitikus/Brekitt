@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.input.ImeAction
 import com.vincitikus.brekitt.data.util.AppLog
 import androidx.compose.material.icons.Icons
@@ -258,7 +257,7 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?
     val start = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     NeonPopup(title, onDismiss, confirm = PopupChoice(PadButton.A, str(R.string.action_select))) {
         PopupFocus(focus)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             options.forEachIndexed { index, (value, label) ->
                 PopupOption(label, value == selected, if (index == start) Modifier.focusRequester(focus) else Modifier) {
                     AppLog.info("Popup", "\"$title\": picked \"$label\"")

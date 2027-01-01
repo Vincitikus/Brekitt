@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
@@ -50,6 +49,7 @@ import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PopupChoice
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.neonClickable
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 
@@ -118,7 +118,7 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
     ) {
         PopupFocus(first, files.size)
         // Leaves room for the two lines about the folder below.
-        Column(Modifier.heightIn(max = 165.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.heightIn(max = 165.dp).padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             files.forEachIndexed { index, status ->
                 val isTicked = status.file.downloadKey in ticked
                 val shape = RoundedCornerShape(10.dp)

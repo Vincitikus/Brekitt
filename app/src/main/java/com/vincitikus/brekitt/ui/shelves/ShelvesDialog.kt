@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.shelves
 
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.NeonPopup
 import com.vincitikus.brekitt.ui.components.PopupChoice
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Check
@@ -60,7 +60,7 @@ fun ShelvesDialog(
         maxWidth = 540.dp,
         content = if (shelves.isEmpty()) null else ({
             PopupFocus(first)
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 shelves.forEachIndexed { index, shelf ->
                     val on = shelf.id in checked
                     ShelfEntry(

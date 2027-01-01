@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,11 +21,12 @@ import com.vincitikus.brekitt.data.settings.HomeLayout
 import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.card.CardPopup
 import com.vincitikus.brekitt.ui.components.Hint
-import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PadButton
+import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.PopupOption
 import com.vincitikus.brekitt.ui.components.SectionTitle
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.str
 import kotlinx.coroutines.launch
 
@@ -47,7 +47,7 @@ fun ViewsDialog(onDismiss: () -> Unit, startOnGames: Boolean) {
     CardPopup(str(R.string.views), onDismiss, listOf(Hint(PadButton.A, str(R.string.hint_select)), Hint(PadButton.B, str(R.string.action_close)))) {
         PadHandler { if (it == PadButton.X) onDismiss() }
         PopupFocus(focus)
-        Row(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.padScroll(rememberScrollState()).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SectionTitle(str(R.string.consoles), Modifier.fillMaxWidth())
                 HomeLayout.entries.forEach { one ->

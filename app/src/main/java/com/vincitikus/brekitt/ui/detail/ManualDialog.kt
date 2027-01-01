@@ -58,6 +58,7 @@ import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadDialog
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PopupFocus
+import com.vincitikus.brekitt.ui.components.stickMoves
 import com.vincitikus.brekitt.ui.str
 import com.vincitikus.brekitt.ui.theme.Neon
 import kotlinx.coroutines.CancellationException
@@ -235,7 +236,7 @@ private fun Manual(pages: ManualPages, onFailed: () -> Unit) {
                 else -> (way.x + way.y).toInt().let { turn(it, bottom = way.y < 0) }
             }
             true
-        }.focusRequester(focus).focusable(),
+        }.focusRequester(focus).stickMoves(pages) { by -> view = view?.moved(Offset(0f, by)) }.focusable(),
     ) {
         Box(
             Modifier.weight(1f).fillMaxWidth().clipToBounds().onSizeChanged { screen = it }

@@ -1,5 +1,7 @@
 package com.vincitikus.brekitt.ui.settings
 
+import com.vincitikus.brekitt.ui.components.PadColumn
+import com.vincitikus.brekitt.ui.components.padScroll
 import com.vincitikus.brekitt.ui.components.PopupTextField
 import com.vincitikus.brekitt.ui.components.PopupFocus
 import com.vincitikus.brekitt.ui.components.NeonPopup
@@ -12,7 +14,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -92,7 +92,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(title = str(R.string.consoles), subtitle = str(R.string.consoles_subtitle), onBack = onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+        PadColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
             items(systems, key = { it.slug }) { system ->
                 val shape = RoundedCornerShape(14.dp)
                 val options = settings.options(system.slug)
@@ -162,7 +162,7 @@ fun ConsoleSettingsDialog(system: LibrarySystem, onDismiss: () -> Unit) {
     ) {
         // Not the text field: that would open the keyboard over everything else in here.
         PopupFocus(focus, system.slug)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PopupTextField(
                 folder, { folder = it }, str(R.string.console_folder),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

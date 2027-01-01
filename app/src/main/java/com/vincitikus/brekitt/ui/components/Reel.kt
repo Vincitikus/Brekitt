@@ -114,6 +114,7 @@ fun Reel(
                     else -> false
                 }
             }
+            .then(if (sideways) Modifier else Modifier.stickSteps(focus) { stepNow(it) })
             .focusable()
             .pointerInput(sideways) {
                 detectTapGestures(

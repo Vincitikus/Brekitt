@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +42,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vincitikus.brekitt.ui.components.PadGrid
 import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.library.Library
 import com.vincitikus.brekitt.data.library.LibrarySystem
@@ -260,7 +260,7 @@ private fun SystemGrid(
         first.takePageFocus()
     }
     fun start(key: String) = if (key == place) Modifier.focusRequester(first) else Modifier
-    LazyVerticalGrid(
+    PadGrid(
         columns = GridCells.Adaptive(150.dp),
         state = state,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = systemBarHeight() + 44.dp),

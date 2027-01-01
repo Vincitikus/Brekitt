@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.vincitikus.brekitt.data.settings.AppTheme
+import com.vincitikus.brekitt.ui.components.StickScrolling
 
 /** One theme's colours: the ground from dark to light, the main colour, two that go with it, and text. */
 class Palette(
@@ -120,7 +121,7 @@ fun BrekittTheme(textPercent: Int = 100, theme: AppTheme = AppTheme.Navy, conten
     val typography = remember(textPercent) { AppTypography.scaled(factor) }
     MaterialTheme(colorScheme = scheme, typography = typography) {
         // Screens draw straight onto the night background, so text defaults to the light colour.
-        CompositionLocalProvider(LocalContentColor provides Neon.Text, LocalTextScale provides factor, content = content)
+        CompositionLocalProvider(LocalContentColor provides Neon.Text, LocalTextScale provides factor) { StickScrolling(content) }
     }
 }
 

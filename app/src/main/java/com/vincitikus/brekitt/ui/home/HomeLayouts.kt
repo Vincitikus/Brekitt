@@ -1,5 +1,7 @@
 package com.vincitikus.brekitt.ui.home
 
+import com.vincitikus.brekitt.ui.components.PadGrid
+import com.vincitikus.brekitt.ui.components.PadColumn
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.requestPageFocus
 import com.vincitikus.brekitt.ui.components.takePageFocus
@@ -20,10 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -290,10 +290,10 @@ fun HomeSideList(
         .then(if (key == selected.ifEmpty { LibraryKey }) Modifier.focusRequester(chosen) else Modifier)
 
     Row(Modifier.fillMaxSize().padding(start = 14.dp, top = 4.dp)) {
-        LazyColumn(
+        PadColumn(
             Modifier.width(170.dp).focusProperties {
                 onEnter = { if (requestedFocusDirection in ArrowKeys) chosen.requestPageFocus() }
-            }.focusGroup(), state, verticalArrangement = Arrangement.spacedBy(6.dp),
+            }.focusGroup(), state, verticalArrangement = Arrangement.spacedBy(6.dp), barAt = 9.dp,
             contentPadding = PaddingValues(top = 2.dp, bottom = systemBarHeight() + 40.dp, start = 2.dp, end = 2.dp),
         ) {
             items(systems, key = { it.slug }) { system ->
@@ -317,7 +317,7 @@ fun HomeSideList(
             if (games.isEmpty() && !shop) Text(
                 str(if (selected.isEmpty()) R.string.empty_games else R.string.empty_installed), color = Neon.TextDim, textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(top = 40.dp, end = 20.dp),
-            ) else LazyVerticalGrid(
+            ) else PadGrid(
                 GridCells.Fixed(5),
                 // Coming from the consoles, the selector starts on the first game rather than on the shop before it.
                 Modifier.focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Right) firstGame.requestPageFocus() } }.focusGroup(),
