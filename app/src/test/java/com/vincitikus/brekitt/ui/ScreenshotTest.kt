@@ -295,9 +295,15 @@ class ScreenshotTest {
     @Config(qualifiers = "w830dp-h470dp-xhdpi")
     @Test fun onboardingRomFolderSmall() = shoot("01-onboarding-3-roms-small", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
 
-    @Test fun onboardingRomFolder() = shoot("01-onboarding-3-roms", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
+    @Test fun onboardingRomFolder() {
+        runBlocking { container.settings.updatePrefs { it.copy(romRoot = "/storage/emulated/0/ROMs") } }
+        shoot("01-onboarding-3-roms", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
+    }
 
-    @Test fun onboardingBios() = shoot("01-onboarding-4-bios", "Where Your BIOS Files Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 3) }
+    @Test fun onboardingBios() {
+        runBlocking { container.settings.updatePrefs { it.copy(biosRoot = "/storage/emulated/0/BIOS") } }
+        shoot("01-onboarding-4-bios", "Where Your BIOS Files Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 3) }
+    }
 
     /** The last page of setup: what the found consoles need is ticked, and one press installs it all. */
     @Test fun onboardingEmulators() {
