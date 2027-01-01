@@ -18,8 +18,7 @@ class CartridgeTest {
         val without = SystemCatalog.systems.filter { it.kind == DeviceKind.Console || it.kind == DeviceKind.Disc }.filter { Cartridge.of(it.slug) == null }.map { it.slug }.toSet()
         assertEquals(
             setOf(
-                "fds", "sega-pico", "gametank", "uzebox", "amstrad-gx4000", "vc-4000", "epoch-cassette-vision", "epoch-super-cassette-vision", "laseractive", "multivision",
-                "sufami-turbo", "vflash",
+                "gametank", "uzebox", "epoch-cassette-vision", "laseractive", "sufami-turbo", "vflash",
             ), without,
         )
     }

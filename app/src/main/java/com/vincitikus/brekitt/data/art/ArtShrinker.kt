@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
  * hand out box art as large PNG files; as WebP, which every supported Android version reads and
  * writes, it takes about a tenth of the room.
  */
-object ArtShrinker {
+internal object ArtShrinker {
     /** Below this a picture is kept as it came. Small ones are often pixel art, which would blur. */
     private const val LightBytes = 48 * 1024
     private const val LongSide = 1080
@@ -21,14 +21,14 @@ object ArtShrinker {
     private const val WideLongSide = 1920
     private const val Quality = 80
 
-    /** Null when [bytes] are not a picture. With [cutOut] the white paper a cartridge or disc was scanned on is taken away. */
-    fun shrink(bytes: ByteArray, cutOut: Boolean = false): ByteArray? {
+    /** Null when [bytes] are not a picture. With [cutOut] everything around a scanned cartridge or disc is taken away. */
+    fun shrink(bytes: ByteArray, cutOut: Paper.Shape? = null): ByteArray? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         val width = bounds.outWidth
         val height = bounds.outHeight
         if (width <= 0 || height <= 0) return null
-        if (cutOut) runCatching { cutOut(bytes, width, height) }.getOrNull()?.let { return it }
+        if (cutOut != null) runCatching { cutOut(bytes, width, height, cutOut) }.getOrNull()?.let { return it }
         if (bytes.size <= LightBytes) return bytes
         val limit = if (width >= height * 1.5) WideLongSide else LongSide
         val shrink = max(width, height).toDouble() / limit
@@ -65,8 +65,8 @@ object ArtShrinker {
 
     private fun shows(color: Int) = color ushr 24 > 12
 
-    /** Null when there is no white paper around the thing, which is so for most: then the picture stays as it came. */
-    private fun cutOut(bytes: ByteArray, width: Int, height: Int): ByteArray? {
+    /** Null when it is not clear where the thing ends: then the picture stays as it came. */
+    private fun cutOut(bytes: ByteArray, width: Int, height: Int, shape: Paper.Shape): ByteArray? {
         val shrink = (max(width, height).toDouble() / LongSide).coerceAtLeast(1.0)
         val read = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(shrink.toInt()) }) ?: return null
         val wide = (width / shrink).roundToInt().coerceAtLeast(1)
@@ -75,8 +75,8 @@ object ArtShrinker {
         val pixels = IntArray(wide * high)
         sized.getPixels(pixels, 0, wide, 0, 0, wide, high)
         sized.recycle()
-        if (!Paper.clear(pixels, wide, high)) return null
-        val picture = Bitmap.createBitmap(pixels, wide, high, Bitmap.Config.ARGB_8888)
+        val area = Paper.clear(pixels, wide, high, shape) ?: return null
+        val picture = Bitmap.createBitmap(pixels, area.top * wide + area.left, wide, area.width, area.height, Bitmap.Config.ARGB_8888)
         val trimmed = withoutMargin(picture)
         return webp(trimmed).also { if (trimmed !== picture) picture.recycle(); trimmed.recycle() }
     }

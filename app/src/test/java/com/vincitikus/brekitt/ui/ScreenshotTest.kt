@@ -1124,8 +1124,11 @@ class ScreenshotTest {
         listOf("Crazy Taxi", "Super").forEach { runCatching { downloaded(it) } }
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         homeWith(HomeLayout.Continue)
+        var page: String? = null
         shoot(name, "Chrono Trigger") {
-            CompositionLocalProvider(androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch) { HomeScreen({}, {}, {}, {}, {}, {}) }
+            CompositionLocalProvider(
+                com.vincitikus.brekitt.ui.components.LocalPad provides pad, androidx.compose.ui.platform.LocalInputModeManager provides WithoutTouch,
+            ) { HomeScreen({}, {}, {}, {}, {}, {}, onOpenGame = { page = it }) }
         }
         // A game without a cover says its title as text, one with a cover as the picture's description.
         fun selected() = compose.onAllNodes(androidx.compose.ui.test.isFocused()).fetchSemanticsNodes().firstNotNullOfOrNull { node ->
@@ -1143,6 +1146,9 @@ class ScreenshotTest {
         // At the end the selector stays, and does not go up to the buttons at the top.
         press(androidx.compose.ui.input.key.Key.DirectionRight)
         org.junit.Assert.assertEquals(games.last(), selected())
+        org.junit.Assert.assertNull(page)
+        press(com.vincitikus.brekitt.ui.components.PadButton.L3)
+        org.junit.Assert.assertEquals(games.last(), library.byKey[page]?.title)
         val left = games.dropLast(1).map { press(androidx.compose.ui.input.key.Key.DirectionLeft); selected() }
         org.junit.Assert.assertEquals(games.dropLast(1).reversed(), left)
         press(androidx.compose.ui.input.key.Key.DirectionLeft)
@@ -1818,8 +1824,10 @@ class ScreenshotTest {
         var page: String? = null
         console("31-console-titles", "4 Installed", GameView.Titles, onGame = { page = it }) { shop = true }
         compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
-        // Right opens the page of the game in the middle.
+        // Right stays where it is, L3 opens the page of the game in the middle.
         press(androidx.compose.ui.input.key.Key.DirectionRight)
+        org.junit.Assert.assertNull(page)
+        press(com.vincitikus.brekitt.ui.components.PadButton.L3)
         org.junit.Assert.assertEquals(chronoKey, page)
         press(androidx.compose.ui.input.key.Key.DirectionUp)
         org.junit.Assert.assertTrue("Shop" in focusedTexts())
@@ -1842,8 +1850,12 @@ class ScreenshotTest {
     @Test fun consoleCartridges() {
         installSnes()
         listOf("Chrono Trigger (USA).sfc", "Super Mario World (USA).sfc").forEach { pick(com.vincitikus.brekitt.data.art.ArtKey.game(GameEntity.keyOf("snes", it)), ArtKind.Cartridge, picture("cart", cartridge = true)) }
-        console("33-console-cartridges", "Super Metroid", GameView.Cartridges)
+        var page: String? = null
+        console("33-console-cartridges", "Super Metroid", GameView.Cartridges, onGame = { page = it })
         save("33-console-cartridges")
+        compose.waitUntil(5_000) { "Chrono Trigger" in focusedTexts() }
+        press(com.vincitikus.brekitt.ui.components.PadButton.L3)
+        org.junit.Assert.assertEquals(chronoKey, page)
     }
 
     /** Every built-in cartridge, card, disc, disk and tape with art on it. */

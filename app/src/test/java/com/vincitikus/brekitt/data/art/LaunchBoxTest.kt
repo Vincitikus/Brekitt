@@ -25,7 +25,7 @@ class LaunchBoxTest {
     @Test fun aGameHasItsLogoBackgroundCoverAndCartridge() {
         val metroid = find("snes", "Super Metroid (Japan, USA) (En,Ja).sfc")
         assertEquals(setOf(ArtKind.Logo, ArtKind.Background, ArtKind.Cover, ArtKind.Cartridge), metroid.keys)
-        assertTrue(metroid.values.flatten().all { Regex("https://images\\.launchbox-app\\.com/(r2_)?[0-9a-f-]{36}\\.(png|jpg|jpeg|webp|gif)(#cut)?").matches(it) })
+        assertTrue(metroid.values.flatten().all { Regex("https://images\\.launchbox-app\\.com/(r2_)?[0-9a-f-]{36}\\.(png|jpg|jpeg|webp|gif)(#cut(-[a-z]+)?)?").matches(it) })
         assertTrue(find("n64", "Legend of Zelda, The - Ocarina of Time (USA).z64").containsKey(ArtKind.Cartridge))
         assertTrue(find("psx", "Final Fantasy VII (USA)").keys.containsAll(listOf(ArtKind.Case, ArtKind.Cartridge)))
         assertEquals(emptyMap<ArtKind, List<String>>(), find("snes", "No Such Game At All (USA).sfc"))

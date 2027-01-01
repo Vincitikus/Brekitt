@@ -139,7 +139,7 @@ class ArtStore(
                 Note(version, response.header("ETag"), response.header("Last-Modified")) to source.readByteArray()
             }
         } ?: return null
-        val kept = shrinking.withPermit { withContext(drawing) { ArtShrinker.shrink(raw, cutOut = url.endsWith(CutOut)) } }
+        val kept = shrinking.withPermit { withContext(drawing) { ArtShrinker.shrink(raw, cutOut = Paper.Shape.of(url)) } }
             ?: throw IOException("The server's answer is not a picture.")
         withContext(Dispatchers.IO) { write(key, note, kept) }
         return kept
@@ -205,9 +205,6 @@ class ArtStore(
             limitOf(generateSequence(directory) { it.parentFile }.firstOrNull { it.exists() }?.totalSpace ?: 0L)
 
         /** 5 GB, or on a device with less than 100 GB of storage a twentieth of it. */
-        /** At the end of the address of a cartridge or disc that may have been scanned on white paper, which is then taken away. It is never sent. */
-        const val CutOut = "#cut"
-
         fun limitOf(storage: Long): Long = (storage / 20).coerceIn(256 * MB, 5 * 1024 * MB)
     }
 }

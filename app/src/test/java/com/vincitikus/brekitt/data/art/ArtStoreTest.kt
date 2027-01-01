@@ -135,17 +135,53 @@ class ArtStoreTest {
         assertEquals(300 to 200, size.width to size.height)
     }
 
-    @Test fun whitePaperAroundADiscIsTakenAway() {
-        fun scan(paper: Int, disc: Int): IntArray = IntArray(100 * 100) { at -> if (hypot(at % 100 - 49.5, at / 100 - 49.5) < 48) disc else paper }
-        val disc = scan(0xfffafafa.toInt(), 0xff303080.toInt())
-        assertTrue(Paper.clear(disc, 100, 100))
-        assertEquals(0, disc[0])
-        assertEquals(0xff303080.toInt(), disc[50 * 100 + 50])
-        for (kept in listOf(scan(0xff101010.toInt(), 0xff303080.toInt()), IntArray(10000) { 0xffffffff.toInt() })) {
-            val before = kept.copyOf()
-            assertFalse(Paper.clear(kept, 100, 100))
-            assertArrayEquals(before, kept)
+    private fun scan(width: Int, height: Int, paint: (Int, Int) -> Int) = IntArray(width * height) { paint(it % width, it / width) or (0xff shl 24) }
+
+    @Test fun discIsCutRoundWithItsHole() {
+        val disc = scan(140, 100) { x, y -> if (hypot(x - 69.5, y - 49.5) < 50) 0x303080 else 0xfafafa }
+        assertEquals(Paper.Area(20, 0, 100, 100), Paper.clear(disc, 140, 100, Paper.Shape.Disc))
+        assertEquals(0, disc[20])
+        assertEquals(0, disc[50 * 140 + 70])
+        assertEquals(0xff303080.toInt(), disc[30 * 140 + 70])
+    }
+
+    /** As the scans of Switch games are: cut to the card, with gray paper left in the corners. */
+    @Test fun gameCardLosesItsCorners() {
+        val card = scan(134, 200) { _, _ -> 0x505050 }
+        assertEquals(Paper.Area(0, 0, 134, 200), Paper.clear(card, 134, 200, Paper.Shape.Card))
+        for (corner in listOf(0, 133, 199 * 134, 200 * 134 - 1)) assertEquals(0, card[corner])
+        assertEquals(0xff505050.toInt(), card[100 * 134])
+    }
+
+    @Test fun cartridgeIsCutWhereItsEdgeIsClear() {
+        // A step at the lower left, as on a Famicom cartridge.
+        val cartridge = scan(200, 120) { x, y -> if (x < 20 && y > 100) 0xf0f0f0 else 0xa02020 }
+        assertEquals(Paper.Area(0, 0, 200, 120), Paper.clear(cartridge, 200, 120, Paper.Shape.Any))
+        assertEquals(0, cartridge[110 * 200 + 5])
+        assertEquals(0xffa02020.toInt(), cartridge[60 * 200 + 5])
+        assertEquals(0xffa02020.toInt(), cartridge[0])
+    }
+
+    @Test fun pictureStaysWhenItsEdgeIsNotClear() {
+        val gray = scan(200, 120) { x, y -> if (x < 20 && y > 100) 0xb0b0b0 else 0xa0a0a0 }
+        val wide = scan(200, 120) { _, y -> if (y < 60) 0x101010 else 0x303080 }
+        for (picture in listOf(gray, wide)) {
+            val before = picture.copyOf()
+            for (shape in Paper.Shape.entries) assertNull(Paper.clear(picture, 200, 120, shape))
+            assertArrayEquals(before, picture)
         }
+    }
+
+    @Test fun addressSaysHowAPictureIsCut() {
+        for (shape in Paper.Shape.entries) assertEquals(shape, Paper.Shape.of("https://host/a.jpg" + shape.mark))
+        assertNull(Paper.Shape.of("https://host/a.jpg"))
+    }
+
+    /** Only for looking at: cuts the pictures in the folder CUT_IN, named <shape>-<anything>.jpg, and puts them next to it. */
+    @Test fun realScans() {
+        val files = System.getenv("CUT_IN")?.let { java.io.File(it).listFiles() }.orEmpty().filter { it.extension == "jpg" }
+        for (file in files) ArtShrinker.shrink(file.readBytes(), Paper.Shape.entries.first { it.name.lowercase() == file.name.substringBefore('-') })
+            ?.let { java.io.File(file.path.removeSuffix("jpg") + "webp").writeBytes(it) }
     }
 
     @Test fun smallPictureIsKeptAsItCame() = runBlocking {

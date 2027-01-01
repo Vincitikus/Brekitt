@@ -33,6 +33,7 @@ class PadKeysTest {
             assertEquals(PadAction.Press(PadButton.L1), PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_L1, style))
             assertEquals(PadAction.Press(PadButton.R1), PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_R1, style))
             assertEquals(PadAction.Press(PadButton.L2), PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_L2, style))
+            assertEquals(PadAction.Press(PadButton.L3), PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_THUMBL, style))
             assertEquals(PadAction.Press(PadButton.R2), PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_R2, style))
             assertEquals(PadAction.Press(PadButton.Start), PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_START, style))
             assertEquals(PadAction.Press(PadButton.Start), PadKeys.actionFor(KeyEvent.KEYCODE_MENU, style))

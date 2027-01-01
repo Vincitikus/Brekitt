@@ -18,7 +18,7 @@ import java.util.UUID
  * how they are built.
  */
 class LaunchBox(private val open: (String) -> InputStream) {
-    private class Entry(val kind: ArtKind, val region: String, val fan: Boolean, val url: String)
+    private class Entry(val kind: ArtKind, val region: String, val fan: Boolean, val url: String, val scan: Boolean)
 
     private val lists = HashMap<String, Names?>()
     private val reading = Mutex()
@@ -28,11 +28,17 @@ class LaunchBox(private val open: (String) -> InputStream) {
         val tags = FileNameTags.parse(fileName)
         val names = listOf(key(tags.title), key(title)).distinct()
         val wanted = tags.regions.ifEmpty { regions }
+        val shape = when {
+            system == "switch" || system == "switch-2" -> Paper.Shape.Card
+            system == "psp" -> Paper.Shape.Umd
+            cameInCases(system) -> Paper.Shape.Disc
+            else -> Paper.Shape.Any
+        }
         val found = platforms(system).firstNotNullOfOrNull { platform ->
             list(platform)?.let { list -> names.firstNotNullOfOrNull { name -> list.of(name).ifEmpty { null } } }
         }.orEmpty()
         found.groupBy({ it.kind }) { it }.mapValues { (_, all) ->
-            all.sortedBy { distance(it.region, wanted) + if (it.fan) 3 else 0 }.map { it.url }.distinct()
+            all.sortedBy { distance(it.region, wanted) + if (it.fan) 3 else 0 }.map { if (it.scan) it.url + shape.mark else it.url }.distinct()
         }
     }
 
@@ -83,8 +89,8 @@ class LaunchBox(private val open: (String) -> InputStream) {
                 val file = UUID(data.getLong(start + 2), data.getLong(start + 10)).toString() + "." + Types[type and 7]
                 val kind = Kinds[type shr 3 and 7]
                 // A PNG of a cartridge is see-through around it already. Nothing else can be.
-                val scan = if (kind == ArtKind.Cartridge && Types[type and 7] in listOf("jpg", "jpeg")) ArtStore.CutOut else ""
-                Entry(kind, regions[region and 127], region > 127, Address + (if (type > 127) "r2_" else "") + file + scan)
+                val scan = kind == ArtKind.Cartridge && Types[type and 7] in listOf("jpg", "jpeg")
+                Entry(kind, regions[region and 127], region > 127, Address + (if (type > 127) "r2_" else "") + file, scan)
             }
         }
 

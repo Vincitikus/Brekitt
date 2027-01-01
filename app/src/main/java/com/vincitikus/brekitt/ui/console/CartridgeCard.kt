@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -64,12 +66,8 @@ import kotlinx.coroutines.delay
 /** Width to height of the room for what the games of a console came on: as wide as the column, unless that gets very tall. */
 private fun roomFor(system: String): Float = when {
     cameInCases(system) -> 1f
-    system in Tapes -> 1.5f
     else -> Cartridge.of(system)?.aspect?.coerceIn(0.8f, 1.5f) ?: 0.8f
 }
-
-/** Tapes lie on their side and have no drawing of their own. */
-private val Tapes = setOf("zxs", "zx81", "acpc", "enterprise", "c16", "c-plus-4", "vic-20", "msx")
 
 /** What is known of a game's cartridge or disc: nothing yet, or what was found, which can be nothing too. */
 private data class Held(val key: String, val picture: String?, val case: String?)
@@ -181,19 +179,21 @@ internal fun CartridgePicture(cartridge: Cartridge, game: LibraryGame, modifier:
                     // A little light from above, so that the art looks printed on the thing and not laid over it.
                     drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Black.copy(alpha = 0.18f)), Offset.Zero, Offset(size.width, size.height)))
                 },
-        ) { LabelArt(game, wide = label.width * cartridge.aspect > label.height * 1.3f) }
+        ) { LabelArt(game, wide = label.width * cartridge.aspect > label.height * 1.3f, above = if (cartridge == Cartridge.Tape) 0.36f else 1f) }
+        cartridge.over?.let { Image(painterResource(it), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
     }
 }
 
-/** A cover is tall. On a [wide] label only a strip of it would show, so that has the game's background with its logo or name on it. */
+/** A cover is tall. On a [wide] label only a strip of it would show, so that has the game's background with its logo or name on it, in the
+ * part of the label's height that is [above] a tape's window. */
 @Composable
-private fun LabelArt(game: LibraryGame, wide: Boolean) {
+private fun LabelArt(game: LibraryGame, wide: Boolean, above: Float = 1f) {
     if (!wide) return CoverImage(game.coverUrl, game.title, Modifier.fillMaxSize())
     val background = rememberGameArt(game, ArtKind.Background)
     val logo = rememberGameArt(game, ArtKind.Logo)
     val name: @Composable () -> Unit = {
         Text(
-            game.title, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            game.title, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = if (above < 1f) 1 else 2, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelMedium,
         )
     }
@@ -203,7 +203,7 @@ private fun LabelArt(game: LibraryGame, wide: Boolean) {
             loading = { NoArt() }, error = { NoArt() },
         )
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-        Box(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().fillMaxHeight(above).padding(horizontal = 8.dp, vertical = if (above < 1f) 2.dp else 4.dp), contentAlignment = Alignment.Center) {
             if (logo == null) name()
             else SubcomposeAsyncImage(logo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, error = { Box(contentAlignment = Alignment.Center) { name() } })
         }

@@ -147,6 +147,7 @@ fun LibraryScreen(
             PadButton.Y -> if (picking) picked = if (picked.size == pickable.size) emptySet() else pickable else onSearch()
             PadButton.X -> if (picking) { if (picked.isNotEmpty()) downloadPicked() } else shelvesOpen = true
             PadButton.Select -> if (!picking) focusedKey?.let(::openMenu)
+            PadButton.L3 -> if (!picking) focusedKey?.takeIf { key -> ui.games.any { it.key == key } }?.let(onOpenGame)
             PadButton.L1 -> vm.stepTab(-1)
             PadButton.R1 -> vm.stepTab(1)
             PadButton.L2 -> vm.zoom(1)

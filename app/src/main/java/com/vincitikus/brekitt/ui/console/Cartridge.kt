@@ -48,8 +48,12 @@ enum class Cartridge(
     ThreeDs(R.drawable.cart_3ds, 0.8571f, Rect(0.088f, 0.1558f, 0.7661f, 0.7906f), 0.0130f, 0.000f, "3ds"),
     /** Switch. */
     Switch(R.drawable.cart_switch, 0.6724f, Rect(0.1083f, 0.1159f, 0.8917f, 0.8151f), 0.0160f, 0.000f, "switch"),
-    /** SG-1000 and SC-3000. */
-    Sg1000(R.drawable.cart_sg_1000, 0.7586f, Rect(0.1187f, 0.047f, 0.8812f, 0.6254f), 0.0142f, 0.000f, "sg1000", "sc3000"),
+    /** Switch 2. */
+    Switch2(R.drawable.cart_switch_2, 0.6724f, Rect(0.1083f, 0.1159f, 0.8917f, 0.8151f), 0.0167f, 0.000f, "switch-2"),
+    /** Famicom Disk System. */
+    FamicomDisk(R.drawable.cart_famicom_disk, 0.8911f, Rect(0.1222f, 0.6634f, 0.8778f, 0.8713f), 0.0111f, 0.000f, "fds"),
+    /** SG-1000, SC-3000 and Othello Multivision, which take the same cartridges. */
+    Sg1000(R.drawable.cart_sg_1000, 0.7586f, Rect(0.1187f, 0.047f, 0.8812f, 0.6254f), 0.0142f, 0.000f, "sg1000", "sc3000", "multivision"),
     /** Master System. */
     MasterSystem(R.drawable.cart_master_system, 1.2727f, Rect(0.0665f, 0.0619f, 0.9335f, 0.5858f), 0.0112f, 0.000f, "sms"),
     /** Mega Drive / Genesis. */
@@ -58,6 +62,8 @@ enum class Cartridge(
     Sega32X(R.drawable.cart_32x, 1.2780f, Rect(0.1618f, 0.0947f, 0.8382f, 0.7573f), 0.0110f, 0.000f, "sega32"),
     /** Game Gear. */
     GameGear(R.drawable.cart_game_gear, 1.0303f, Rect(0.1613f, 0.3278f, 0.8387f, 0.8237f), 0.0123f, 0.000f, "gamegear"),
+    /** Storyware of the Sega Pico. */
+    Pico(R.drawable.cart_pico, 0.8370f, Rect(0.1018f, 0.1148f, 0.9159f, 0.9370f), 0.0442f, 0.000f, "sega-pico"),
     /** Neo Geo AES. */
     NeoGeo(R.drawable.cart_neo_geo_aes, 1.2391f, Rect(0.3197f, 0.0484f, 0.6803f, 0.419f), 0.0110f, 0.000f, "neogeoaes"),
     /** Neo Geo Pocket. */
@@ -72,6 +78,8 @@ enum class Cartridge(
     Atari5200(R.drawable.cart_atari_5200, 1.0000f, Rect(0.1586f, 0.1314f, 0.8414f, 0.7777f), 0.0114f, 0.000f, "atari5200"),
     /** Atari 7800. */
     Atari7800(R.drawable.cart_atari_7800, 0.9821f, Rect(0.1132f, 0.1558f, 0.8868f, 0.9067f), 0.0114f, 0.000f, "atari7800"),
+    /** Atari 8-bit, as the XE consoles came with. */
+    Atari8Bit(R.drawable.cart_xegs, 0.9009f, Rect(0.1070f, 0.0514f, 0.8930f, 0.7505f), 0.0180f, 0.000f, "atari800"),
     /** Jaguar. */
     Jaguar(R.drawable.cart_jaguar, 1.1600f, Rect(0.1246f, 0.2645f, 0.8754f, 0.7955f), 0.0108f, 0.000f, "jaguar"),
     /** Lynx. */
@@ -94,6 +102,16 @@ enum class Cartridge(
     SuperACan(R.drawable.cart_super_acan, 1.3659f, Rect(0.0933f, 0.1152f, 0.9067f, 0.6043f), 0.0112f, 0.000f, "super-acan"),
     /** Commodore 64. */
     Commodore64(R.drawable.cart_c64gs, 0.7434f, Rect(0.1363f, 0.0659f, 0.8637f, 0.5978f), 0.0149f, 0.000f, "c64"),
+    /** VIC-20. */
+    Vic20(R.drawable.cart_vic20, 1.7262f, Rect(0.0897f, 0.2381f, 0.9103f, 0.8810f), 0.0083f, 0.000f, "vic-20"),
+    /** MSX and MSX2. */
+    Msx(R.drawable.cart_msx, 1.6477f, Rect(0.1310f, 0.0795f, 0.8690f, 0.5795f), 0.0110f, 0.000f, "msx", "msx2"),
+    /** Amstrad GX4000. */
+    Gx4000(R.drawable.cart_gx4000, 1.0376f, Rect(0.1594f, 0.0338f, 0.8406f, 0.5902f), 0.0087f, 0.000f, "amstrad-gx4000"),
+    /** Interton VC 4000. */
+    Vc4000(R.drawable.cart_vc4000, 1.2946f, Rect(0.0414f, 0.0536f, 0.9586f, 0.6250f), 0.0110f, 0.000f, "vc-4000"),
+    /** Super Cassette Vision. */
+    SuperCassetteVision(R.drawable.cart_super_cassette_vision, 1.0519f, Rect(0.0986f, 0.0370f, 0.9014f, 0.4815f), 0.0211f, 0.000f, "epoch-super-cassette-vision"),
     /** WonderSwan. */
     WonderSwan(R.drawable.cart_wonderswan, 1.5135f, Rect(0.0576f, 0.1682f, 0.9424f, 0.7507f), 0.0112f, 0.000f, "wonderswan"),
     /** WonderSwan Color. */
@@ -113,9 +131,16 @@ enum class Cartridge(
     /** A disc. */
     Disc(R.drawable.cart_disc, 1.0000f, Rect(0.0431f, 0.0431f, 0.9569f, 0.9569f), 0.0000f, 0.228f, "psx", "ps2", "ps3", "ps4", "ngc", "wii", "wiiu", "xbox", "xbox360", "dc", "saturn", "segacd", "segacd32", "3do", "philips-cd-i", "amiga-cd", "amiga-cd32", "commodore-cdtv", "atari-jaguar-cd", "turbografx-cd", "pc-fx", "neo-geo-cd", "nuon", "playdia", "hyperscan", "chihiro", "triforce", "fm-towns", "win9x"),
     /** 3.5 inch disk. */
-    Floppy(R.drawable.cart_floppy, 1.0000f, Rect(0.1415f, 0.5189f, 0.8585f, 0.9717f), 0.0189f, 0.000f, "amiga", "atari-st", "dos", "mac", "win3x");
+    Floppy(R.drawable.cart_floppy, 1.0000f, Rect(0.1415f, 0.5189f, 0.8585f, 0.9717f), 0.0189f, 0.000f, "amiga", "atari-st", "dos", "mac", "win3x"),
+    /** 5.25 inch disk. */
+    Floppy525(R.drawable.cart_floppy525, 1.0000f, Rect(0.0500f, 0.0450f, 0.7300f, 0.2850f), 0.0080f, 0.000f, "appleii", "x68000", "pc-9800-series", "pc-8800-series", "intel-8086", "pc-jr"),
+    /** Compact cassette, which most games of the home computers came on. */
+    Tape(R.drawable.cart_tape, 1.5737f, Rect(0.0618f, 0.0972f, 0.9382f, 0.7555f), 0.0159f, 0.000f, "zxs", "acpc", "bbcmicro", "c16", "c-plus-4", "cpet", "spectravideo", "x1", "zx80", "zx81", "enterprise", "galaksija", "thomson-mo5", "thomson-to", "bk", "pc-8000");
 
     val disc get() = hole > 0f
+
+    /** What lies over the label's art: the window of a tape. */
+    @get:DrawableRes val over: Int? get() = R.drawable.cart_tape_over.takeIf { this == Tape }
 
     companion object {
         private val byConsole = entries.flatMap { one -> one.consoles.map { it to one } }.toMap()
