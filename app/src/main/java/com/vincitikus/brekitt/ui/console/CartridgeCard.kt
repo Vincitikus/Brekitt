@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.ui.console
 
+import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import coil3.BitmapImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
@@ -132,9 +134,14 @@ private fun ThingPicture(system: String, pictures: List<String>, chosen: Boolean
     )
 }
 
-/** The part of a picture that is not see-through, looked up in a small copy of it. */
-private fun coil3.Image.filled(): Float {
-    val small = toBitmap(Filled, Filled)
+/**
+ * The part of a picture that is not see-through, looked up in a small copy of it. On a device pictures lie in graphics memory,
+ * which can't be read from here, so those are copied out of it first.
+ */
+internal fun coil3.Image.filled(): Float {
+    val whole = (this as? BitmapImage)?.bitmap ?: toBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val readable = if (whole.config == Bitmap.Config.HARDWARE) whole.copy(Bitmap.Config.ARGB_8888, false) ?: return 1f else whole
+    val small = Bitmap.createScaledBitmap(readable, Filled, Filled, true)
     val pixels = IntArray(Filled * Filled)
     small.getPixels(pixels, 0, Filled, 0, 0, Filled, Filled)
     return pixels.count { it ushr 24 > 200 }.toFloat() / pixels.size
