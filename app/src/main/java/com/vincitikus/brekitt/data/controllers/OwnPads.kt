@@ -313,7 +313,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         private const val SpareKey = "spare"
         private const val Generic = "/system/usr/keylayout/Generic.kl"
         /** With Wireless Debugging to switch on first. */
-        private const val StartWithinMs = 15_000L
+        private const val StartWithinMs = 20_000L
         private const val GoneWithinMs = 500L
         internal const val OverAfterMs = 2_500L
         /** Emulators and games take their time until they listen. */

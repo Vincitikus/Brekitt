@@ -134,6 +134,7 @@ class Pads(
             val paired = pairedNames(context)
             val left = context.getSharedPreferences("controllers", Context.MODE_PRIVATE).getStringSet(LeftKey, null).orEmpty()
             val listed = InputDevice.getDeviceIds().filter { id -> InputDevice.getDevice(id)?.let(::hasControls) == true }
+            val ownControls = HashSet<Pair<Int, Int>>()
             return InputDevice.getDeviceIds().sorted().mapNotNull(InputDevice::getDevice).filter(::isPad).map { device ->
                 // Two controllers of the same kind can have the same descriptor.
                 val nth = (seen[device.descriptor] ?: 0) + 1
@@ -143,7 +144,9 @@ class Pads(
                     (device.vendorId to device.productId) in cables -> PadLink.Wired
                     // Many handhelds pass their own controls off as a controller on a cable that isn't there.
                     wireless(device, paired, left) -> PadLink.Bluetooth
-                    else -> PadLink.BuiltIn
+                    // A device has its own controls once. Some put a copy with their own numbers in the place of a controller that connects.
+                    ownControls.add(device.vendorId to device.productId) -> PadLink.BuiltIn
+                    else -> if (cables.isEmpty()) PadLink.Bluetooth else PadLink.Wired
                 }
                 Pad(
                     if (nth == 1) device.descriptor else "${device.descriptor}#$nth", device.descriptor, device.id, device.name, link,

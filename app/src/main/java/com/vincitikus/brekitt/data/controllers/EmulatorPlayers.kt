@@ -150,12 +150,13 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     }
     private fun missedKey(with: InstalledEmulator) = "missed/${with.packageName}/${installed(with)?.lastUpdateTime}"
 
+    private suspend fun say(text: Int, with: InstalledEmulator) = withContext(Dispatchers.Main) { Toast.makeText(context, context.getString(text, with.emulator.name), Toast.LENGTH_LONG).show() }
+
     /** Changes that setting through the emulator's own pages, which takes a few seconds and happens once. */
     private suspend fun settle(with: InstalledEmulator, on: Boolean) {
-        suspend fun say(text: Int) = withContext(Dispatchers.Main) { Toast.makeText(context, context.getString(text, with.emulator.name), Toast.LENGTH_LONG).show() }
         try {
             val tour = EmulatorTour.of(context, with.emulator.id, with.packageName, on) ?: return
-            say(R.string.pads_tour)
+            say(R.string.pads_tour, with)
             // It can only choose controllers that are there.
             if (with.emulator.id == "hakux" && !own.begin(speak = false, atLeast = 4)) return
             withTimeout(TourWithinMs) { bridge.tour(with.packageName) { tour.walk(it) } }
@@ -167,7 +168,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
             AppLog.warn(Tag, "${with.emulator.name} could not be made ready", e)
             kept.edit().putInt(missedKey(with), kept.getInt(missedKey(with), 0) + 1).apply()
-            say(R.string.pads_tour_failed)
+            say(R.string.pads_tour_failed, with)
             delay(BackWithinMs)
         } finally { if (with.emulator.id == "hakux") own.end() }
     }
@@ -221,6 +222,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
             throw e
         } catch (e: Exception) {
             AppLog.warn(Tag, "The players could not be set in ${with.emulator.name}", e)
+            if (matters(with, now)) say(R.string.pads_tour_failed, with)
             return false
         }
     }

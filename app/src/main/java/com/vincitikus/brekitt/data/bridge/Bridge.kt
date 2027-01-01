@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /**
  * Runs commands with the rights a computer has over a cable, through Android's own Wireless
@@ -57,7 +58,7 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
     private val link by lazy {
         val identity = AdbIdentity.of(File(context.noBackupFilesDir, "bridge-key"), secrets)
         object : AbsAdbConnectionManager() {
-            init { api = Build.VERSION.SDK_INT }
+            init { api = Build.VERSION.SDK_INT; setTimeout(3, TimeUnit.SECONDS) }
             override fun getPrivateKey() = identity.key
             override fun getCertificate() = identity.certificate
             // What Android lists under its paired devices.
@@ -127,7 +128,7 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         try {
             runInterruptible { open(packageName) }
             work(object : Hands {
-                override suspend fun look() = Shown.read(runInterruptible { shell("rm -f $Picture; uiautomator dump $Picture > /dev/null 2>&1; cat $Picture; rm -f $Picture") }.decodeToString(), packageName)
+                override suspend fun look() = Shown.read(runInterruptible { shell("rm -f $Picture; uiautomator dump --windows $Picture > /dev/null 2>&1; grep -q '<node' $Picture || uiautomator dump $Picture > /dev/null 2>&1; cat $Picture; rm -f $Picture") }.decodeToString(), packageName)
                 override suspend fun tap(x: Int, y: Int) { runInterruptible { shell("input tap $x $y") } }
                 override suspend fun swipe(x: Int, fromY: Int, toY: Int) { runInterruptible { shell("input swipe $x $fromY $x $toY 300") } }
             })
@@ -184,13 +185,27 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
     }
 
     private suspend fun connect() {
-        try {
-            if (!runInterruptible { link.connectTls(context, ConnectMs) }) throw IOException("Wireless Debugging did not answer")
-            forgotten = false
-        } catch (e: AdbPairingRequiredException) {
-            forgotten = true
-            throw IOException("The pairing is gone", e)
+        // Android says where it listens, or doesn't: then it is looked for, and then asked once more.
+        if (announced(4_000) || found() || announced(6_000)) forgotten = false
+        else throw IOException("Wireless Debugging did not answer")
+    }
+
+    private suspend fun announced(withinMs: Long) = attempt { link.connectTls(context, withinMs) }
+
+    private suspend fun found(): Boolean = OpenPorts.find().any { port -> attempt { link.connect(OpenPorts.Here.hostAddress!!, port) } }
+
+    private suspend fun attempt(connect: () -> Boolean): Boolean = try {
+        runInterruptible {
+            // The library says "interrupted" when its time is up, which would look as if the person left.
+            try { connect() } catch (e: InterruptedException) { if (e.message == null) throw e else throw IOException(e.message, e) }
         }
+    } catch (e: AdbPairingRequiredException) {
+        forgotten = true
+        throw IOException("The pairing is gone", e)
+    } catch (e: IOException) {
+        AppLog.info(Tag, "Not connected: ${e.message}")
+        runCatching { link.disconnect() }
+        false
     }
 
     private fun command(line: String): String = shell(line).decodeToString().trim()
@@ -215,7 +230,6 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
         private const val PadsProgram = "/data/local/tmp/brekitt-pads"
         /** Android 16. */
         private const val LastVersion = 36
-        private const val ConnectMs = 15_000L
         private const val Tag = "Bridge"
     }
 }

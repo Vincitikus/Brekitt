@@ -27,12 +27,15 @@ class Shown(private val element: Element) {
         .map { part -> all(part).filter { it.checkable } }.firstOrNull { it.isNotEmpty() }?.minByOrNull { kotlin.math.abs(it.y - y) }
 
     companion object {
-        /** Everything of [packageName] in the [xml] of "uiautomator dump". */
+        /** Everything of [packageName] in the [xml] of "uiautomator dump". Of several windows only the one in front, which may be a dialog. */
         fun read(xml: String, packageName: String): List<Shown> {
-            val from = xml.indexOf("<hierarchy")
-            if (from < 0) return emptyList()
-            val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.substring(from, xml.indexOf("</hierarchy>", from).takeIf { it > 0 }?.plus(12) ?: xml.length).byteInputStream()).documentElement
-            return all(root).filter { it.packageName == packageName && it.width > 0 && it.height > 0 }
+            val from = xml.indexOf('<')
+            if (from < 0 || "<node" !in xml) return emptyList()
+            val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.substring(from, xml.lastIndexOf('>') + 1).byteInputStream()).documentElement
+            fun theirs(part: Element) = all(part).filter { it.packageName == packageName && it.width > 0 && it.height > 0 }
+            val windows = root.getElementsByTagName("window").let { found -> (0 until found.length).map { found.item(it) as Element } }
+            if (windows.isEmpty()) return theirs(root)
+            return windows.sortedByDescending { it.getAttribute("layer").toIntOrNull() ?: 0 }.map(::theirs).firstOrNull { it.isNotEmpty() }.orEmpty()
         }
 
         private fun all(part: Element): List<Shown> = buildList {
@@ -49,7 +52,7 @@ sealed interface Stop {
     /** A choice in a dialog, which is open once nothing is called [behind] any more. */
     data class Choose(val labels: Set<String>, val behind: Set<String>) : Stop
     /** The button with three lines, which often has no name. */
-    data object Menu : Stop
+    data class Menu(val labels: Set<String> = emptySet()) : Stop
     data class Switch(val labels: Set<String>, val on: Boolean) : Stop
     /** Nothing but proof that it is there. */
     data class See(val labels: Set<String>) : Stop
@@ -114,7 +117,7 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
         is Stop.Switch -> screen.named(stop.labels)
         is Stop.Choose -> screen.named(stop.labels).takeIf { screen.named(stop.behind) == null }
         is Stop.See -> screen.named(stop.labels)
-        Stop.Menu -> screen.firstOrNull { it.label == "☰" } ?: screen.filter { it.isImageButton }.minByOrNull { it.top + it.left }
+        is Stop.Menu -> screen.named(stop.labels + "☰") ?: screen.filter { it.isImageButton }.minByOrNull { it.top + it.left }
     }
 
     private fun List<Shown>.named(labels: Set<String>) = firstOrNull { shown -> labels.any { it.equals(shown.label, ignoreCase = true) } }
@@ -135,11 +138,11 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
             }.getOrNull())
             return when (id) {
                 "m64plus" -> EmulatorTour(
-                    listOf(Stop.Menu, Stop.Tap(named("menuItem_settings", "Settings")), Stop.Tap(named("categoryInput_title", "Input"))),
+                    listOf(Stop.Menu(), Stop.Tap(named("menuItem_settings", "Settings")), Stop.Tap(named("categoryInput_title", "Input"))),
                     listOf(Stop.Switch(named("defaultsAutoPlayerMapping_title", "Automatic player mapping"), true)),
                 )
                 "hakux" -> {
-                    val title = named("controllers_title", "Controllers")
+                    val title = named("controllers_title", "Physical controllers")
                     EmulatorTour(
                         listOf(Stop.Tap(named("settings_title", "Settings")), Stop.Tap(title)),
                         (1..4).flatMap { listOf(Stop.Tap(setOf("Player $it")), Stop.Choose(setOf("${Pads.OwnName} $it"), title)) } + Stop.See(title),
@@ -152,7 +155,11 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
                     }.getOrDefault(emptyList())
                     fun words(key: String, english: String) = languages.mapNotNullTo(mutableSetOf(english)) { it.optString(key).ifBlank { null } }
                     EmulatorTour(
-                        listOf(Stop.Menu, Stop.Tap(words("tab.controls", "Controls"))),
+                        // Older versions have it only in the settings, under a heading that is folded.
+                        listOf(
+                            Stop.Menu(words("games.overflow.openNavigation", "Open navigation")), Stop.Tap(words("action.settings", "Settings")),
+                            Stop.Tap(words("tab.controls", "Controls")), Stop.Tap(words("pad.section.playerRumble", "Player & Rumble")),
+                        ),
                         listOf(Stop.Switch(words("pad.multitap.label", "Multitap (up to 8 players)"), on)),
                     )
                 }

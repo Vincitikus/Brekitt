@@ -42,13 +42,13 @@ class EmulatorTourTest {
                 else -> error("Touched $y")
             }
         }
-        EmulatorTour(listOf(Stop.Menu, settings, input), listOf(Stop.Switch(setOf("Mapping"), true))).walk(emulator)
+        EmulatorTour(listOf(Stop.Menu(), settings, input), listOf(Stop.Switch(setOf("Mapping"), true))).walk(emulator)
         assertEquals(listOf(40, 250, 450, 365), emulator.taps)
     }
 
     @Test fun `a switch that is right already and pages that are open stay as they are`() = runTest {
         val emulator = Emulator(page(node("Mapping", 300, "checkable=\"true\" checked=\"true\""))) { error("Touched $it") }
-        EmulatorTour(listOf(Stop.Menu, settings), listOf(Stop.Switch(setOf("Mapping"), true))).walk(emulator)
+        EmulatorTour(listOf(Stop.Menu(), settings), listOf(Stop.Switch(setOf("Mapping"), true))).walk(emulator)
         assertTrue(emulator.taps.isEmpty())
     }
 
@@ -70,9 +70,16 @@ class EmulatorTourTest {
         assertEquals(listOf(250, 750), emulator.taps)
     }
 
+    @Test fun `of several windows the one in front counts`() {
+        fun window(layer: Int, inside: String) = """<window index="0" layer="$layer"><hierarchy rotation="0">$inside</hierarchy></window>"""
+        val xml = "UI hierchary dumped\n<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><displays><display id=\"0\">" + window(1, node("Controllers", 0)) +
+            window(9, node("Clock", 0).replace("\"emu\"", "\"system\"")) + window(2, node("Brekitt Player 1", 0)) + "</display></displays>"
+        assertEquals(listOf("Brekitt Player 1"), Shown.read(xml.substringAfter('\n'), "emu").map(Shown::label))
+    }
+
     @Test fun `it gives up when the page looks different, and never touches another app`() {
         val emulator = Emulator(page(node("Settings", 200)).replace("\"emu\"", "\"other\"")) { error("Touched $it") }
-        assertThrows(IOException::class.java) { runTest { EmulatorTour(listOf(Stop.Menu, settings), listOf(Stop.See(setOf("x")))).walk(emulator) } }
+        assertThrows(IOException::class.java) { runTest { EmulatorTour(listOf(Stop.Menu(), settings), listOf(Stop.See(setOf("x")))).walk(emulator) } }
         assertTrue(emulator.taps.isEmpty())
     }
 }
