@@ -15,6 +15,7 @@ A work-in-progress controller-first Android frontend for your game collection. C
 - **Scroll bar:** every page, list and popup with more than fits on the screen shows how much there is and where you are.
 - **From row to row:** right on the last card of a row goes on to the next row, and left goes back the same way.
 - **Real cartridges:** a game without a picture of its cartridge goes on a picture of a real one of its console, with its own art on the label. A picture of only a sticker goes on it too, and scanned cards lose the white edge around them.
+- **Secure FTP:** FTPS works with servers that only accept one TLS session for the whole connection, such as vsftpd with its standard settings. Before, signing in worked but no files were listed.
 
 ## Current Features (0.5.3)
 
@@ -99,6 +100,10 @@ Root Folder
       ↳ console/
           ↳ <bios files>
 ```
+
+### Server guides
+
+New to this? The [server guides](docs/guides/README.md) show step by step how to set up your Emulation folder and share it with RomM, SMB, FTP or a web server, and where your saves are kept.
 
 ### Verify your download
 

@@ -4,7 +4,6 @@ import com.vincitikus.brekitt.data.model.Source
 import org.apache.commons.net.ftp.FTP
 import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPReply
-import org.apache.commons.net.ftp.FTPSClient
 import java.io.FileNotFoundException
 import java.io.FilterInputStream
 import java.io.IOException
@@ -19,7 +18,7 @@ class FtpSource(private val source: Source, endpoint: String, private val timeou
 
     private fun connected(): FTPClient {
         client?.takeIf { it.isConnected }?.let { return it }
-        val ftp = if (source.secure) FTPSClient() else FTPClient()
+        val ftp = if (source.secure) SecureFtpClient() else FTPClient()
         ftp.connectTimeout = timeoutMillis
         ftp.defaultTimeout = timeoutMillis
         ftp.controlEncoding = "UTF-8"
@@ -36,10 +35,7 @@ class FtpSource(private val source: Source, endpoint: String, private val timeou
             ftp.disconnect()
             throw IOException("FTP sign-in failed. Check the username and password.")
         }
-        if (ftp is FTPSClient) {
-            ftp.execPBSZ(0)
-            ftp.execPROT("P")
-        }
+        if (ftp is SecureFtpClient) ftp.secureTransfers()
         ftp.enterLocalPassiveMode()
         ftp.setFileType(FTP.BINARY_FILE_TYPE)
         client = ftp
