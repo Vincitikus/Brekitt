@@ -105,6 +105,16 @@
             </intent-filter>
         </activity>
 
+        <!-- The guided setup beside Android's settings; apart from the app itself, which can be the home screen and then has no split screen. -->
+        <activity
+            android:name=".ui.onboarding.GuideActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.guide" />
+
         <!-- The app as the device's home screen. Off until the user turns it on in the settings. -->
         <activity-alias
             android:name=".HomeScreenActivity"

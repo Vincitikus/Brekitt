@@ -64,6 +64,10 @@ class SetupGuide(
     /** Null while the guide is not shown. */
     val state: StateFlow<GuideState?> = _state.asStateFlow()
 
+    private val _active = MutableStateFlow(false)
+    /** True from [start] until the rights are given or the person gives up. */
+    val active: StateFlow<Boolean> = _active.asStateFlow()
+
     private val _pages = MutableSharedFlow<List<Intent>>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     /** What to open beside the app: the first one the device takes. */
     val pages: SharedFlow<List<Intent>> = _pages.asSharedFlow()
@@ -78,14 +82,18 @@ class SetupGuide(
     fun start() {
         if (job?.isActive == true) return
         port.value = -1
+        _active.value = true
         job = scope.launch {
+            var without = MostWithout
             val stopWatching = place.watchPairing { port.value = it }
             try {
                 while (true) {
                     val now = _state.value
+                    // Wi-Fi that is only gone for a moment does not change the page.
+                    without = if (place.onWifi()) 0 else without + 1
                     if (now?.step != GuideStep.Working) {
                         val step = when {
-                            !place.onWifi() -> GuideStep.Wifi
+                            without >= MostWithout || (without > 0 && now?.step == GuideStep.Wifi) -> GuideStep.Wifi
                             !place.developerOptions() -> GuideStep.SecretMenu
                             port.value > 0 -> GuideStep.Code
                             else -> GuideStep.Switch
@@ -153,10 +161,16 @@ class SetupGuide(
     }
 
     @Synchronized
-    fun stop() { job?.cancel(); job = null }
+    fun stop() {
+        job?.cancel()
+        job = null
+        _active.value = false
+    }
 
     private companion object {
         const val CodeLength = 6
+        /** Looks without Wi-Fi before it counts as missing. */
+        const val MostWithout = 12
         const val Tag = "Guide"
     }
 }

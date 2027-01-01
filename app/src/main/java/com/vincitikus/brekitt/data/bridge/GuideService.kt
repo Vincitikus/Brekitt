@@ -11,10 +11,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import androidx.core.app.ServiceCompat
 import com.vincitikus.brekitt.BrekittApp
-import com.vincitikus.brekitt.MainActivity
 import com.vincitikus.brekitt.R
 import com.vincitikus.brekitt.data.util.AppLog
 import com.vincitikus.brekitt.ui.AppLocale
+import com.vincitikus.brekitt.ui.onboarding.GuideActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -46,9 +47,11 @@ class GuideService : Service() {
         }.onFailure { AppLog.warn("Guide", "The app could not be kept awake", it) }
         intent?.let(RemoteInput::getResultsFromIntent)?.getCharSequence(CodeKey)?.let { guide.enter(it.toString()) }
         if (watching == null) watching = scope.launch {
-            combine(guide.state, guide.inView) { state, inView -> state to inView }.collectLatest { (state, inView) ->
-                if (state == null) stopSelf() else if (inView) notifications.cancel(StepId) else show(state)
+            launch {
+                guide.active.first { !it }
+                stopSelf()
             }
+            combine(guide.state, guide.inView) { state, inView -> state.takeUnless { inView } }.collectLatest { if (it == null) notifications.cancel(StepId) else show(it) }
         }
         return START_NOT_STICKY
     }
@@ -57,7 +60,7 @@ class GuideService : Service() {
 
     private fun base(channel: String, title: Int) = NotificationCompat.Builder(this, channel)
         .setSmallIcon(android.R.drawable.stat_notify_more).setContentTitle(words.getString(title))
-        .setContentIntent(PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+        .setContentIntent(PendingIntent.getActivity(this, 2, Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
 
     private fun show(state: GuideState) {
         val (title, text) = when (state.step) {

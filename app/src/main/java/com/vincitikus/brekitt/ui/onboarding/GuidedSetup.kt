@@ -47,7 +47,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,11 +69,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.vincitikus.brekitt.R
-import com.vincitikus.brekitt.data.bridge.GuideService
 import com.vincitikus.brekitt.data.bridge.GuideState
 import com.vincitikus.brekitt.data.bridge.GuideStep
-import com.vincitikus.brekitt.data.util.AppLog
 import com.vincitikus.brekitt.ui.LocalContainer
 import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.components.padScroll
@@ -93,7 +91,7 @@ private val AllAllowed = listOf(
 )
 
 /**
- * Everything Android has to allow, in two short levels: its settings open beside the app, which says
+ * Everything Android has to allow, in two short levels: its settings open beside [GuideActivity], which says
  * what to do there and goes on by itself. [onOneByOne] is the old way, a question for each.
  */
 @Composable
@@ -101,28 +99,20 @@ fun GuidedSetup(onContinue: () -> Unit, onOneByOne: (() -> Unit)? = null, onBack
     val container = LocalContainer.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val guide = container.guide
-    val state by guide.state.collectAsState()
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
-    LaunchedEffect(guide) {
-        guide.pages.collect { pages -> pages.firstOrNull { openBeside(context, it) } }
+    var done by remember { mutableStateOf(container.bridge.ready) }
+    LifecycleResumeEffect(Unit) {
+        done = container.bridge.ready
+        onPauseOrDispose { }
     }
-
-    val now = state
-    BackHandler(enabled = now != null || onBack != null) { if (now != null) guide.stop() else onBack?.invoke() }
-    if (now != null) GuideBeside(now, guide::type, guide::delete) { scope.launch { guide.openPage() } }
-    else GuidedSetupPage(
-        // Asked again each time the guide ends.
-        done = container.bridge.ready,
+    BackHandler(enabled = onBack != null) { onBack?.invoke() }
+    GuidedSetupPage(
+        done,
         onMain = {
-            if (container.bridge.ready) {
+            if (done) {
                 scope.launch { container.settings.updatePrefs { it.copy(setupJustDone = false) } }
                 onContinue()
-            } else {
-                GuideService.start(context)
-                guide.start()
-            }
+            } else context.startActivity(Intent(context, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         },
         onOneByOne = onOneByOne?.let { go ->
             {
@@ -132,11 +122,6 @@ fun GuidedSetup(onContinue: () -> Unit, onOneByOne: (() -> Unit)? = null, onBack
         },
     )
 }
-
-/** Opens one of Android's pages in the other half of the screen, where the device can do that. */
-private fun openBeside(context: Context, page: Intent): Boolean = runCatching {
-    context.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT))
-}.onFailure { AppLog.warn("Guide", "${page.action} did not open", it) }.isSuccess
 
 /** The first page of setup: one button, and what it takes care of. */
 @Composable
