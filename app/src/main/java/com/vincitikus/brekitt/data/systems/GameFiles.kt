@@ -54,6 +54,8 @@ object GameFiles {
         "doom" to setOf("iwad", "pwad", "pk3"), "doom3" to setOf("pk4"), "quake" to setOf("pak"), "quake2" to setOf("pak"), "quake3" to setOf("pk3"),
         "ecwolf" to setOf("wl6", "wl1", "n3d", "sod", "sdm", "pk3"), "eduke32" to setOf("grp", "pk3"),
         "reminiscence" to setOf("map", "aba", "seq", "lev"), "openlara" to setOf("phd", "psx", "tr2"),
+        // Named after the chips on the boards these games were made of.
+        "dice" to setOf("dmy", "k1", "a1", "6c", "c6", "d2", "s1", "f4", "a4", "1da", "da1", "c4", "4c", "4d", "d7", "d4"),
         "mrboom" to setOf("desktop"), "superbroswar" to setOf("game"), "dinothawr" to setOf("game"), "cannonball" to setOf("game", "88"),
     )
 

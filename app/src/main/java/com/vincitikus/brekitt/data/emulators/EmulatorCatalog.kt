@@ -124,7 +124,7 @@ object EmulatorCatalog {
         "vflash" to "flashem", "videopac-g7400" to "o2em", "vmu" to "vemulator", "bbcmicro" to "b2", "bk" to "bk", "c-plus-4" to "vice_xplus4",
         "c16" to "vice_xplus4", "cpet" to "vice_xpet", "colecoadam" to "gearcoleco", "commander-x16" to "x16emu", "amiga-cd" to "puae",
         "commodore-cdtv" to "puae", "enterprise" to "ep128emu_core", "galaksija" to "galaksija", "mac" to "minivmac", "p2000t" to "m2000",
-        "pc-8000" to "quasi88", "pc-8800-series" to "quasi88", "sc3000" to "gearsystem", "spectravideo" to "bluemsx", "thomson-mo5" to "theodore",
+        "pc-8000" to "quasi88", "pc-8800-series" to "quasi88", "sc3000" to "picodrive", "spectravideo" to "bluemsx", "thomson-mo5" to "theodore",
         "thomson-to" to "theodore", "x1" to "x1", "zx81" to "81", "intel-8086" to "virtualxt", "pc-jr" to "virtualxt",
         "win3x" to "dosbox_pure", "win9x" to "dosbox_pure", "chihiro" to "xemu", "stv" to "mednafen_saturn", "model2" to "mame",
         "model3" to "supermodel", "gaelco" to "mame", "hyper-neo-geo-64" to "mame", "mame-advmame" to "mame", "zinc" to "mame", "dice" to "dice",
