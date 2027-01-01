@@ -42,6 +42,10 @@ A work-in-progress controller-first Android frontend for your game collection. C
 - **Seven languages:** English, German, Spanish, French, Japanese, Portuguese and Chinese, following the device language or picked in Settings.
 - **Backup:** export and import your sources, shelves, favorites and settings; view and export the app log; reset the app.
 
+## Coming in 0.5.4
+
+- **Secure FTP:** FTPS works with servers that only accept one TLS session for the whole connection, such as vsftpd with its standard settings. Before, signing in worked but no files were listed.
+
 ## Screenshots
 
 | | |
@@ -92,6 +96,10 @@ Root Folder
       ↳ console/
           ↳ <bios files>
 ```
+
+### Server guides
+
+New to this? The [server guides](docs/guides/README.md) show step by step how to set up your Emulation folder and share it with RomM, SMB, FTP or a web server, and where your saves are kept.
 
 ### Verify your download
 
