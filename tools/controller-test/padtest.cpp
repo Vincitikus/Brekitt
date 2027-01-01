@@ -32,7 +32,9 @@ static Str nodeOf(int ui) {
   for (int i = 0; i < 100 && out.empty(); i++) { if (DIR* d = opendir(dir.c_str())) { while (dirent* e = readdir(d)) if (!strncmp(e->d_name, "event", 5)) out = join("/dev/input/", e->d_name); closedir(d); } if (out.empty()) usleep(10000); }
   return out;
 }
-static int create(const char* name) {
+// Android joins controllers with the same ID into one, so every player gets an Xbox ID of its own, all with the same layout.
+static const int Ids[] = {0x02a1, 0x0291, 0x0719, 0x02d1, 0x02dd, 0x02e3, 0x02ea, 0x0b12};
+static int create(const char* name, int product = 0x028e) {
   int fd = open("/dev/uinput", O_RDWR | O_NONBLOCK);
   if (fd < 0) { printf("cannot open /dev/uinput: %s\n", strerror(errno)); return -1; }
   for (int t : {EV_KEY, EV_ABS, EV_FF, EV_SYN}) ioctl(fd, UI_SET_EVBIT, t);
@@ -43,7 +45,7 @@ static int create(const char* name) {
     s.absinfo.minimum = hat ? -1 : trigger ? 0 : -32768; s.absinfo.maximum = hat ? 1 : trigger ? 255 : 32767;
     if (ioctl(fd, UI_ABS_SETUP, &s) < 0) printf("axis failed: %s\n", strerror(errno));
   }
-  uinput_setup s{}; s.id.bustype = BUS_USB; s.id.vendor = 0x045e; s.id.product = 0x028e; s.id.version = 0x0114; s.ff_effects_max = 16;
+  uinput_setup s{}; s.id.bustype = BUS_USB; s.id.vendor = 0x045e; s.id.product = product; s.id.version = 0x0114; s.ff_effects_max = 16;
   strncpy(s.name, name, sizeof s.name - 1);
   if (ioctl(fd, UI_DEV_SETUP, &s) < 0 || ioctl(fd, UI_DEV_CREATE) < 0) { printf("create failed: %s\n", strerror(errno)); close(fd); return -1; }
   return fd;
@@ -75,7 +77,7 @@ static void report(const char* what, Vec<long long> v) {
 static int delay(int pads, int n, int rate) {
   Vec<int> src(pads), in(pads), out(pads), seen(pads);
   for (int i = 0; i < pads; i++) {
-    src[i] = create(num("Brekitt Test Source ", i + 1).c_str()); out[i] = create(num("Brekitt Player ", i + 1).c_str()); if (src[i] < 0 || out[i] < 0) return 1;
+    src[i] = create(num("Brekitt Test Source ", i + 1).c_str()); out[i] = create(num("Brekitt Player ", i + 1).c_str(), Ids[i % 8]); if (src[i] < 0 || out[i] < 0) return 1;
     Str a = nodeOf(src[i]), b = nodeOf(out[i]); sleep(1);
     in[i] = open(a.c_str(), O_RDONLY | O_NONBLOCK); seen[i] = open(b.c_str(), O_RDONLY | O_NONBLOCK);
     if (in[i] < 0 || seen[i] < 0) { printf("cannot open %s %s: %s\n", a.c_str(), b.c_str(), strerror(errno)); return 1; }
@@ -98,8 +100,10 @@ static int delay(int pads, int n, int rate) {
 // run <pads> [event nodes to hide]: commands from stdin: press <player> <a|b|x|y|start|select|l1|r1|up|down|left|right> [ms], stick <player> <x> <y>, wait <ms>, quit
 static int run(int pads, int argc, char** argv) {
   Vec<int> hidden, out;
+  // SPARE=1: one more controller first, for devices that take over the first new one
+  int spare = getenv("SPARE") ? create("Brekitt Spare") : -1; if (spare >= 0) sleep(2);
   for (int i = 0; i < argc; i++) { int f = open(argv[i], O_RDONLY | O_NONBLOCK); if (f < 0 || ioctl(f, EVIOCGRAB, 1) < 0) { printf("hiding %s failed: %s\n", argv[i], strerror(errno)); return 1; } hidden.push_back(f); printf("hidden: %s\n", argv[i]); }
-  for (int i = 0; i < pads; i++) { int f = create(num("Brekitt Player ", i + 1).c_str()); if (f < 0) return 1; out.push_back(f); printf("player %d is %s\n", i + 1, nodeOf(f).c_str()); usleep(300000); }
+  for (int i = 0; i < pads; i++) { int f = create(num("Brekitt Player ", i + 1).c_str(), Ids[i % 8]); if (f < 0) return 1; out.push_back(f); printf("player %d is %s\n", i + 1, nodeOf(f).c_str()); usleep(300000); }
   int passed = 0; char buf[8192]; size_t have = 0; printf("ready\n"); fflush(stdout);
   auto service = [&](int ms) { long long end = us() + ms * 1000LL; do { Vec<pollfd> p; for (int f : hidden) p.push_back({f, POLLIN, 0}); for (int f : out) p.push_back({f, POLLIN, 0}); long long wait = (end - us()) / 1000; int left = wait > 0 ? wait : 0; if (poll(p.data(), p.size(), left) > 0) { for (size_t i = 0; i < hidden.size(); i++) if (p[i].revents & POLLIN) { input_event e[64]; int r = read(hidden[i], e, sizeof e); if (r > 0 && !out.empty()) { (void)!write(out[0], e, r); passed += r / sizeof e[0]; } } for (size_t i = 0; i < out.size(); i++) force(out[i], i + 1); } fflush(stdout); } while (us() < end && !stop); };
   fcntl(0, F_SETFL, fcntl(0, F_GETFL) | O_NONBLOCK);
@@ -120,7 +124,7 @@ static int run(int pads, int argc, char** argv) {
     service(15);
   }
   printf("passed on %d events from the hidden controls\n", passed);
-  for (int f : out) ioctl(f, UI_DEV_DESTROY); for (int f : hidden) ioctl(f, EVIOCGRAB, 0); printf("everything is back\n"); return 0;
+  for (int f : out) ioctl(f, UI_DEV_DESTROY); for (int f : hidden) ioctl(f, EVIOCGRAB, 0); if (spare >= 0) ioctl(spare, UI_DEV_DESTROY); printf("everything is back\n"); return 0;
 }
 int main(int argc, char** argv) {
   signal(SIGINT, onSignal); signal(SIGTERM, onSignal); signal(SIGHUP, onSignal); signal(SIGPIPE, SIG_IGN);
