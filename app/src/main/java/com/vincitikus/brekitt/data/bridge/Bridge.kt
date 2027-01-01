@@ -91,26 +91,27 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
     /** Lets [work] read and change the files [packageName] keeps in its own folder on shared storage. */
     suspend fun files(packageName: String, work: suspend (EmulatorFiles) -> Unit) = use {
         val root = "/storage/emulated/0/Android/data/$packageName/files"
-        var changed = false
+        var stopped = false
         fun quoted(path: String) = "'" + "$root/$path".replace("'", "'\\''") + "'"
         fun shell(line: String) = stream("shell:$line") { it.readAll() }
         fun sure(line: String) { shell("$line && echo done").decodeToString().trim().let { if (it != "done") throw IOException(it) } }
+        // One that still has a game open in the background saves what it read before over the change. That game ends with the
+        // next one in any case. "am kill" spares an emulator with a notification.
+        fun stop() { if (!stopped) command("am force-stop $packageName"); stopped = true }
         work(object : EmulatorFiles {
             override suspend fun read(path: String): String? = runInterruptible {
                 // Two letters in front tell an empty file from none.
                 shell("[ -f ${quoted(path)} ] && echo -n ok && cat ${quoted(path)}").decodeToString().takeIf { it.startsWith("ok") }?.drop(2)
             }
             override suspend fun write(path: String, text: String) = runInterruptible {
+                stop()
                 sure("mkdir -p ${quoted(path.substringBeforeLast('/', ""))}")
                 val code = Base64.encodeToString(text.toByteArray(), Base64.NO_WRAP)
                 // A single argument may not be longer than 128 KB. Four letters make three bytes, so each part stands for itself.
                 code.chunked(60_000).ifEmpty { listOf("") }.forEachIndexed { at, part -> sure("echo $part | base64 -d ${if (at == 0) ">" else ">>"} ${quoted(path)}") }
-                changed = true
             }
-            override suspend fun delete(path: String) = runInterruptible { sure("rm -f ${quoted(path)}") }
+            override suspend fun delete(path: String) = runInterruptible { stop(); sure("rm -f ${quoted(path)}") }
         })
-        // One that still waits in the background would go on with what it read before.
-        if (changed) runInterruptible { command("am kill $packageName") }
     }
 
     /** Opens [packageName] and lets [work] use its pages as a person would. Afterwards this app is in front again. */

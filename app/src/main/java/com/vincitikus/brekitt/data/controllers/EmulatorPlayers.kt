@@ -58,7 +58,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     private fun matters(with: InstalledEmulator, now: PadsState): Boolean =
         now.forGame.isNotEmpty() && (now.forGame.any { it.link != PadLink.BuiltIn } || kept.contains(key(with)))
 
-    private fun key(with: InstalledEmulator) = "told/${with.packageName}"
+    private fun key(with: InstalledEmulator) = "players/${with.packageName}"
 
     /** Whether a game of these players needs the app's own controllers in [with]. */
     private fun needsOwn(with: InstalledEmulator, now: PadsState): Boolean = when {
@@ -190,7 +190,8 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
 
     /** Whether the files of [with] hold the players of [now]. */
     private suspend fun tell(with: InstalledEmulator, now: PadsState, system: String, game: File?, ownPads: Boolean): Boolean {
-        if (!matters(with, now)) return false
+        // An emulator whose file can be wrong about the built-in controls is told about those too.
+        if (!matters(with, now) && (authority(with) == null || now.forGame.isEmpty())) return false
         try {
             return withContext(Dispatchers.IO) {
                 if (with.emulator.id == "retroarch") {
@@ -204,9 +205,11 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
                     // Going through Android's Wireless Debugging takes a moment, so only when someone changed.
                     val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number}" }
                     when {
+                        // Nobody changed since the last time. Only the folder is quick enough to look again.
+                        tree == null && kept.getString(key(with), null) == told -> return@withContext true
+                        // First, as it can stop the emulator, which would otherwise undo it.
+                        bridge.reachable && kept.getString(key(with), null) != told -> bridge.files(with.packageName) { tell(with, it, now.forGame, now.pads) }
                         tree != null -> tell(with, InTree(DocumentTree(context.contentResolver, tree)), now.forGame, now.pads)
-                        kept.getString(key(with), null) == told -> return@withContext true
-                        bridge.reachable -> bridge.files(with.packageName) { tell(with, it, now.forGame, now.pads) }
                         else -> return@withContext false
                     }
                     kept.edit().putString(key(with), told).apply()
