@@ -61,11 +61,12 @@ private const val Turn = 2 * PI.toFloat()
  * around ([round] ones, discs, spin instead), light runs over it once, and a line of light follows its own outline.
  * The system's switch for animations stops all of it. [aspect] is
  * the width to height of the room for the picture. [key] keeps neighbors from moving in step.
+ * Without a [title] the picture says what it is itself.
  */
 @Composable
 internal fun FloatingCard(
     key: String,
-    title: String,
+    title: String?,
     aspect: Float,
     onClick: () -> Unit,
     onMenu: () -> Unit,
@@ -129,7 +130,7 @@ internal fun FloatingCard(
         ) {
             Box(Modifier.fillMaxSize().outline({ lift }, selected).light({ shine.value }, selected), contentAlignment = Alignment.Center) { picture(selected) }
         }
-        Text(
+        if (title != null) Text(
             title, color = Neon.Text.copy(alpha = if (selected) 1f else 0.78f), maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, fontWeight = if (selected) FontWeight.Bold else null,
             style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp),

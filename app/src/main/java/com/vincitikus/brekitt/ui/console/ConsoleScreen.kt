@@ -58,7 +58,7 @@ import com.vincitikus.brekitt.ui.card.CardTarget
 import com.vincitikus.brekitt.ui.components.ConsoleLogo
 import com.vincitikus.brekitt.ui.components.ControllerHints
 import com.vincitikus.brekitt.ui.components.CoverImage
-import com.vincitikus.brekitt.ui.components.GameCard
+import com.vincitikus.brekitt.ui.components.GameCover
 import com.vincitikus.brekitt.ui.components.GameLogo
 import com.vincitikus.brekitt.ui.components.Hint
 import com.vincitikus.brekitt.ui.components.LoadingState
@@ -69,14 +69,13 @@ import com.vincitikus.brekitt.ui.components.PadButton
 import com.vincitikus.brekitt.ui.components.PadHandler
 import com.vincitikus.brekitt.ui.components.PageBackdrop
 import com.vincitikus.brekitt.ui.components.Reel
-import com.vincitikus.brekitt.ui.components.ShopCard
+import com.vincitikus.brekitt.ui.components.CoverAspect
 import com.vincitikus.brekitt.ui.components.ShopPicture
 import com.vincitikus.brekitt.ui.components.keysInUse
 import com.vincitikus.brekitt.ui.components.neonClickable
 import com.vincitikus.brekitt.ui.components.rememberConsoleArt
 import com.vincitikus.brekitt.ui.components.rememberGameArt
 import com.vincitikus.brekitt.ui.components.requestPageFocus
-import com.vincitikus.brekitt.ui.components.roomForGlow
 import com.vincitikus.brekitt.ui.components.systemBarHeight
 import com.vincitikus.brekitt.ui.home.ReelHints
 import com.vincitikus.brekitt.ui.home.ViewsDialog
@@ -165,15 +164,16 @@ fun ConsoleScreen(
                 shown == null -> LoadingState()
                 cards.isEmpty() -> MessageState(str(R.string.empty_installed))
                 view == GameView.Titles -> TitleReel(console, games, cards, current, { chosen = it }, ::open) { menu = target(it) }
-                else -> CardGrid(cards, current, ZoomSizes[settings.prefs.gridZoom.coerceIn(0, 4)], room = if (view == GameView.Cartridges) 24.dp else 10.dp) { key, modifier ->
+                else -> CardGrid(cards, current, ZoomSizes[settings.prefs.gridZoom.coerceIn(0, 4)], room = 24.dp) { key, modifier ->
                     val one = remember(key, games) { games.firstOrNull { it.key == key } }
                     val onMenu = { chosen = key; menu = target(key) }
                     val onClick = { chosen = key; open(key) }
                     when {
                         view == GameView.Cartridges && one == null -> FloatingShop(system, onClick, modifier, onMenu) { chosen = key }
-                        one == null -> ShopCard(onClick, modifier, onLongClick = onMenu) { chosen = key }
+                        // A cover moves as a cartridge does, and keeps its name and marks on it.
+                        one == null -> FloatingCard(key, null, CoverAspect, onClick, onMenu, { chosen = key }, modifier) { ShopPicture(it, Modifier.fillMaxSize()) }
                         view == GameView.Cartridges -> CartridgeCard(one, onClick, modifier, onMenu) { chosen = key }
-                        else -> GameCard(one, badges, showSystem = false, onClick = onClick, modifier = modifier.roomForGlow(below = systemBarHeight() + HintRoom), onFocused = { chosen = key }, onLongClick = onMenu)
+                        else -> FloatingCard(key, null, CoverAspect, onClick, onMenu, { chosen = key }, modifier) { GameCover(one, badges, showSystem = false, Modifier.fillMaxSize()) }
                     }
                 }
             }
