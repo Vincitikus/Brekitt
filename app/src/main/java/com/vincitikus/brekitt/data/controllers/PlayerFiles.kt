@@ -31,6 +31,15 @@ object PlayerFiles {
     /** The axes of the right stick: left to right, then up to down. */
     private fun rightStick(pad: Pad) = if (AxisRx in pad.axes && AxisRy in pad.axes) AxisRx to AxisRy else AxisZ to AxisRz
 
+    /** The axes of the two triggers. Null where only buttons tell about them. */
+    private fun triggers(pad: Pad): Pair<Int, Int>? = when {
+        TriggerL in pad.axes && TriggerR in pad.axes -> TriggerL to TriggerR
+        Brake in pad.axes && Gas in pad.axes -> Brake to Gas
+        // What is left over when the right stick is the other pair. They rest at the far end, so buttons are better where there are some.
+        !pad.triggerKeys && AxisRx in pad.axes && AxisRy in pad.axes && AxisZ in pad.axes && AxisRz in pad.axes -> AxisZ to AxisRz
+        else -> null
+    }
+
     // RetroArch: a file of the core's own on shared storage. It knows a controller by its maker's numbers.
 
     private val OurRetroArch = Regex("""input_player\d+_(reserved_device|device_reservation_type)\s*=.*""")
@@ -53,8 +62,7 @@ object PlayerFiles {
 
     private fun dolphinButtons(pad: Pad): Map<String, String> {
         val (x, y) = rightStick(pad)
-        val left = when { TriggerL in pad.axes -> "`Axis $TriggerL+`"; Brake in pad.axes -> "`Axis $Brake+`"; else -> "`Button L2`" }
-        val right = when { TriggerR in pad.axes -> "`Axis $TriggerR+`"; Gas in pad.axes -> "`Axis $Gas+`"; else -> "`Button R2`" }
+        val (left, right) = triggers(pad)?.let { (l, r) -> "`Axis $l+`" to "`Axis $r+`" } ?: ("`Button L2`" to "`Button R2`")
         val hat = HatX in pad.axes && HatY in pad.axes
         return linkedMapOf(
             "Buttons/A" to "`Button A`", "Buttons/B" to "`Button B`", "Buttons/X" to "`Button X`", "Buttons/Y" to "`Button Y`",
@@ -122,8 +130,8 @@ object PlayerFiles {
             "button_a" to key(if (swapAb) 97 else 96), "button_b" to key(if (swapAb) 96 else 97),
             "button_x" to key(if (swapXy) 100 else 99), "button_y" to key(if (swapXy) 99 else 100),
             "button_l" to key(102), "button_r" to key(103),
-            "button_zl" to if (TriggerL in pad.axes) half(TriggerL, false) else if (Brake in pad.axes) half(Brake, false) else key(104),
-            "button_zr" to if (TriggerR in pad.axes) half(TriggerR, false) else if (Gas in pad.axes) half(Gas, false) else key(105),
+            "button_zl" to (triggers(pad)?.let { half(it.first, false) } ?: key(104)),
+            "button_zr" to (triggers(pad)?.let { half(it.second, false) } ?: key(105)),
             "button_lstick" to key(106), "button_rstick" to key(107), "button_plus" to key(108), "button_minus" to key(109),
             "button_dup" to if (hat) half(HatY, true) else key(19), "button_ddown" to if (hat) half(HatY, false) else key(20),
             "button_dleft" to if (hat) half(HatX, true) else key(21), "button_dright" to if (hat) half(HatX, false) else key(22),
@@ -163,7 +171,8 @@ object PlayerFiles {
         val zr = if (TriggerR in pad.axes) 43 else 105
         val dpad = if (hat) listOf(34, 35, 36, 37) else listOf(19, 20, 21, 22)
         val sticks = listOf(106, 107, 45, 39, 44, 38, 47, 41, 46, 40)
-        val face = if (pad.byName) listOf(96, 97, 99, 100) else listOf(97, 96, 100, 99)
+        // The same as in Eden: A is on the right, except where the maker does not say where its A is.
+        val face = if (pad.byName || pad.vendor !in SwapsAb) listOf(96, 97, 99, 100) else listOf(97, 96, 100, 99)
         // A Pro Controller counts its Home button before the cross, a GamePad has it last.
         val inOrder = face + listOf(102, 103, zl, zr, 108, 109) + (if (gamePad) emptyList() else listOf(null)) + dpad + sticks
         return inOrder.mapIndexedNotNull { at, button -> button?.let { at + 1 to it } }

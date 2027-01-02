@@ -38,6 +38,8 @@ data class Pad(
     val port: Int = 0,
     /** Whether Android calls its buttons what is written on them, where A is on the right as Nintendo has it. */
     val byName: Boolean = false,
+    /** Whether its triggers are buttons too, or only axes. */
+    val triggerKeys: Boolean = true,
 ) {
     /** What fits on a card: "Xbox Wireless Controller" is "Xbox" there. */
     val shortName: String
@@ -57,7 +59,7 @@ class Pads(
     private val context: Context,
     private val settings: SettingsRepository,
     private val scope: CoroutineScope,
-    private val read: () -> List<Pad> = { connectedPads(context) },
+    private val read: (Set<Int>) -> List<Pad> = { connectedPads(context, it) },
 ) {
     private val kept = context.getSharedPreferences("controllers", Context.MODE_PRIVATE)
 
@@ -78,11 +80,13 @@ class Pads(
     }
 
     private val listener = object : InputManager.InputDeviceListener {
-        override fun onInputDeviceAdded(deviceId: Int) = refresh()
+        override fun onInputDeviceAdded(deviceId: Int) { arrived += deviceId; refresh() }
         override fun onInputDeviceRemoved(deviceId: Int) = refresh()
         override fun onInputDeviceChanged(deviceId: Int) = refresh()
     }
 
+    /** What connected while the app was running, which a device's own controls never do. */
+    @Volatile private var arrived: Set<Int> = emptySet()
     /** Devices that are no controllers of the person's, by Android's id. */
     @Volatile var ignored: Set<Int> = emptySet()
     @Volatile private var held = false
@@ -99,7 +103,7 @@ class Pads(
     /** Looks at what is connected right now, and at how full the batteries are. */
     fun refresh() {
         if (held) return
-        val pads = runCatching(read).map { all -> all.filter { it.deviceId !in ignored } }.onFailure { AppLog.warn(Tag, "The controllers could not be read", it) }.getOrNull() ?: return
+        val pads = runCatching { read(arrived) }.map { all -> all.filter { it.deviceId !in ignored } }.onFailure { AppLog.warn(Tag, "The controllers could not be read", it) }.getOrNull() ?: return
         val before = _state.value
         change { PadsState(pads, it.lineup.with(pads.map(Pad::id), pads.filter { pad -> pad.link == PadLink.BuiltIn }.mapTo(HashSet()) { pad -> pad.id })) }
         // The controls of the device itself never leave.
@@ -136,13 +140,17 @@ class Pads(
         const val OwnName = "Brekitt Player"
 
         /** The controllers Android knows, the longest connected first: it counts up with each one. */
-        private fun connectedPads(context: Context): List<Pad> {
+        private fun connectedPads(context: Context, arrived: Set<Int>): List<Pad> {
             val cables = runCatching { context.getSystemService(UsbManager::class.java).deviceList.values.map { it.vendorId to it.productId } }.getOrDefault(emptyList())
             val seen = HashMap<String, Int>()
             val paired = pairedNames(context)
-            val left = context.getSharedPreferences("controllers", Context.MODE_PRIVATE).getStringSet(LeftKey, null).orEmpty()
+            val kept = context.getSharedPreferences("controllers", Context.MODE_PRIVATE)
+            val left = kept.getStringSet(LeftKey, null).orEmpty()
             val listed = InputDevice.getDeviceIds().filter { id -> InputDevice.getDevice(id)?.let(::hasControls) == true }
             var ownControls = false
+            // Some handhelds take their own controls away for a moment, as when their button layout is changed.
+            val before = kept.getString(OwnKey, null)
+            var known = before
             return InputDevice.getDeviceIds().sorted().mapNotNull(InputDevice::getDevice).filter(::isPad).map { device ->
                 // Two controllers of the same kind can have the same descriptor.
                 val nth = (seen[device.descriptor] ?: 0) + 1
@@ -154,7 +162,7 @@ class Pads(
                     wireless(device, paired, left) -> PadLink.Bluetooth
                     // A device has its own controls once, and since it started. Some put a copy with their own numbers in the place of a
                     // controller that connects.
-                    !ownControls -> PadLink.BuiltIn.also { ownControls = true }
+                    !ownControls && (device.id !in arrived || device.descriptor == known) -> PadLink.BuiltIn.also { ownControls = true; known = device.descriptor }
                     else -> if (cables.isEmpty()) PadLink.Bluetooth else PadLink.Wired
                 }
                 Pad(
@@ -162,8 +170,9 @@ class Pads(
                     battery(device).takeIf { link != PadLink.BuiltIn }, device.vendorId, device.productId, device.controllerNumber,
                     device.motionRanges.mapTo(HashSet()) { it.axis }, listed.indexOf(device.id).coerceAtLeast(0),
                     device.vendorId == Nintendo && namedByLabel(context, device.productId),
+                    device.hasKeys(KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2).all { it },
                 )
-            }
+            }.also { if (known != before) kept.edit().putString(OwnKey, known).apply() }
         }
 
         /** A whole controller, not a remote or a keyboard with a few of its buttons. */
@@ -216,6 +225,7 @@ class Pads(
         // Its controllers get another name from Linux than the one they are paired by.
         private const val Nintendo = 0x057e
         private const val LeftKey = "left"
+        private const val OwnKey = "own controls"
 
         @SuppressLint("MissingPermission")
         private fun pairedNames(context: Context): Set<String>? =

@@ -1,0 +1,61 @@
+package com.vincitikus.brekitt.data
+
+import com.vincitikus.brekitt.data.controllers.Pad
+import com.vincitikus.brekitt.data.controllers.PadLink
+import com.vincitikus.brekitt.data.controllers.PlayerFiles
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Every kind of controller as Android 15 reports it, measured on a device, and where its buttons end up. */
+class ControllerTypesTest {
+    private val sticks = setOf(0, 1, 15, 16)
+    /** [face]: what the right, lower, upper and left button arrive as. */
+    private class Type(val name: String, val vendor: Int, val product: Int, val axes: Set<Int>, val face: List<Int>, val keys: Boolean, val byName: Boolean = false, val onTheRight: Boolean = true)
+    private val z = setOf(11, 14); private val rx = setOf(12, 13); private val lr = setOf(17, 18); private val pedals = setOf(22, 23)
+    private val byPlace = listOf(97, 96, 100, 99)
+    private val types = listOf(
+        Type("Built-in", 0x2020, 0x0111, sticks + z + pedals, byPlace, true, onTheRight = false),
+        Type("Xbox One S", 0x045e, 0x02e0, sticks + z + lr, byPlace, false),
+        Type("Xbox One S, newer", 0x045e, 0x02fd, sticks + z + lr, byPlace, false),
+        Type("Xbox Series", 0x045e, 0x0b13, sticks + z + lr, byPlace, false),
+        Type("Xbox 360", 0x045e, 0x028e, sticks + z + lr, byPlace, false),
+        Type("DualSense", 0x054c, 0x0ce6, sticks + z + lr, byPlace, true),
+        Type("Switch Pro", 0x057e, 0x2009, sticks + z, listOf(96, 97, 99, 100), true, byName = true),
+        Type("8BitDo with buttons", 0x2dc8, 0x6101, sticks + z, byPlace, true, onTheRight = false),
+        Type("8BitDo", 0x2dc8, 0x6012, sticks + z + lr, byPlace, true, onTheRight = false),
+        Type("Unknown", 0x1234, 0x5678, sticks + z + lr, byPlace, true, onTheRight = false),
+        Type("Unknown, other axes", 0x1234, 0x5678, sticks + z + rx, byPlace, true, onTheRight = false),
+        Type("Unknown, other axes only", 0x1234, 0x5678, sticks + z + rx, byPlace, false, onTheRight = false),
+    )
+    private fun pad(type: Type) = Pad("p", "desc", 5, type.name, PadLink.Bluetooth, vendor = type.vendor, product = type.product, axes = type.axes, byName = type.byName, triggerKeys = type.keys)
+    private fun Type.rightStick() = if (12 in axes) 12 to 13 else 11 to 14
+    private fun Type.triggers() = when { 17 in axes -> 17 to 18; 23 in axes -> 23 to 22; keys -> null; else -> 11 to 14 }
+    /** What A, B, X and Y of a Nintendo console should be: by place, or by name where the maker does not tell. */
+    private fun Type.nintendo() = if (onTheRight) face else listOf(96, 97, 99, 100)
+
+    @Test fun eden() = types.forEach { type ->
+        val lines = PlayerFiles.eden("", listOf(pad(type))).lines()
+        fun of(button: String) = lines.first { it.startsWith("player_0_$button") && "default" !in it }.substringAfter('"').removeSuffix("\"").split(',').associate { it.substringBefore(':') to it.substringAfter(':') }
+        assertEquals(type.name, type.nintendo(), listOf("a", "b", "x", "y").map { of("button_$it").getValue("button").toInt() })
+        val triggers = type.triggers()
+        assertEquals(type.name, triggers?.let { "${it.first}" to "${it.second}" } ?: ("104" to "105"), if (triggers != null) of("button_zl")["axis"] to of("button_zr")["axis"] else of("button_zl")["button"] to of("button_zr")["button"])
+        assertEquals(type.name, type.rightStick().let { "${it.first}" to "${it.second}" }, of("rstick").let { it["axis_x"] to it["axis_y"] })
+        assertEquals(type.name, listOf("102", "103", "106", "107", "108", "109"), listOf("l", "r", "lstick", "rstick", "plus", "minus").map { of("button_$it")["button"] })
+        assertEquals(type.name, listOf("16-", "16+", "15-", "15+"), listOf("dup", "ddown", "dleft", "dright").map { of("button_$it").let { at -> at["axis"] + at["invert"] } })
+    }
+
+    @Test fun cemu() = types.forEach { type ->
+        val file = PlayerFiles.cemu(null, 0, pad(type))
+        val buttons = Regex("<mapping>(\\d+)</mapping>\\s*<button>(\\d+)</button>").findAll(file).associate { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
+        // A, B, X, Y, L, R, ZL, ZR, + and -. It only knows one pair of trigger axes.
+        assertEquals(type.name, type.nintendo() + listOf(102, 103) + (if (17 in type.axes) listOf(42, 43) else listOf(104, 105)) + listOf(108, 109), (1..10).map(buttons::get))
+    }
+
+    @Test fun dolphin() = types.forEach { type ->
+        val file = PlayerFiles.dolphin("", listOf(pad(type)))
+        fun of(key: String) = file.lines().first { it.startsWith("$key ") || it.startsWith("$key=") }.substringAfter('=').trim()
+        assertEquals(type.name, type.triggers()?.let { "`Axis ${it.first}+`" to "`Axis ${it.second}+`" } ?: ("`Button L2`" to "`Button R2`"), of("Triggers/L") to of("Triggers/R"))
+        assertEquals(type.name, type.rightStick().let { "`Axis ${it.first}+`" to "`Axis ${it.second}+`" }, of("C-Stick/Right") to of("C-Stick/Down"))
+        assertEquals(type.name, listOf("A", "B", "X", "Y").map { "`Button $it`" }, listOf("A", "B", "X", "Y").map { of("Buttons/$it") })
+    }
+}
