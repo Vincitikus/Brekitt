@@ -70,6 +70,20 @@ class EmulatorTourTest {
         assertEquals(listOf(250, 750), emulator.taps)
     }
 
+    @Test fun `a menu that lies over a larger page is the one that is scrolled`() = runTest {
+        val games = """<node text="" package="emu" scrollable="true" bounds="[0,100][1000,1000]"/>"""
+        val menu = """<node text="" package="emu" scrollable="true" bounds="[0,0][300,1000]"/>"""
+        val hands = object : Hands {
+            var down = false
+            val taps = ArrayList<Int>()
+            override suspend fun look() = Shown.read(if (down) page(games, menu, node("Input", 800)) else page(games, menu, node("Audio", 800)), "emu")
+            override suspend fun tap(x: Int, y: Int) { taps += y }
+            override suspend fun swipe(x: Int, fromY: Int, toY: Int) { assertEquals(150, x); down = fromY > toY }
+        }
+        EmulatorTour(emptyList(), listOf(input)).walk(hands)
+        assertEquals(listOf(850), hands.taps)
+    }
+
     @Test fun `a page that was left further down is scrolled up`() = runTest {
         val list = """<node text="" package="emu" scrollable="true" bounds="[0,0][1000,900]"/>"""
         val hands = object : Hands {
