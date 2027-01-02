@@ -140,6 +140,7 @@ class AppContainer(
     }
     val bridge = com.vincitikus.brekitt.data.bridge.Bridge(context, secrets)
     /** Only where [bridge] is supported. */
+    @android.annotation.SuppressLint("NewApi")
     val guide = com.vincitikus.brekitt.data.bridge.SetupGuide(com.vincitikus.brekitt.data.bridge.DeviceGuidePlace(context, bridge), settings, appScope)
     val pads = com.vincitikus.brekitt.data.controllers.Pads(context, settings, appScope)
     val ownPads = com.vincitikus.brekitt.data.controllers.OwnPads(context, pads, bridge, appScope)
