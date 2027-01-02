@@ -107,13 +107,14 @@ class Bridge(private val context: Context, private val secrets: SecretCodec) {
                 stop()
                 sure("mkdir -p ${quoted(path.substringBeforeLast('/', ""))}")
                 // Complete and checked before it takes the place of the old one.
-                val draft = "$path.brekitt"
+                // Not beside it: an emulator can keep others from making files in a folder of its own.
+                val draft = "'/data/local/tmp/brekitt-draft'"
                 val code = Base64.encodeToString(text.toByteArray(), Base64.NO_WRAP)
                 // A single argument may not be longer than 128 KB. Four letters make three bytes, so each part stands for itself.
-                code.chunked(60_000).ifEmpty { listOf("") }.forEachIndexed { at, part -> sure("echo $part | base64 -d ${if (at == 0) ">" else ">>"} ${quoted(draft)}") }
+                code.chunked(60_000).ifEmpty { listOf("") }.forEachIndexed { at, part -> sure("echo $part | base64 -d ${if (at == 0) ">" else ">>"} $draft") }
                 val sum = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
                 // Filled in and not replaced: a new file could belong to the shell, and the emulator may not change it then.
-                sure("sha256sum ${quoted(draft)} | grep -q ^$sum && cat ${quoted(draft)} > ${quoted(path)} && sha256sum ${quoted(path)} | grep -q ^$sum && rm -f ${quoted(draft)}")
+                sure("sha256sum $draft | grep -q ^$sum && cat $draft > ${quoted(path)} && sha256sum ${quoted(path)} | grep -q ^$sum && rm -f $draft")
             }
             override suspend fun delete(path: String) = runInterruptible { stop(); sure("rm -f ${quoted(path)}") }
         })

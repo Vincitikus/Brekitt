@@ -68,8 +68,17 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     private fun needsOwn(with: InstalledEmulator, now: PadsState): Boolean = when {
         // Once its players are the app's own controllers, it listens to no other.
         with.emulator.id == "hakux" && settled(with, true) -> now.forGame.isNotEmpty()
+        flycastLacks(with, now) -> true
         else -> now.forGame.size > 1 && needsOwnForSeveral(with, now)
     }
+
+    /**
+     * Whether Flycast would miss a player's triggers: it knows them only as axes, and has no file for that controller yet that
+     * could say otherwise. It makes one as soon as it sees the controller, so this is for the first game.
+     */
+    private fun flycastLacks(with: InstalledEmulator, now: PadsState): Boolean = with.emulator.id == "flycast" && bridge.supported && bridge.reachable &&
+        kept.getStringSet(mappedKey(with), null).orEmpty().let { mapped -> now.forGame.any { it.link != PadLink.BuiltIn && it.triggerKeys && !it.movingTriggers && it.name !in mapped } }
+    private fun mappedKey(with: InstalledEmulator) = "mapped/${with.packageName}/${installed(with)?.firstInstallTime}"
 
     private fun needsOwnForSeveral(with: InstalledEmulator, now: PadsState): Boolean = when (with.emulator.id) {
         in ByFirstPress -> true
@@ -238,16 +247,16 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
                     val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number},${it.byName},${it.movingTriggers}" } + " ${installed(with)?.firstInstallTime}"
                     when {
                         // Nobody changed since the last time. Only the folder is quick enough to look again.
-                        tree == null && kept.getString(key(with), null) == told -> {
+                        tree == null && !ownPads && kept.getString(key(with), null) == told -> {
                             AppLog.info(Tag, "${with.emulator.name}: the same players as last time")
                             return@withContext true
                         }
                         // First, as it can stop the emulator, which would otherwise undo it.
-                        bridge.reachable && kept.getString(key(with), null) != told -> bridge.files(with.packageName) { tell(with, it, now.forGame, now.pads) }
+                        bridge.reachable && (ownPads || kept.getString(key(with), null) != told) -> bridge.files(with.packageName) { tell(with, it, now.forGame, now.pads, if (ownPads) own.here() else emptyList()) }
                         tree != null -> tell(with, InTree(DocumentTree(context.contentResolver, tree)), now.forGame, now.pads)
                         else -> return@withContext false
                     }
-                    kept.edit().putString(key(with), told).apply()
+                    kept.edit().putString(key(with), if (ownPads) "own" else told).apply()
                 }
                 AppLog.info(Tag, "${with.emulator.name}: " + now.forGame.mapIndexed { at, pad -> "${at + 1} ${pad.name}" }.joinToString())
                 true
@@ -273,7 +282,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         return true
     }
 
-    private suspend fun tell(with: InstalledEmulator, files: EmulatorFiles, players: List<Pad>, all: List<Pad>) {
+    private suspend fun tell(with: InstalledEmulator, files: EmulatorFiles, players: List<Pad>, all: List<Pad>, ours: List<Pad> = emptyList()) {
         suspend fun change(path: String, how: (String) -> String) {
             val before = files.read(path).orEmpty()
             val after = how(before)
@@ -291,15 +300,15 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
             "flycast" -> {
                 players.forEach { pad ->
                     val (own, shared) = PlayerFiles.flycastFiles(pad)
-                    val path = if (files.read(own) != null) own else shared
-                    val old = files.read(path)
+                    val (path, old) = files.read(own)?.let { own to it } ?: files.read(shared)?.let { shared to it } ?: return@forEach
                     val new = PlayerFiles.flycastButtons(old, pad)
                     if (new != old) files.write(path, new)
+                    kept.edit().putStringSet(mappedKey(with), kept.getStringSet(mappedKey(with), null).orEmpty() + pad.name).apply()
                 }
                 change("emu.cfg") {
                     // It would take a file with only these for all of its settings.
                     if (it.isBlank()) throw IOException("It was never started")
-                    PlayerFiles.flycast(it, players, all)
+                    PlayerFiles.flycast(it, ours.ifEmpty { players }, all + ours)
                 }
             }
             "cemu" -> {

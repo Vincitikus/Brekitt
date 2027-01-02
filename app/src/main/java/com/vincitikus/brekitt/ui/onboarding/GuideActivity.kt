@@ -80,10 +80,10 @@ class GuideActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         lifecycleScope.launch {
-            // Android says only a moment later whether it still shares the screen.
+            // Android has to be done bringing this window back, or it puts its page beside the one from before.
             withResumed { }
             delay(SettledAfterMs)
-            if (!isInMultiWindowMode) container.guide.start()
+            container.guide.start()
         }
     }
 
@@ -107,6 +107,6 @@ class GuideActivity : ComponentActivity() {
 
     private companion object {
         const val CoveredWithinMs = 5_000L
-        const val SettledAfterMs = 400L
+        const val SettledAfterMs = 1_500L
     }
 }

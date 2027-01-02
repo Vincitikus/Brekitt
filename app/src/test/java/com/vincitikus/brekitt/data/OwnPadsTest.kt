@@ -58,4 +58,13 @@ class OwnPadsTest {
         assertEquals(listOf(null, "b", "c"), two.seats)
         assertEquals(listOf("d", "b", "c", "e"), two.with(listOf("b", "c", "d", "e")).seats)
     }
+
+    @Test fun buttonsKeepTheirPlace() {
+        val nintendo = listOf("key 304 BUTTON_B", "key 305 BUTTON_A", "key 307 BUTTON_X", "key 308 BUTTON_Y")
+        assertEquals(listOf("k304>k304", "k305>k305", "k307>k308", "k308>k307"), PadLayout.maps(nintendo, emptySet(), byName = true))
+        assertEquals(PadLayout.maps(nintendo, emptySet(), byName = true), PadLayout.maps(nintendo, emptySet()))
+        // A handheld's copy of it: the right button is the one that Linux calls the lower one.
+        assertEquals(listOf("k304>k305", "k305>k304"), PadLayout.maps(listOf("key 304 BUTTON_A", "key 305 BUTTON_B"), emptySet(), byName = true))
+        assertEquals(listOf("k304>k304", "k305>k305"), PadLayout.maps(listOf("key 304 BUTTON_A", "key 305 BUTTON_B"), emptySet()))
+    }
 }

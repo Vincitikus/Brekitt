@@ -236,7 +236,7 @@ class Pads(
                     if (nth == 1) device.descriptor else "${device.descriptor}#$nth", device.descriptor, device.id, device.name, link,
                     battery(device).takeIf { link != PadLink.BuiltIn }, device.vendorId, device.productId, device.controllerNumber,
                     device.motionRanges.mapTo(HashSet()) { it.axis }, listed.indexOf(device.id).coerceAtLeast(0),
-                    device.vendorId == Nintendo && namedByLabel(context, device.productId),
+                    nintendo(device, kept)?.let { namedByLabel(context, it) } ?: false,
                     device.hasKeys(KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2).all { it },
                     device.descriptor in moving,
                 )
@@ -264,6 +264,16 @@ class Pads(
             KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
         )
+
+        /**
+         * The product number of a Nintendo controller; null for any other. Some handhelds put a copy with their own numbers in the
+         * place of a controller that connects. It has the same name, and its buttons are called the same.
+         */
+        private fun nintendo(device: InputDevice, kept: android.content.SharedPreferences): Int? {
+            val key = "nintendo/${device.name}"
+            if (device.vendorId == Nintendo) return device.productId.also { if (kept.getInt(key, 0) != it) kept.edit().putInt(key, it).apply() }
+            return kept.getInt(key, 0).takeIf { it != 0 } ?: 0x2009.takeIf { device.name == "Pro Controller" }
+        }
 
         /** Android's list for a Nintendo controller differs between devices: A is the right button in some, and the lower one in others. */
         private fun namedByLabel(context: Context, product: Int): Boolean =

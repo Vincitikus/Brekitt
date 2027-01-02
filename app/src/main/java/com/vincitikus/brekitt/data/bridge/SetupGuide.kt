@@ -91,10 +91,14 @@ class SetupGuide(
         _active.value = true
         job = scope.launch {
             var without = MostWithout
+            var away = 0L
             val stopWatching = place.watchPairing { port.value = it }
             try {
                 while (true) {
                     val now = _state.value
+                    // Given up half way: its notification would come up over a game much later.
+                    away = if (inView.value || now?.step == GuideStep.Working) 0 else away + checkEveryMs
+                    if (away > AwayForMs) { _active.value = false; break }
                     // Wi-Fi that is only gone for a moment does not change the page.
                     without = if (place.onWifi()) 0 else without + 1
                     if (now?.step != GuideStep.Working) {
@@ -178,6 +182,7 @@ class SetupGuide(
         const val CodeLength = 6
         /** Looks without Wi-Fi before it counts as missing. */
         const val MostWithout = 12
+        const val AwayForMs = 10 * 60_000L
         const val Tag = "Guide"
     }
 }

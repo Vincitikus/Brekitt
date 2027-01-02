@@ -380,6 +380,8 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
                 return@launch
             }
             if (container.players.worksAgain()) controllersReady(context)
+            // A setup left half way is not what the person wants now.
+            container.guide.stop()
             val given = if (retroArch && file != null) withContext(Dispatchers.IO) { RetroArchGames.prepare(game.system, file) } else file
             val started = given != null && runCatching { with.start(context, given, game.system, container.players.sentAlong(with)) }
                 .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }.isSuccess

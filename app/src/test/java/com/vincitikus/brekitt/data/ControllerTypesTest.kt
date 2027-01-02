@@ -129,18 +129,22 @@ class ControllerTypesTest {
 
     private fun binds(text: String, section: String) = text.substringAfter("[$section]").substringBefore("\n[").lines().filter { it.startsWith("bind") }.map { it.substringAfter("= ") }
 
+    /** The file Flycast makes by itself for a controller, shortened. */
+    private fun flycastMakes(type: Type) = type.triggers().let { pulls ->
+        "[analog]\nbind0 = 0-:btn_analog_left\n" + (pulls?.let { "bind1 = ${it.first}+:btn_trigger_left\nbind2 = ${it.second}+:btn_trigger_right\n" } ?: "") +
+            "\n[digital]\nbind0 = 96:btn_a\nbind1 = 97:btn_b\nbind2 = 99:btn_x\nbind3 = 100:btn_y\n" + (if (pulls == null) "bind4 = 102:btn_trigger_left\n" else "") + "\n[emulator]\nversion = 3\n"
+    }
+
     @Test fun flycast() = types.forEach { type ->
-        val text = PlayerFiles.flycastButtons(null, pad(type))
+        val text = PlayerFiles.flycastButtons(flycastMakes(type), pad(type))
         val digital = binds(text, "digital")
         assertEquals(type.name, type.keys, "104:btn_trigger_left" in digital && "105:btn_trigger_right" in digital)
-        val pulls = type.triggers()
-        if (pulls != null) assertEquals(type.name, listOf("${pulls.first}+:btn_trigger_left", "${pulls.second}+:btn_trigger_right"), binds(text, "analog").takeLast(2))
-        else assertEquals(type.name, true, "102:btn_trigger_left" in digital)
-        assertEquals(type.name, true, listOf("96:btn_a", "97:btn_b", "99:btn_x", "100:btn_y").all { it in digital })
+        // A is the lower button of a Dreamcast, B the right one, X the left and Y the upper.
+        assertEquals(type.name, listOf(type.face[1] to "btn_a", type.face[0] to "btn_b", type.face[3] to "btn_x", type.face[2] to "btn_y").map { "${it.first}:${it.second}" }, digital.take(4))
         assertEquals("said once: ${type.name}", text, PlayerFiles.flycastButtons(text, pad(type)))
         // Once the axis was seen moving, the button would be a full pull at the first touch.
         val moving = binds(PlayerFiles.flycastButtons(text, pad(type).copy(movingTriggers = true)), "digital")
-        assertEquals(type.name, type.keys && pulls == null, "104:btn_trigger_left" in moving)
+        assertEquals(type.name, type.keys && type.triggers() == null, "104:btn_trigger_left" in moving)
     }
 
     @Test fun flycastKeepsTheButtonsSomeoneChose() {

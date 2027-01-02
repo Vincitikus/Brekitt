@@ -130,6 +130,8 @@ suspend fun startNow(container: AppContainer, context: Context, game: LibraryGam
     if (container.missingCore(with, game.system, file) != null) return false
     if (container.players.question(with) != null || !container.players.prepare(with, game.system, file)) return false
     if (container.players.worksAgain()) controllersReady(context)
+    // A setup left half way is not what the person wants now.
+    container.guide.stop()
     val given = if (retroArch) withContext(Dispatchers.IO) { RetroArchGames.prepare(game.system, file) } else file
     return runCatching { with.start(context, given, game.system, container.players.sentAlong(with)) }
         .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }

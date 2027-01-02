@@ -18,14 +18,16 @@ object PadLayout {
         "BUTTON_THUMBL" to "k317", "BUTTON_THUMBR" to "k318",
         "DPAD_UP" to "$HatY:-1", "DPAD_DOWN" to "$HatY:1", "DPAD_LEFT" to "$HatX:-1", "DPAD_RIGHT" to "$HatX:1",
     )
+    private val Crossed = mapOf("BUTTON_A" to "BUTTON_B", "BUTTON_B" to "BUTTON_A", "BUTTON_X" to "BUTTON_Y", "BUTTON_Y" to "BUTTON_X")
     private val LeftTriggers = listOf("LTRIGGER", "BRAKE")
     private val RightTriggers = listOf("RTRIGGER", "GAS", "THROTTLE")
 
     /**
      * The maps for a controller whose buttons Android names by [layout], a key layout file, in the words the app's helper
-     * takes. [axes] are the names of the axes the controller really has: a layout can name more.
+     * takes. [axes] are the names of the axes the controller really has: a layout can name more. Buttons keep their place, so
+     * those of a Nintendo controller, which Android can go by what is written on them ([byName]), change places.
      */
-    fun maps(layout: List<String>, axes: Set<String>): List<String> {
+    fun maps(layout: List<String>, axes: Set<String>, byName: Boolean = false): List<String> {
         val lines = layout.map { it.substringBefore('#').trim().split(Regex("\\s+")) }
         val keys = lines.mapNotNull { if (it.size >= 3 && it[0] == "key") (number(it[1]) ?: return@mapNotNull null) to it[2] else null }
         // "axis 0x01 invert Y" runs the other way. One that is split in two halves is left out.
@@ -34,6 +36,7 @@ object PadLayout {
             val inverted = words[2] == "invert"
             Triple(number(words[1]) ?: return@mapNotNull null, words.getOrNull(if (inverted) 3 else 2) ?: return@mapNotNull null, inverted)
         }.filter { it.second in axes }
+        val crossed = byName || (305 to "BUTTON_A") in keys
         val here = moves.mapTo(HashSet()) { it.second }
         // Either the one pair of axes or the other is the right stick, and what is left then is the triggers.
         val rStick = "RX" in here && "RY" in here
@@ -47,7 +50,7 @@ object PadLayout {
         val passed = moves.mapNotNull { (from, name, inverted) -> to[name]?.let { Triple(from, it, inverted) } }.distinctBy { it.second }
         return buildList {
             for ((from, name) in keys) {
-                val target = Keys[name]
+                val target = Keys[if (crossed) Crossed[name] ?: name else name]
                     // The helper leaves the button out once the trigger tells how far it is pressed: having an axis for that is no proof.
                     ?: when (name) { "BUTTON_L2" -> "$LeftTrigger:1"; "BUTTON_R2" -> "$RightTrigger:1"; else -> null }
                 if (target != null) add("k$from>$target")

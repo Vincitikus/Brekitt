@@ -126,6 +126,11 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
     /** Makes the controller of player [number], from 1, the only one there is, for an emulator whose list has no room for all. After [begin]. */
     suspend fun only(number: Int) = withContext(Dispatchers.IO) { oneAtATime.withLock { (program ?: throw IOException("Not running")).ask("only $number", "playing") } }
 
+    /** The app's own controllers that are there now, in order, as Android shows them to emulators. */
+    fun here(): List<Pad> = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.filter { it.name.startsWith(Pads.OwnName) }
+        .sortedBy { it.name.substringAfterLast(' ').toIntOrNull() ?: 0 }
+        .map { Pad(it.descriptor, it.descriptor, it.id, it.name, PadLink.Wired, vendor = it.vendorId, product = it.productId, triggerKeys = false) }
+
     /** Hides every real controller and passes it on to its player, or to nobody. */
     private suspend fun arrange(program: Program) {
         val devices = nodes(program.ask("list", "end"))
@@ -133,7 +138,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         for ((id, path) in hidden.toMap()) if (here.none { it.first.id == id && it.second.path == path }) { program.say("free $path"); hidden -= id }
         for ((pad, node) in here) {
             val player = seats.seats.indexOf(pad.id).let { if (it < 0) "0" else plugs.of(it, seats.seats.size).joinToString("+") }
-            val maps = PadLayout.maps(program.ask("layout ${node.layout.ifEmpty { Generic }}", "end").ifEmpty { program.ask("layout $Generic", "end") }.map { it.removePrefix("layout ") }, axisNames(pad))
+            val maps = PadLayout.maps(program.ask("layout ${node.layout.ifEmpty { Generic }}", "end").ifEmpty { program.ask("layout $Generic", "end") }.map { it.removePrefix("layout ") }, axisNames(pad), pad.byName)
             if (maps.isEmpty()) { AppLog.warn(Tag, "No layout for ${pad.name}"); continue }
             program.say("take ${node.path} $player ${maps.joinToString(" ")}")
             hidden[pad.id] = node.path
