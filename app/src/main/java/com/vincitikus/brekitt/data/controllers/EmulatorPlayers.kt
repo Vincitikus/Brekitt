@@ -1,5 +1,6 @@
 package com.vincitikus.brekitt.data.controllers
 
+import com.vincitikus.brekitt.BuildConfig
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -159,7 +160,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         // What did not work twice only will with another version.
         return on.takeIf { !settled(with, on) && kept.getInt(missedKey(with), 0) < 2 }
     }
-    private fun missedKey(with: InstalledEmulator) = "missed/${with.packageName}/${installed(with)?.lastUpdateTime}"
+    private fun missedKey(with: InstalledEmulator) = "missed/${with.packageName}/${installed(with)?.lastUpdateTime}/${BuildConfig.VERSION_CODE}"
 
     private suspend fun say(text: Int, with: InstalledEmulator) = withContext(Dispatchers.Main) { Toast.makeText(context, context.getString(text, with.emulator.name), Toast.LENGTH_LONG).show() }
 
@@ -277,10 +278,19 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
                 change("Config/Dolphin.ini") { PlayerFiles.dolphinPorts(it, players.size) }
             }
             "eden" -> change("config/config.ini") { PlayerFiles.eden(it, players, chosen) }
-            "flycast" -> change("emu.cfg") {
-                // It would take a file with only these for all of its settings.
-                if (it.isBlank()) throw IOException("It was never started")
-                PlayerFiles.flycast(it, players, all)
+            "flycast" -> {
+                players.forEach { pad ->
+                    val (own, shared) = PlayerFiles.flycastFiles(pad)
+                    val path = if (files.read(own) != null) own else shared
+                    val old = files.read(path)
+                    val new = PlayerFiles.flycastButtons(old, pad)
+                    if (new != old) files.write(path, new)
+                }
+                change("emu.cfg") {
+                    // It would take a file with only these for all of its settings.
+                    if (it.isBlank()) throw IOException("It was never started")
+                    PlayerFiles.flycast(it, players, all)
+                }
             }
             "cemu" -> {
                 fun file(at: Int) = "controllerProfiles/controller$at.xml"

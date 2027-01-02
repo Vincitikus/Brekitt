@@ -126,4 +126,26 @@ class ControllerTypesTest {
         assertEquals(type.name, type.rightStick().let { "`Axis ${it.first}+`" to "`Axis ${it.second}+`" }, of("C-Stick/Right") to of("C-Stick/Down"))
         assertEquals(type.name, listOf("A", "B", "X", "Y").map { "`Button $it`" }, listOf("A", "B", "X", "Y").map { of("Buttons/$it") })
     }
+
+    private fun binds(text: String, section: String) = text.substringAfter("[$section]").substringBefore("\n[").lines().filter { it.startsWith("bind") }.map { it.substringAfter("= ") }
+
+    @Test fun flycast() = types.forEach { type ->
+        val text = PlayerFiles.flycastButtons(null, pad(type))
+        val digital = binds(text, "digital")
+        assertEquals(type.name, type.keys, "104:btn_trigger_left" in digital && "105:btn_trigger_right" in digital)
+        val pulls = type.triggers()
+        if (pulls != null) assertEquals(type.name, listOf("${pulls.first}+:btn_trigger_left", "${pulls.second}+:btn_trigger_right"), binds(text, "analog").takeLast(2))
+        else assertEquals(type.name, true, "102:btn_trigger_left" in digital)
+        assertEquals(type.name, true, listOf("96:btn_a", "97:btn_b", "99:btn_x", "100:btn_y").all { it in digital })
+        assertEquals("said once: ${type.name}", text, PlayerFiles.flycastButtons(text, pad(type)))
+        // Once the axis was seen moving, the button would be a full pull at the first touch.
+        val moving = binds(PlayerFiles.flycastButtons(text, pad(type).copy(movingTriggers = true)), "digital")
+        assertEquals(type.name, type.keys && pulls == null, "104:btn_trigger_left" in moving)
+    }
+
+    @Test fun flycastKeepsTheButtonsSomeoneChose() {
+        val own = "[digital]\nbind0 = 104:btn_a\nbind1 = 96:btn_b\n\n[emulator]\nversion = 3\n"
+        assertEquals(listOf("104:btn_a", "96:btn_b", "105:btn_trigger_right"), binds(PlayerFiles.flycastButtons(own, pad(types.first { it.name == "Switch Pro" })), "digital"))
+        assertEquals(listOf("mappings/Android_A-B-desc.cfg", "mappings/Android_A-B.cfg"), PlayerFiles.flycastFiles(pad(types.first()).copy(name = "A/B")))
+    }
 }

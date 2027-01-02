@@ -77,12 +77,16 @@ object PlayerFiles {
             "Buttons/Z" to "`Button R1`", "Buttons/Start" to "`Start`",
             "Main Stick/Up" to "`Axis 1-`", "Main Stick/Down" to "`Axis 1+`", "Main Stick/Left" to "`Axis 0-`", "Main Stick/Right" to "`Axis 0+`",
             "C-Stick/Up" to "`Axis $y-`", "C-Stick/Down" to "`Axis $y+`", "C-Stick/Left" to "`Axis $x-`", "C-Stick/Right" to "`Axis $x+`",
-            "Triggers/L" to left, "Triggers/R" to right, "Triggers/L-Analog" to left, "Triggers/R-Analog" to right,
+            "Triggers/L" to left, "Triggers/R" to right, "Triggers/L-Analog" to howFar(left, pad), "Triggers/R-Analog" to howFar(right, pad),
             "D-Pad/Up" to if (hat) "`Axis $HatY-`" else "`Up`", "D-Pad/Down" to if (hat) "`Axis $HatY+`" else "`Down`",
             "D-Pad/Left" to if (hat) "`Axis $HatX-`" else "`Left`", "D-Pad/Right" to if (hat) "`Axis $HatX+`" else "`Right`",
             "Rumble/Motor" to "`Motor 0` | `Motor 1`",
         )
     }
+
+    /** [trigger] without its button, which would count as a full pull from the first touch, once the axis is known to move. */
+    private fun howFar(trigger: String, pad: Pad) = if (!pad.movingTriggers || "`Axis" !in trigger) trigger else
+        trigger.split(" | ").filter { it != "`Button L2`" && it != "`Button R2`" }.joinToString(" | ")
 
     private fun dolphinDevice(pad: Pad) = "Android/${pad.number}/${pad.name}"
 
@@ -125,7 +129,7 @@ object PlayerFiles {
                 else -> found.value
             }
         }
-        return buttons.mapValues { (_, value) -> if (DolphinInput.containsMatchIn(value)) value.replace(DolphinInput, ::same).split(" | ").distinct().joinToString(" | ") else value }
+        return buttons.mapValues { (key, value) -> if (DolphinInput.containsMatchIn(value)) value.replace(DolphinInput, ::same).split(" | ").distinct().joinToString(" | ").let { if (key.endsWith("-Analog")) howFar(it, pad) else it } else value }
     }
 
     /** [buttons] without what names one of [others] in full, who would move this player too. */
@@ -290,6 +294,38 @@ object PlayerFiles {
             if (at >= ports.size && now == FlycastController) changes["device${at + 1}"] = FlycastNone
         }
         return GameSettingsFiles.merge(text, mapOf("input" to changes))
+    }
+    /** Where Flycast keeps the buttons of [pad], the one that counts first. */
+    fun flycastFiles(pad: Pad): List<String> = listOf("-${pad.descriptor}", "").map { "mappings/Android_${(pad.name + it).replace(Regex("[/\\\\:?*|\"<>]"), "-")}.cfg" }
+
+    /**
+     * Flycast's buttons for [pad], from the file [old] it has for them. It takes the triggers for axes only, or the shoulders where
+     * there are none, so the triggers' own buttons are added until an axis was seen moving.
+     */
+    fun flycastButtons(old: String?, pad: Pad): String {
+        val text = old ?: flycastDefault(pad)
+        val digital = section(text, "digital").filterKeys { it.startsWith("bind") }
+        val pulls = section(text, "analog").values.count { it.substringAfter(':') in setOf("axis_trigger_left", "axis_trigger_right", "btn_trigger_left", "btn_trigger_right") }
+        val ours = mapOf("104" to "btn_trigger_left", "105" to "btn_trigger_right")
+        val changes = if (!pad.triggerKeys) emptyMap() else if (pad.movingTriggers && pulls >= 2) {
+            // A full pull at the first touch. Saying the first line twice takes one out, as they are counted without a gap.
+            digital.filterValues { ours[it.substringBefore(':')] == it.substringAfter(':') }.mapValues { digital["bind0"] ?: return text }
+        } else ours.filterKeys { code -> digital.values.none { it.substringBefore(':') == code } }.entries.withIndex().associate { (nth, bind) -> "bind${digital.size + nth}" to "${bind.key}:${bind.value}" }
+        return if (changes.isEmpty()) text else GameSettingsFiles.merge(text, mapOf("digital" to changes))
+    }
+
+    /** What Flycast sets up for a controller it sees for the first time. */
+    private fun flycastDefault(pad: Pad): String {
+        val pulls = triggers(pad)
+        val (x, y) = rightStick(pad)
+        val digital = listOf("96:btn_a", "97:btn_b", "99:btn_x", "100:btn_y", "108:btn_start", "109:btn_menu", "19:btn_dpad1_up", "20:btn_dpad1_down", "21:btn_dpad1_left", "22:btn_dpad1_right") +
+            if (pulls != null) listOf("102:btn_z", "103:btn_c") else listOf("102:btn_trigger_left", "103:btn_trigger_right")
+        // It calls the triggers by the first name it has for them, also where they are axes.
+        val analog = listOf("0-:btn_analog_left", "0+:btn_analog_right", "1-:btn_analog_up", "1+:btn_analog_down") +
+            (if (x in pad.axes && y in pad.axes) listOf("$x-:axis2_left", "$x+:axis2_right", "$y-:axis2_up", "$y+:axis2_down") else emptyList()) +
+            (pulls?.let { (l, r) -> listOf("$l+:btn_trigger_left", "$r+:btn_trigger_right") }.orEmpty())
+        fun binds(all: List<String>) = all.withIndex().joinToString("") { (at, bind) -> "bind$at = $bind\n" }
+        return "[analog]\n${binds(analog)}\n[digital]\n${binds(digital)}\n[emulator]\ndead_zone = 10\nmapping_name = Default\nrumble_power = 100\nsaturation = 100\nversion = 3\n"
     }
     private const val FlycastController = "0"
     private const val FlycastNone = "10"
