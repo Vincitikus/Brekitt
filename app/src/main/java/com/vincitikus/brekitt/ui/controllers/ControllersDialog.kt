@@ -292,10 +292,10 @@ internal fun ConsolesThatFollow(everywhere: Boolean = LocalContainer.current.bri
     val wideScreen = LocalConfiguration.current.screenWidthDp > 600
 
     @Composable fun Group(rows: List<Follower>, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        rows.forEachIndexed { index, row ->
+        rows.forEach { row ->
             val shape = RoundedCornerShape(9.dp)
             Row(
-                Modifier.fillMaxWidth().then(if (index == 0 && rows === Direct) Modifier.focusRequester(first) else Modifier).neonClickable(shape, zoom = 1.01f, glow = false) {}
+                Modifier.fillMaxWidth().then(if (row === Direct.first()) Modifier.focusRequester(first) else Modifier).neonClickable(shape, zoom = 1.01f, glow = false) {}
                     .background(Neon.PanelHigh, shape).padding(horizontal = 12.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -313,7 +313,7 @@ internal fun ConsolesThatFollow(everywhere: Boolean = LocalContainer.current.bri
             } else if (wideScreen) Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Group(Direct, Modifier.weight(1f))
                 Group(right, Modifier.weight(1f))
-            } else Group(left + right, Modifier.fillMaxWidth())
+            } else Group(Direct + right, Modifier.fillMaxWidth())
         }
     }
 }
