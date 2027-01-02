@@ -324,7 +324,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
 
     companion object {
         private const val Tag = "Own controllers"
-        private const val Version = 2
+        private const val Version = 3
         /**
          * Whether the program, and with it USB debugging, stays on from its first start until the device restarts. Otherwise both
          * end with each game, and the next one needs Wi-Fi again.

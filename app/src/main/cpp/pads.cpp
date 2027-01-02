@@ -39,7 +39,7 @@
 #include <time.h>
 #include <unistd.h>
 
-static const int Version = 2;
+static const int Version = 3;
 static const int MostPlayers = 8;
 static const int MostDevices = 16;
 /** Xbox controllers of different kinds: Android takes two of the same kind for one. It knows the buttons of all of these. */
@@ -60,6 +60,8 @@ static Real reals[MostDevices]; static int realCount = 0;
 static Own owns[MostPlayers]; static int ownCount = 0;
 static int spareFd = -1, server = -1, client = -1;
 static long long speakUntil = 0, spokeAt = 0;
+/** Someone pressed a button since [speakUntil] was set, so the order is known from their presses. */
+static bool pressed = false;
 static volatile sig_atomic_t ending = 0;
 
 static long long now() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000LL + t.tv_nsec / 1000000; }
@@ -118,6 +120,7 @@ static void passTo(Real& r, int player, const input_event& e) {
   if (e.type != EV_KEY && e.type != EV_ABS) return;
   // Emulators count by who presses first, so the players before this one have to be first.
   if (player > 1 && now() < speakUntil && now() - spokeAt > 5000 && (e.type == EV_KEY ? e.value == 1 : moved(r.axes[e.code], e))) speak(player - 1);
+  if (e.type == EV_KEY && e.value == 1) pressed = true;
   for (int i = 0; i < r.count; i++) {
     const Map& m = r.maps[i];
     if (m.fromType != e.type || m.from != e.code) continue;
@@ -285,8 +288,9 @@ static void command(char* line) {
   else if (!strncmp(line, "play ", 5)) { int n = 1, spare = 0; sscanf(line + 5, "%d %d", &n, &spare); play(n, spare); }
   else if (!strncmp(line, "take ", 5)) take(line + 5);
   else if (!strncmp(line, "free ", 5)) { for (int i = 0; i < realCount; i++) if (!strcmp(reals[i].path, line + 5)) { drop(i); break; } }
-  else if (!strncmp(line, "first ", 6)) speakUntil = now() + atoi(line + 6);
-  else if (!strcmp(line, "speak")) speak(ownCount);
+  else if (!strncmp(line, "first ", 6)) { speakUntil = now() + atoi(line + 6); pressed = false; }
+  // A game that runs already could react to it.
+  else if (!strcmp(line, "speak")) { if (!pressed) speak(ownCount); }
   else if (!strcmp(line, "stop")) { stopAll(); say("stopped"); }
   else if (!strcmp(line, "quit")) { stopAll(); ending = 1; }
 }
