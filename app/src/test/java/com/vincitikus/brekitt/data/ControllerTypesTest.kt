@@ -37,7 +37,7 @@ class ControllerTypesTest {
         val lines = PlayerFiles.eden("", listOf(pad(type))).lines()
         fun of(button: String) = lines.first { it.startsWith("player_0_$button") && "default" !in it }.substringAfter('"').removeSuffix("\"").split(',').associate { it.substringBefore(':') to it.substringAfter(':') }
         assertEquals(type.name, type.nintendo(), listOf("a", "b", "x", "y").map { of("button_$it").getValue("button").toInt() })
-        val triggers = type.triggers()
+        val triggers = type.triggers().takeIf { !type.keys }
         assertEquals(type.name, triggers?.let { "${it.first}" to "${it.second}" } ?: ("104" to "105"), if (triggers != null) of("button_zl")["axis"] to of("button_zr")["axis"] else of("button_zl")["button"] to of("button_zr")["button"])
         assertEquals(type.name, type.rightStick().let { "${it.first}" to "${it.second}" }, of("rstick").let { it["axis_x"] to it["axis_y"] })
         assertEquals(type.name, listOf("102", "103", "106", "107", "108", "109"), listOf("l", "r", "lstick", "rstick", "plus", "minus").map { of("button_$it")["button"] })
@@ -46,39 +46,45 @@ class ControllerTypesTest {
 
     /** Eden's own choice is the trigger's button wherever there is one. */
     @Test fun edensTriggersFollowWhatTheControllerSends() = types.filter { it.keys }.forEach { type ->
-        val buttons = pad(type).copy(stillTriggers = true)
+        val buttons = pad(type)
         fun zl(text: String) = text.lines().first { it.startsWith("player_0_button_zl") && "default" !in it }.substringAfter('"').removeSuffix("\"")
         val byButton = PlayerFiles.eden("", listOf(buttons))
         assertEquals(type.name, "104", zl(byButton).substringAfter("button:"))
-        val byAxis = PlayerFiles.eden(byButton, listOf(pad(type)))
+        val byAxis = PlayerFiles.eden(byButton, listOf(buttons.copy(movingTriggers = true)))
         assertEquals(type.name, type.triggers()?.let { "axis:${it.first},threshold:0.25,invert:+" } ?: "button:104", zl(byAxis).substringAfter("port:0,"))
         assertEquals(type.name, zl(byButton), zl(PlayerFiles.eden(byAxis, listOf(buttons))))
         // The person's own choice stays.
         val own = byButton.replace("button:104", "button:106")
-        assertEquals(type.name, zl(own), zl(PlayerFiles.eden(own, listOf(pad(type)))))
+        assertEquals(type.name, zl(own), zl(PlayerFiles.eden(own, listOf(buttons.copy(movingTriggers = true)))))
     }
 
-    @Test fun triggersThatNeverMoveAreLearned() {
+    @Test fun triggersThatMoveAreLearned() {
         val habits = com.vincitikus.brekitt.data.controllers.TriggerHabits()
-        assertEquals(listOf(false, false), listOf(habits.pressed("a"), habits.pulled("a")))
-        assertEquals("the axis moved after the first press", false, habits.pressed("a"))
-        assertEquals(true, habits.pressed("a"))
-        assertEquals(setOf("a"), habits.still)
-        assertEquals(true, habits.pulled("a"))
-        assertEquals(emptySet<String>(), habits.still)
+        assertEquals(listOf(false, true), listOf(habits.pressed("a"), habits.pulled("a")))
+        assertEquals("the axis may still come", false, habits.pressed("a"))
+        assertEquals(setOf("a"), habits.moving)
+        assertEquals("it stayed still", true, habits.pressed("a"))
+        assertEquals(emptySet<String>(), habits.moving)
+    }
+
+    /** One player's buttons can name another controller, which would then move both. */
+    @Test fun noControllerMovesTwoPlayersInDolphin() {
+        val one = pad(types[6]).copy(id = "1", number = 1); val two = pad(types[1]).copy(id = "2", number = 2)
+        val text = "[GCPad1]\nDevice = Android/1/Switch Pro\nButtons/A = `Button A` | `Android/2/Xbox One S:Button A`\n"
+        assertEquals("Buttons/A = `Button A`", PlayerFiles.dolphin(text, listOf(one, two)).lines().first { it.startsWith("Buttons/A") }.trim())
     }
 
     @Test fun cemu() = types.forEach { type ->
         val file = PlayerFiles.cemu(null, 0, pad(type))
         val buttons = Regex("<mapping>(\\d+)</mapping>\\s*<button>(\\d+)</button>").findAll(file).associate { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
         // A, B, X, Y, L, R, ZL, ZR, + and -. It only knows one pair of trigger axes.
-        assertEquals(type.name, type.nintendo() + listOf(102, 103) + (if (17 in type.axes) listOf(42, 43) else listOf(104, 105)) + listOf(108, 109), (1..10).map(buttons::get))
+        assertEquals(type.name, type.nintendo() + listOf(102, 103) + (if (17 in type.axes && !type.keys) listOf(42, 43) else listOf(104, 105)) + listOf(108, 109), (1..10).map(buttons::get))
     }
 
     @Test fun dolphin() = types.forEach { type ->
         val file = PlayerFiles.dolphin("", listOf(pad(type)))
         fun of(key: String) = file.lines().first { it.startsWith("$key ") || it.startsWith("$key=") }.substringAfter('=').trim()
-        assertEquals(type.name, type.triggers()?.let { "`Axis ${it.first}+`" to "`Axis ${it.second}+`" } ?: ("`Button L2`" to "`Button R2`"), of("Triggers/L") to of("Triggers/R"))
+        assertEquals(type.name, type.triggers()?.let { if (type.keys) "`Axis ${it.first}+` | `Button L2`" to "`Axis ${it.second}+` | `Button R2`" else "`Axis ${it.first}+`" to "`Axis ${it.second}+`" } ?: ("`Button L2`" to "`Button R2`"), of("Triggers/L") to of("Triggers/R"))
         assertEquals(type.name, type.rightStick().let { "`Axis ${it.first}+`" to "`Axis ${it.second}+`" }, of("C-Stick/Right") to of("C-Stick/Down"))
         assertEquals(type.name, listOf("A", "B", "X", "Y").map { "`Button $it`" }, listOf("A", "B", "X", "Y").map { of("Buttons/$it") })
     }

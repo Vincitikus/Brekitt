@@ -33,7 +33,6 @@ object PlayerFiles {
 
     /** The axes of the two triggers. Null where only buttons tell about them. */
     private fun triggers(pad: Pad): Pair<Int, Int>? = when {
-        pad.stillTriggers && pad.triggerKeys -> null
         TriggerL in pad.axes && TriggerR in pad.axes -> TriggerL to TriggerR
         Brake in pad.axes && Gas in pad.axes -> Brake to Gas
         // What is left over when the right stick is the other pair. They rest at the far end, so buttons are better where there are some.
@@ -59,11 +58,16 @@ object PlayerFiles {
     }
     private const val QuietKey = "notification_show_config_override_load"
 
+    /** The same for emulators that take only one thing for a trigger: its button is sure to come, so the axis needs to have been seen moving. */
+    private fun sureTriggers(pad: Pad): Pair<Int, Int>? = triggers(pad)?.takeIf { !pad.triggerKeys || pad.movingTriggers }
+
     // Dolphin: one section for each player, which names the device.
 
     private fun dolphinButtons(pad: Pad): Map<String, String> {
         val (x, y) = rightStick(pad)
-        val (left, right) = triggers(pad)?.let { (l, r) -> "`Axis $l+`" to "`Axis $r+`" } ?: ("`Button L2`" to "`Button R2`")
+        val (left, right) = triggers(pad)?.let { (l, r) -> 
+            if (pad.triggerKeys) "`Axis $l+` | `Button L2`" to "`Axis $r+` | `Button R2`" else "`Axis $l+`" to "`Axis $r+`"
+        } ?: ("`Button L2`" to "`Button R2`")
         val hat = HatX in pad.axes && HatY in pad.axes
         return linkedMapOf(
             "Buttons/A" to "`Button A`", "Buttons/B" to "`Button B`", "Buttons/X" to "`Button X`", "Buttons/Y" to "`Button Y`",
@@ -90,10 +94,15 @@ object PlayerFiles {
         pads.take(4).forEachIndexed { at, pad ->
             // What was chosen for this kind of controller goes with it to its new place.
             val sameKind = before.indices.firstOrNull { mapped(it) != null && before[it]["Device"]?.substringAfterLast('/') == pad.name }
-            val buttons = (sameKind ?: at).let(::mapped) ?: if (section == "GCPad") dolphinButtons(pad) else mapped(0) ?: return@forEachIndexed
+            val buttons = (sameKind ?: at).let(::mapped)?.let { alone(it, pads - pad) } ?: if (section == "GCPad") dolphinButtons(pad) else mapped(0) ?: return@forEachIndexed
             changes["$section${at + 1}"] = mapOf("Device" to dolphinDevice(pad)) + (buttons - "Device")
         }
         return if (changes.isEmpty()) text else GameSettingsFiles.merge(text, changes)
+    }
+
+    /** [buttons] without what names one of [others] in full, who would move this player too. */
+    private fun alone(buttons: Map<String, String>, others: List<Pad>) = buttons.mapValues { (_, value) ->
+        value.split(" | ").filter { part -> others.none { "${dolphinDevice(it)}:" in part } }.joinToString(" | ")
     }
 
     /** Dolphin's main settings, with a GameCube controller plugged in for each of [players]. Anything else plugged in stays. */
@@ -131,8 +140,8 @@ object PlayerFiles {
             "button_a" to key(if (swapAb) 97 else 96), "button_b" to key(if (swapAb) 96 else 97),
             "button_x" to key(if (swapXy) 100 else 99), "button_y" to key(if (swapXy) 99 else 100),
             "button_l" to key(102), "button_r" to key(103),
-            "button_zl" to (triggers(pad)?.let { half(it.first, false, EarlyPull) } ?: key(104)),
-            "button_zr" to (triggers(pad)?.let { half(it.second, false, EarlyPull) } ?: key(105)),
+            "button_zl" to (sureTriggers(pad)?.let { half(it.first, false, EarlyPull) } ?: key(104)),
+            "button_zr" to (sureTriggers(pad)?.let { half(it.second, false, EarlyPull) } ?: key(105)),
             "button_lstick" to key(106), "button_rstick" to key(107), "button_plus" to key(108), "button_minus" to key(109),
             "button_dup" to if (hat) half(HatY, true) else key(19), "button_ddown" to if (hat) half(HatY, false) else key(20),
             "button_dleft" to if (hat) half(HatX, true) else key(21), "button_dright" to if (hat) half(HatX, false) else key(22),
@@ -143,14 +152,14 @@ object PlayerFiles {
     /** A Switch has no analog triggers, so they count as pressed early. */
     private const val EarlyPull = "0.25"
     /**
-     * What to put in the place of [own]'s triggers. Eden takes the button of a trigger where there is one, and some
-     * controllers send that late or not at all, while others never move the axis. Only these two are changed.
+     * What to put in the place of [own]'s triggers. Eden takes the button of a trigger where there is one, which some
+     * controllers only send late in the pull. What the person chose by hand stays.
      */
     private fun edenTriggers(pad: Pad, own: Map<String, String>): Map<String, String> {
         val good = edenButtons(pad)
         return listOf("button_zl" to 104, "button_zr" to 105).filter { (button, code) ->
             val now = own[button] ?: return@filter false
-            if (triggers(pad) != null) now.endsWith("button:$code") else pad.stillTriggers && "axis:" in now
+            if (sureTriggers(pad) != null) now.endsWith("button:$code") else "threshold:$EarlyPull," in now
         }.associate { (button, _) -> button to good.getValue(button) }
     }
 
@@ -182,7 +191,7 @@ object PlayerFiles {
 
     private fun cemuButtons(pad: Pad, gamePad: Boolean): List<Pair<Int, Int>> {
         val hat = HatX in pad.axes && HatY in pad.axes
-        val analog = !(pad.stillTriggers && pad.triggerKeys)
+        val analog = sureTriggers(pad) != null
         val zl = if (analog && TriggerL in pad.axes) 42 else 104
         val zr = if (analog && TriggerR in pad.axes) 43 else 105
         val dpad = if (hat) listOf(34, 35, 36, 37) else listOf(19, 20, 21, 22)
