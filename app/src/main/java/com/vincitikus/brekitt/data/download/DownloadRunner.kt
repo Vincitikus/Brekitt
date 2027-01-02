@@ -657,7 +657,7 @@ class DownloadRunner(
     private inner class Progress(val item: DownloadEntity) {
         private var done = 0L
         private var total = item.bytesTotal
-        private var lastTick = 0L
+        private val ticks = Ticks(TickMs)
         private var lastBytes = 0L
         private var speed = 0L
 
@@ -668,22 +668,20 @@ class DownloadRunner(
             done = start
             lastBytes = start
             total = totalBytes
-            lastTick = System.currentTimeMillis()
+            ticks.start()
         }
 
         suspend fun add(bytes: Long) {
             done += bytes
-            val now = System.currentTimeMillis()
-            val elapsed = now - lastTick
-            if (elapsed < TickMs) return
+            val elapsed = ticks.next() ?: return
             speed = (done - lastBytes) * 1000 / elapsed
-            lastTick = now
             lastBytes = done
             checkCancelledNow()
             dao.setProgress(item.gameKey, done, maxOf(total, done), speed)
             runCatching { onProgress() }
             // A hot device gets a rest between pieces; the user can still stop the item meanwhile.
             container.thermal.rest { stoppedAs(item) != null }
+            ticks.rested()
             checkCancelledNow()
         }
 
@@ -702,11 +700,23 @@ class DownloadRunner(
 
         /** For blocking callbacks (zip extraction): checks at most a few times a second. */
         fun checkCancelled() {
-            val now = System.currentTimeMillis()
-            if (now - lastTick < TickMs) return
-            lastTick = now
+            ticks.next() ?: return
             stop(kotlinx.coroutines.runBlocking { stoppedAs(item) })
         }
+    }
+
+    /** Tells when [everyMs] of work are done. Rests don't count as work, or every piece after one would bring the next rest. */
+    internal class Ticks(private val everyMs: Long, private val clock: () -> Long = System::currentTimeMillis) {
+        private var last = 0L
+        private var from = 0L
+        fun start() { last = clock(); from = last }
+        /** The time since the last one, rests included, or null while it is not time yet. */
+        fun next(): Long? {
+            val now = clock()
+            if (now - from < everyMs) return null
+            return (now - last).also { start() }
+        }
+        fun rested() { from = clock() }
     }
 
     companion object {
