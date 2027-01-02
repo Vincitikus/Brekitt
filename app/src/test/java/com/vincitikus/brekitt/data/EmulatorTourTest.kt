@@ -76,7 +76,7 @@ class EmulatorTourTest {
         val hands = object : Hands {
             var down = false
             val taps = ArrayList<Int>()
-            override suspend fun look() = Shown.read(if (down) page(games, menu, node("Input", 800)) else page(games, menu, node("Audio", 800)), "emu")
+            override suspend fun look() = Shown.read(if (down) page(menu, node("Input", 800), games) else page(games, menu, node("Audio", 800)), "emu")
             override suspend fun tap(x: Int, y: Int) { taps += y }
             override suspend fun swipe(x: Int, fromY: Int, toY: Int) { assertEquals(150, x); down = fromY > toY }
         }

@@ -23,8 +23,8 @@ class Shown(private val element: Element) {
     val height get() = bounds[3] - top
     val x get() = left + width / 2
     val y get() = top + height / 2
-    /** Whether it lies over [other], and is not a part of it. */
-    fun covers(other: Shown): Boolean = left < other.left + other.width && other.left < left + width && top < other.top + other.height && other.top < top + height &&
+    /** Whether both are in the same place, and [other] is not what it is a part of. */
+    fun overlaps(other: Shown): Boolean = left < other.left + other.width && other.left < left + width && top < other.top + other.height && other.top < top + height &&
         generateSequence(element.parentNode) { it.parentNode }.none { it === other.element }
     /** The switch that belongs to this label: the nearest one in the smallest part of the screen that has both. */
     fun switch(): Shown? = generateSequence(element) { it.parentNode as? Element }
@@ -123,8 +123,8 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>, va
         if (count > MostTries) throw IOException("Not found: $wanted")
         val pages = screen.filter { it.scrolls && it.height > it.width / 4 }
         val largest = pages.maxByOrNull { it.width.toLong() * it.height }
-        // A menu that slid over the page comes after it. A swipe beside it would only close it.
-        val page = pages.lastOrNull { largest != null && pages.indexOf(it) > pages.indexOf(largest) && it.covers(largest) } ?: largest
+        // A menu that slid over the page is smaller than it. Their order says nothing, and the page behind doesn't help.
+        val page = pages.firstOrNull { largest != null && it !== largest && it.overlaps(largest) } ?: largest
         // Down first. An emulator may also open a page where it was left, so then all the way up.
         if (count > 2 && page != null) {
             val (low, high) = page.top + page.height * 3 / 4 to page.top + page.height / 4
