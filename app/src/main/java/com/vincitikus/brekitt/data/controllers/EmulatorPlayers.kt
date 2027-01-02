@@ -71,6 +71,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
 
     private fun needsOwnForSeveral(with: InstalledEmulator, now: PadsState): Boolean = when (with.emulator.id) {
         in ByFirstPress -> true
+        in TakesPlayers -> !takesPlayers(with)
         // RetroArch can't tell two controllers of the same kind apart.
         "retroarch" -> now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size
         else -> false
@@ -131,7 +132,14 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     /** What goes along with the start of a game in an emulator that takes its players that way; null for none. */
     fun sentAlong(with: InstalledEmulator): Array<String>? {
         val now = pads.state.value.forGame
-        return now.map { it.descriptor }.toTypedArray().takeIf { with.emulator.id in TakesPlayers && now.any { pad -> pad.link != PadLink.BuiltIn } }
+        return now.map { it.descriptor }.toTypedArray().takeIf { takesPlayers(with) && now.any { pad -> pad.link != PadLink.BuiltIn } }
+    }
+
+    /** Whether [with] is a version that takes the players with the start of a game. The older ones go by who presses first. */
+    private fun takesPlayers(with: InstalledEmulator): Boolean = when (val since = TakesPlayers[with.emulator.id]) {
+        null -> false
+        "" -> true
+        else -> atLeast(installed(with)?.versionName.orEmpty(), since)
     }
 
     private fun settledKey(with: InstalledEmulator) = "settled/${with.packageName}"
@@ -180,7 +188,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         val now = pads.state.value
         if (bridge.supported && bridge.reachable) tourFor(with, now)?.let { settle(with, it) }
         val wanted = bridge.supported && needsOwn(with, now) && own.available && !(failed && PlayersQuestion.Failed in playAnyway)
-        val ownPads = wanted && own.begin(speak = with.emulator.id in ByFirstPress)
+        val ownPads = wanted && own.begin(speak = with.emulator.id in ByFirstPress || with.emulator.id in TakesPlayers)
         failed = wanted && !ownPads
         if (failed && question(with) != null) return false
         // The game before may have been played with them just now.
@@ -206,10 +214,14 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
                     if (authority == null && with.emulator.id != "flycast") return@withContext false
                     val tree = authority?.let(::opened)
                     // Going through Android's Wireless Debugging takes a moment, so only when someone changed or more is known about a controller.
-                    val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number},${it.byName},${it.movingTriggers}" }
+                    // An emulator that was removed in between has lost its files.
+                    val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number},${it.byName},${it.movingTriggers}" } + " ${installed(with)?.firstInstallTime}"
                     when {
                         // Nobody changed since the last time. Only the folder is quick enough to look again.
-                        tree == null && kept.getString(key(with), null) == told -> return@withContext true
+                        tree == null && kept.getString(key(with), null) == told -> {
+                            AppLog.info(Tag, "${with.emulator.name}: the same players as last time")
+                            return@withContext true
+                        }
                         // First, as it can stop the emulator, which would otherwise undo it.
                         bridge.reachable && kept.getString(key(with), null) != told -> bridge.files(with.packageName) { tell(with, it, now.forGame, now.pads) }
                         tree != null -> tell(with, InTree(DocumentTree(context.contentResolver, tree)), now.forGame, now.pads)
@@ -300,6 +312,15 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         private val ByFirstPress = setOf("armsx2", "xendroid", "m64plus")
         private const val TourWithinMs = 60_000L
         private const val BackWithinMs = 1_000L
-        private val TakesPlayers = setOf("armsx3", "dufolium")
+        /** Emulators that take the players with the start of a game, and since which version. */
+        private val TakesPlayers = mapOf("armsx3" to "1.10.5", "dufolium" to "")
+
+        /** Whether version [name], such as "v1.10.5-beta", is [since] or newer. */
+        internal fun atLeast(name: String, since: String): Boolean {
+            fun parts(text: String) = Regex("\\d+(?:\\.\\d+)*").find(text)?.value?.split('.')?.map { it.toIntOrNull() ?: 0 }.orEmpty()
+            val now = parts(name); val needed = parts(since)
+            for (at in needed.indices) (now.getOrElse(at) { 0 } - needed[at]).let { if (it != 0) return it > 0 }
+            return true
+        }
     }
 }
