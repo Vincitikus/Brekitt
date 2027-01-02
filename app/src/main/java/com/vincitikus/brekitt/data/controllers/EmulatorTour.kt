@@ -59,6 +59,8 @@ sealed interface Stop {
     /** The button with three lines, which often has no name. */
     data class Menu(val labels: Set<String> = emptySet()) : Stop
     data class Switch(val labels: Set<String>, val on: Boolean) : Stop
+    /** Something else than a touch, which the next stop waits for. */
+    class Do(val what: suspend () -> Unit) : Stop
     /** Nothing but proof that it is there. */
     data class See(val labels: Set<String>) : Stop
 }
@@ -81,15 +83,17 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>, va
         var missed = 0
         while (at < way.size) {
             val screen = hands.look()
-            val next = (listOf(then.first()) + way.drop(at).reversed()).firstOrNull { find(it, screen) != null }
+            val first = then.first { it !is Stop.Do }
+            val next = (listOf(first) + way.drop(at).reversed()).firstOrNull { find(it, screen) != null }
             if (next == null) { miss(hands, screen, ++missed, way[at]); continue }
-            if (next == then.first()) break
+            if (next == first) break
             tap(hands, find(next, screen)!!)
             at = way.indexOf(next) + 1
             missed = 0
         }
         for (stop in then) {
             missed = 0
+            if (stop is Stop.Do) { stop.what(); delay(SettleMs); continue }
             while (true) {
                 val screen = hands.look()
                 val found = find(stop, screen)
@@ -127,6 +131,7 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>, va
         is Stop.Tap -> screen.named(stop.labels)
         is Stop.Switch -> screen.named(stop.labels)
         is Stop.Choose -> screen.named(stop.labels).takeIf { screen.named(stop.behind) == null }
+        is Stop.Do -> null
         is Stop.See -> screen.named(stop.labels)
         is Stop.First -> screen.named(stop.labels)?.takeIf { screen.named(stop.behind) == null }?.let { title ->
             screen.filter { it.label.isNotEmpty() && it.top >= title.top + title.height }.minByOrNull { it.top }
@@ -144,8 +149,9 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>, va
         /** Emulators with a setting that several players need, and no other way to it. */
         val Needed = setOf("armsx2", "hakux", "m64plus")
 
-        /** The tour through [packageName], or null for an emulator without one. [on] is whether more than two play. */
-        fun of(context: Context, id: String, packageName: String, on: Boolean): EmulatorTour? {
+        /** The tour through [packageName], or null for an emulator without one. [on] is whether more than two play, and
+         * [only] leaves one of the app's own controllers connected. */
+        fun of(context: Context, id: String, packageName: String, on: Boolean, only: suspend (Int) -> Unit): EmulatorTour? {
             val theirs = runCatching { context.createPackageContext(packageName, 0) }.getOrNull() ?: return null
             // What the emulator itself calls it in the language of the device, and in English.
             fun named(name: String, english: String) = setOfNotNull(english, runCatching {
@@ -160,7 +166,8 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>, va
                     val title = named("controllers_title", "Physical controllers")
                     EmulatorTour(
                         listOf(Stop.Tap(named("settings_title", "Settings")), Stop.Tap(title)),
-                        (1..4).flatMap { listOf(Stop.Tap(setOf("Player $it")), Stop.Choose(setOf("${Pads.OwnName} $it"), title)) } + Stop.See(title),
+                        // Its list of controllers can't be scrolled, and has no room for all four beside the real ones.
+                        (1..4).flatMap { listOf(Stop.Do { only(it) }, Stop.Tap(setOf("Player $it")), Stop.Choose(setOf("${Pads.OwnName} $it"), title)) } + Stop.See(title),
                         // A player who is left with a controller that is not always there can't play at all.
                         EmulatorTour(
                             listOf(Stop.Tap(named("settings_title", "Settings")), Stop.Tap(title), Stop.Tap(setOf("Cancel", context.getString(android.R.string.cancel)))),

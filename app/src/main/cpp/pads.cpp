@@ -11,6 +11,7 @@
  *                                them: info <Path, Descriptor or KeyLayoutFile>: <value>
  *   layout <file>                what the buttons of a device are called: layout <line>
  *   play <n> <spare>             makes controllers for players 1 to n. Spare makes one more first, see [spare]
+ *   only <n>                     makes the controller for player n and no other
  *   take <path> <player> <map>.. hides a device and passes it on to a player, or to nobody for player 0. 2+3 is both
  *   free <path>                  shows a device again
  *   first <ms>                   for so long, a press of a later player has the earlier ones press first
@@ -266,6 +267,14 @@ static void leave() { close(client); client = -1; }
 static void command(char* line) {
   if (!strcmp(line, "list")) list();
   else if (!strncmp(line, "layout ", 7)) layout(line + 7);
+  else if (!strncmp(line, "only ", 5)) {
+    int n = atoi(line + 5); if (n < 1 || n > MostPlayers) n = 1;
+    while (ownCount) unmake(owns[--ownCount].fd);
+    char name[32]; snprintf(name, sizeof name, "Brekitt Player %d", n);
+    int fd = make(name, Kinds[n - 1]);
+    if (fd < 0) { say("error %s", strerror(errno)); return; }
+    owns[ownCount++] = Own{fd}; say("playing 1");
+  }
   else if (!strncmp(line, "play ", 5)) { int n = 1, spare = 0; sscanf(line + 5, "%d %d", &n, &spare); play(n, spare); }
   else if (!strncmp(line, "take ", 5)) take(line + 5);
   else if (!strncmp(line, "free ", 5)) { for (int i = 0; i < realCount; i++) if (!strcmp(reals[i].path, line + 5)) { drop(i); break; } }

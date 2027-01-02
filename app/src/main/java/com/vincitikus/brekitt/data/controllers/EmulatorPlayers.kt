@@ -166,10 +166,10 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
     /** Changes that setting through the emulator's own pages, which takes a few seconds and happens once. */
     private suspend fun settle(with: InstalledEmulator, on: Boolean) {
         try {
-            val tour = EmulatorTour.of(context, with.emulator.id, with.packageName, on) ?: return
+            val tour = EmulatorTour.of(context, with.emulator.id, with.packageName, on, own::only) ?: return
             say(R.string.pads_tour, with)
             // It can only choose controllers that are there.
-            if (with.emulator.id == "hakux" && !own.begin(speak = false, atLeast = 4)) return
+            if (with.emulator.id == "hakux" && !own.begin(speak = false)) return
             bridge.tour(with.packageName) { hands ->
                 try { withTimeout(TourWithinMs) { tour.walk(hands) } } catch (e: Exception) {
                     tour.undo?.let { undo ->

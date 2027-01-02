@@ -65,18 +65,18 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
 
     /**
      * Makes a controller for each player of a game that is about to start. With [speak], each one presses a button
-     * in order while the emulator starts, as the first to press is its first player. There are [atLeast] so many.
+     * in order while the emulator starts, as the first to press is its first player.
      * False when it did not work.
      */
-    suspend fun begin(speak: Boolean, atLeast: Int = 1, plugs: Plugs = Plugs.InOrder): Boolean = withContext(Dispatchers.IO) {
+    suspend fun begin(speak: Boolean, plugs: Plugs = Plugs.InOrder): Boolean = withContext(Dispatchers.IO) {
         oneAtATime.withLock {
             leaving?.cancel()
             this@OwnPads.plugs = plugs
             try {
-                try { withTimeout(StartWithinMs) { start(speak, atLeast) } } catch (e: IOException) {
+                try { withTimeout(StartWithinMs) { start(speak) } } catch (e: IOException) {
                     AppLog.warn(Tag, "Once more", e)
                     program?.close()
-                    withTimeout(StartWithinMs) { start(speak, atLeast) }
+                    withTimeout(StartWithinMs) { start(speak) }
                 }
                 true
             } catch (e: Exception) {
@@ -89,7 +89,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         }
     }
 
-    private suspend fun start(speak: Boolean, atLeast: Int) {
+    private suspend fun start(speak: Boolean) {
         val program = running()
         seats = Seats(emptyList()).with(pads.state.value.forGame.map(Pad::id))
         // Some handhelds replace the first new controller with a copy of their own, which must not count as one that just connected.
@@ -97,7 +97,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         try {
             val before = InputDevice.getDeviceIds().toSet()
             val spare = kept.getBoolean(SpareKey, true)
-            program.ask("play ${maxOf(plugs.count(seats.seats.size), atLeast)} ${if (spare) 1 else 0}", "playing")
+            program.ask("play ${plugs.count(seats.seats.size)} ${if (spare) 1 else 0}", "playing")
             val copies = InputDevice.getDeviceIds().filter { it !in before && InputDevice.getDevice(it)?.name?.startsWith(Pads.OwnName) == false }
             kept.edit().putBoolean(SpareKey, copies.isNotEmpty()).apply()
             pads.ignored = copies.toSet()
@@ -122,6 +122,9 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         }
         AppLog.info(Tag, "Playing with ${seats.seats.size} of the app's own controllers")
     }
+
+    /** Makes the controller of player [number], from 1, the only one there is, for an emulator whose list has no room for all. After [begin]. */
+    suspend fun only(number: Int) = withContext(Dispatchers.IO) { oneAtATime.withLock { (program ?: throw IOException("Not running")).ask("only $number", "playing") } }
 
     /** Hides every real controller and passes it on to its player, or to nobody. */
     private suspend fun arrange(program: Program) {
