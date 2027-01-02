@@ -16,7 +16,7 @@ class OwnPadsTest {
             listOf("# comment", "key 304   BUTTON_A", "key 0x220 DPAD_UP", "key 312 BUTTON_L2", "key usage 0x0c0223 HOME", "axis 0x02 Z", "axis 0x05 RZ", "axis 0x0a BRAKE", "axis 0x09 GAS flat 15", "axis 0x01 invert Y", "axis 0x03 RX"),
             setOf("Z", "RZ", "BRAKE", "GAS", "Y"),
         )
-        assertEquals(listOf("k304>k304", "k544>a17:-1", "a2>a3", "a5>a4", "a10>a2", "a9>a5", "a1>a1:-1"), maps)
+        assertEquals(listOf("k304>k304", "k544>a17:-1", "k312>a2:1", "a2>a3", "a5>a4", "a10>a2", "a9>a5", "a1>a1:-1"), maps)
     }
 
     @Test fun triggersOnZ() {

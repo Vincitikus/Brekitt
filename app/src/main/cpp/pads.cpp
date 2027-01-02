@@ -38,7 +38,7 @@
 #include <time.h>
 #include <unistd.h>
 
-static const int Version = 1;
+static const int Version = 2;
 static const int MostPlayers = 8;
 static const int MostDevices = 16;
 /** Xbox controllers of different kinds: Android takes two of the same kind for one. It knows the buttons of all of these. */
@@ -50,6 +50,8 @@ struct Axis { int low, high; };
 struct Real {
   char path[64]; int fd; int player; bool hidden; long long since;
   Map maps[64]; int count; Axis axes[ABS_CNT];
+  /** Whether the axis of the left and right trigger was seen moving. Some devices list one that stays still and only send the button. */
+  bool pulls[2];
 };
 struct Own { int fd; };
 
@@ -114,6 +116,7 @@ static void pass(Real& r, const input_event& e) {
     if (e.type == EV_KEY) {
       if (e.value == 2) continue;
       if (m.toType == EV_KEY) put(out, EV_KEY, m.to, e.value);
+      else if ((m.to == ABS_Z && r.pulls[0]) || (m.to == ABS_RZ && r.pulls[1])) continue;
       else { Axis to = rangeOf(m.to); put(out, EV_ABS, m.to, !e.value ? 0 : m.way < 0 ? to.low : to.high); }
     } else {
       Axis from = r.axes[e.code];
@@ -121,6 +124,8 @@ static void pass(Real& r, const input_event& e) {
       double part = (double)(e.value - from.low) / (from.high - from.low);
       if (m.way < 0) part = 1 - part;
       if (m.toType == EV_KEY) { put(out, EV_KEY, m.to, part > 0.5); continue; }
+      if (part > 0.05 && m.to == ABS_Z) r.pulls[0] = true;
+      if (part > 0.05 && m.to == ABS_RZ) r.pulls[1] = true;
       Axis to = rangeOf(m.to);
       int value = to.low + (int)(part * (to.high - to.low) + 0.5);
       if (m.to >= ABS_HAT0X) value = part < 0.25 ? -1 : part > 0.75 ? 1 : 0;

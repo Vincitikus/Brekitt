@@ -45,12 +45,11 @@ object PadLayout {
             else if (rStick) { put("Z", LeftTrigger); put("RZ", RightTrigger) }
         }
         val passed = moves.mapNotNull { (from, name, inverted) -> to[name]?.let { Triple(from, it, inverted) } }.distinctBy { it.second }
-        val targets = passed.mapTo(HashSet()) { it.second }
         return buildList {
             for ((from, name) in keys) {
                 val target = Keys[name]
-                    // A trigger that tells how far it is pressed says so itself.
-                    ?: when (name) { "BUTTON_L2" -> "$LeftTrigger:1".takeIf { LeftTrigger !in targets }; "BUTTON_R2" -> "$RightTrigger:1".takeIf { RightTrigger !in targets }; else -> null }
+                    // The helper leaves the button out once the trigger tells how far it is pressed: having an axis for that is no proof.
+                    ?: when (name) { "BUTTON_L2" -> "$LeftTrigger:1"; "BUTTON_R2" -> "$RightTrigger:1"; else -> null }
                 if (target != null) add("k$from>$target")
             }
             for ((from, target, inverted) in passed) add("a$from>$target" + if (inverted) ":-1" else "")
