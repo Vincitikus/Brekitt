@@ -96,10 +96,24 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         pads.hold(true)
         try {
             val before = InputDevice.getDeviceIds().toSet()
+            val players = plugs.count(seats.seats.size)
+            // A copy keeps the name, but has the handheld's own numbers.
+            fun copied() = made().filter { it.vendor != Vendor }.map(Pad::name)
             val spare = kept.getBoolean(SpareKey, true)
-            program.ask("play ${plugs.count(seats.seats.size)} ${if (spare) 1 else 0}", "playing")
+            program.ask("play $players ${if (spare) 1 else 0}", "playing")
+            var found = copied()
+            if (found.any { it != SpareName }) {
+                // A player's own controller was replaced. An emulator that knows the players by their controllers would not find this one.
+                AppLog.info(Tag, "Once more, with a spare one first")
+                program.ask("stop", "stopped")
+                delay(GoneWithinMs)
+                program.ask("play $players 1", "playing")
+                found = copied().ifEmpty { found }
+            }
+            // With another controller connected it can be that one that was replaced, so finding none tells nothing then.
+            if (found.isNotEmpty()) kept.edit().putBoolean(SpareKey, true).apply()
+            else if (pads.state.value.pads.none { it.link != PadLink.BuiltIn }) kept.edit().putBoolean(SpareKey, false).apply()
             val copies = InputDevice.getDeviceIds().filter { it !in before && InputDevice.getDevice(it)?.name?.startsWith(Pads.OwnName) == false }
-            kept.edit().putBoolean(SpareKey, copies.isNotEmpty()).apply()
             pads.ignored = copies.toSet()
         } finally { pads.hold(false) }
         arrange(program)
@@ -127,7 +141,8 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
     suspend fun only(number: Int) = withContext(Dispatchers.IO) { oneAtATime.withLock { (program ?: throw IOException("Not running")).ask("only $number", "playing") } }
 
     /** The app's own controllers that are there now, in order, as Android shows them to emulators. */
-    fun here(): List<Pad> = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.filter { it.name.startsWith(Pads.OwnName) }
+    fun here(): List<Pad> = made().filter { it.name != SpareName }
+    private fun made(): List<Pad> = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.filter { it.name.startsWith(Pads.OwnName) }
         .sortedBy { it.name.substringAfterLast(' ').toIntOrNull() ?: 0 }
         .map { Pad(it.descriptor, it.descriptor, it.id, it.name, PadLink.Wired, vendor = it.vendorId, product = it.productId, triggerKeys = false) }
 
@@ -320,7 +335,9 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         private val RetryAfterMs = listOf(3_000L, 10_000L, 30_000L)
         private const val PortKey = "port"
         private const val WordKey = "word"
-        private const val SpareKey = "spare"
+        private const val SpareKey = "spare first"
+        /** What pads.cpp calls the one that is there to be replaced. */
+        private const val SpareName = "Brekitt Player 0"
         private const val Generic = "/system/usr/keylayout/Generic.kl"
         /** With Wireless Debugging to switch on first. */
         private const val StartWithinMs = 20_000L
