@@ -6,6 +6,9 @@ import com.vincitikus.brekitt.data.emuready.GameSettingsFiles
  * Writes who is which player the way each emulator keeps it in its own files. Buttons a person chose
  * in an emulator are kept; a controller that has none there gets the usual ones.
  */
+/** What the person, or this app, chose for the buttons of each kind of controller in an emulator, which comes back when that kind plays again. */
+typealias Chosen = MutableMap<String, Map<String, String>>
+
 object PlayerFiles {
     private const val AxisZ = 11
     private const val AxisRx = 12
@@ -87,14 +90,14 @@ object PlayerFiles {
      * Dolphin's file for GameCube controllers, or for Wii Remotes when [section] is "Wiimote". Which buttons make up
      * a Wii Remote is for the person to say, so those only pass from the players that have some to those that have none.
      */
-    fun dolphin(text: String, pads: List<Pad>, section: String = "GCPad"): String {
+    fun dolphin(text: String, pads: List<Pad>, section: String = "GCPad", chosen: Chosen = mutableMapOf()): String {
         val before = (1..4).map { section(text, "$section$it") }
         fun mapped(at: Int) = before.getOrNull(at)?.takeIf { "Buttons/A" in it }
+        before.indices.reversed().mapNotNull(::mapped).forEach { buttons -> buttons["Device"]?.let { chosen["$section/${it.substringAfterLast('/')}"] = buttons } }
         val changes = LinkedHashMap<String, Map<String, String>>()
         pads.take(4).forEachIndexed { at, pad ->
             // What was chosen for this kind of controller goes with it to its new place.
-            val sameKind = before.indices.firstOrNull { mapped(it) != null && before[it]["Device"]?.substringAfterLast('/') == pad.name }
-            val buttons = (sameKind ?: at).let(::mapped)?.let { fitting(alone(it, pads - pad), pad) } ?: if (section == "GCPad") dolphinButtons(pad) else mapped(0) ?: return@forEachIndexed
+            val buttons = (chosen["$section/${pad.name}"] ?: mapped(at))?.let { fitting(alone(it, pads - pad), pad) } ?: if (section == "GCPad") dolphinButtons(pad) else mapped(0) ?: return@forEachIndexed
             changes["$section${at + 1}"] = mapOf("Device" to dolphinDevice(pad)) + (buttons - "Device")
         }
         return if (changes.isEmpty()) text else GameSettingsFiles.merge(text, changes)
@@ -192,16 +195,18 @@ object PlayerFiles {
     private val EdenPort = Regex("port:\\d+")
 
     /** Eden's settings in [text], with [pads] as its players. Nobody else is connected. */
-    fun eden(text: String, pads: List<Pad>): String {
+    fun eden(text: String, pads: List<Pad>, chosen: Chosen = mutableMapOf()): String {
         val now = section(text, "Controls")
         /** What player [at] has in the file, by button, without the quotes. */
         fun of(at: Int): Map<String, String> = now.filter { (key, value) -> key.startsWith("player_${at}_") && '\\' !in key && "engine:android" in value }
             .entries.associate { (key, value) -> key.removePrefix("player_${at}_") to value.trim('"') }
-        val before = (0 until MostPlayers).map(::of)
+        for (at in (0 until MostPlayers).reversed()) of(at).let { all ->
+            EdenGuid.find(all["button_a"].orEmpty())?.let { chosen["eden/${it.groupValues[1].lowercase()}"] = all }
+        }
         val changes = LinkedHashMap<String, String>()
         fun put(key: String, value: String, default: Boolean = false) { changes["$key\\default"] = default.toString(); changes[key] = value }
         pads.take(MostPlayers).forEachIndexed { at, pad ->
-            val own = before.firstOrNull { all -> "button_a" in all && EdenGuid.find(all.getValue("button_a"))?.groupValues?.get(1).equals(edenId(pad), ignoreCase = true) }
+            val own = chosen["eden/${edenId(pad)}"]
             // Eden takes for granted that Android calls a Nintendo controller's buttons by their place. Where it is by name, A and B come out swapped.
             val swapped = pad.byName && own != null && mapOf("button_a" to 97, "button_b" to 96).all { (button, code) -> own[button]?.endsWith("button:$code") == true }
             val buttons = own?.let { if (swapped) it + mapOf("button_a" to it.getValue("button_b"), "button_b" to it.getValue("button_a")) else it }?.let { it + edenTriggers(pad, it) }?.mapValues { it.value.replace(EdenPort, "port:${pad.port}") } ?: edenButtons(pad)
@@ -231,26 +236,43 @@ object PlayerFiles {
     private fun xml(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     private val CemuController = Regex("<controller>(?:(?!</controller>).)*<api>\\s*Android\\s*</api>.*?</controller>", RegexOption.DOT_MATCHES_ALL)
 
+    private val CemuMappings = Regex("<mappings>.*?</mappings>", RegexOption.DOT_MATCHES_ALL)
+    private val CemuUuid = Regex("<uuid>([^<]*)</uuid>")
+    /** What is played on in Cemu's file [text], such as "Wii U GamePad". */
+    private fun cemuType(text: String) = Regex("<type>([^<]*)</type>").find(text)?.groupValues?.get(1)?.trim()
+
+    /** Keeps in [chosen] which buttons the controller in Cemu's file [text] has. */
+    fun cemuChosen(text: String, chosen: Chosen) {
+        val block = CemuController.find(text)?.value ?: return
+        val uuid = CemuUuid.find(block)?.groupValues?.get(1) ?: return
+        CemuMappings.find(block)?.let { chosen["cemu/${cemuType(text)}/$uuid"] = mapOf("mappings" to it.value) }
+    }
+    private fun cemuMappings(pad: Pad, gamePad: Boolean) = "<mappings>\n" + cemuButtons(pad, gamePad).joinToString("") { (mapping, button) ->
+        "\t\t\t<entry>\n\t\t\t\t<mapping>$mapping</mapping>\n\t\t\t\t<button>$button</button>\n\t\t\t</entry>\n"
+    } + "\t\t</mappings>"
+
     /** Cemu's file for the player at [at], from 0: the one it has, for [pad]. */
-    fun cemu(old: String?, at: Int, pad: Pad): String {
+    fun cemu(old: String?, at: Int, pad: Pad, chosen: Chosen = mutableMapOf()): String {
         val found = old?.let { CemuController.find(it) }
         if (found != null) {
-            val now = found.value
+            val type = cemuType(old)
+            val another = CemuUuid.find(found.value)?.groupValues?.get(1) != xml(pad.descriptor)
+            // The buttons of one kind of controller are wrong for another. What counts as a Wii Remote is for the person to say.
+            val mappings = if (!another) null else chosen["cemu/$type/${xml(pad.descriptor)}"]?.get("mappings")
+                ?: when (type) { "Wii U GamePad" -> cemuMappings(pad, true); "Wii U Pro Controller" -> cemuMappings(pad, false); else -> null }
+            val now = found.value.let { if (mappings == null) it else it.replaceFirst(CemuMappings, Regex.escapeReplacement(mappings)) }
                 .replaceFirst(Regex("<uuid>[^<]*</uuid>"), Regex.escapeReplacement("<uuid>${xml(pad.descriptor)}</uuid>"))
                 .replaceFirst(Regex("<display_name>[^<]*</display_name>|<display_name\\s*/>"), Regex.escapeReplacement("<display_name>${xml(pad.name)}</display_name>"))
             return old.replaceRange(found.range, now)
         }
         val gamePad = at == 0
-        val entries = cemuButtons(pad, gamePad).joinToString("") { (mapping, button) ->
-            "\t\t\t<entry>\n\t\t\t\t<mapping>$mapping</mapping>\n\t\t\t\t<button>$button</button>\n\t\t\t</entry>\n"
-        }
         fun range(name: String) = "\t\t<$name>\n\t\t\t<deadzone>0.25</deadzone>\n\t\t\t<range>1</range>\n\t\t</$name>\n"
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<emulated_controller>\n" +
             "\t<type>${if (gamePad) "Wii U GamePad" else "Wii U Pro Controller"}</type>\n" +
             (if (gamePad) "\t<toggle_display>0</toggle_display>\n" else "") +
             "\t<controller>\n\t\t<api>Android</api>\n\t\t<uuid>${xml(pad.descriptor)}</uuid>\n\t\t<display_name>${xml(pad.name)}</display_name>\n" +
             "\t\t<rumble>1</rumble>\n" + range("axis") + range("rotation") + range("trigger") +
-            "\t\t<mappings>\n$entries\t\t</mappings>\n\t</controller>\n</emulated_controller>\n"
+            "\t\t${cemuMappings(pad, gamePad)}\n\t</controller>\n</emulated_controller>\n"
     }
 
     // Flycast: the port of each controller by Android's descriptor, and what is plugged into each port.

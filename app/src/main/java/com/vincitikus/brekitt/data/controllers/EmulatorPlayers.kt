@@ -17,6 +17,8 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 
@@ -245,13 +247,15 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
             val after = how(before)
             if (after != before) files.write(path, after)
         }
+        val before = kept.getString(chosenKey(with), null)
+        val chosen: Chosen = before?.let { runCatching { Json.decodeFromString<Map<String, Map<String, String>>>(it) }.getOrNull() }.orEmpty().toMutableMap()
         when (with.emulator.id) {
             "dolphin" -> {
-                change("Config/GCPadNew.ini") { PlayerFiles.dolphin(it, players) }
-                change("Config/WiimoteNew.ini") { PlayerFiles.dolphin(it, players, "Wiimote") }
+                change("Config/GCPadNew.ini") { PlayerFiles.dolphin(it, players, chosen = chosen) }
+                change("Config/WiimoteNew.ini") { PlayerFiles.dolphin(it, players, "Wiimote", chosen) }
                 change("Config/Dolphin.ini") { PlayerFiles.dolphinPorts(it, players.size) }
             }
-            "eden" -> change("config/config.ini") { PlayerFiles.eden(it, players) }
+            "eden" -> change("config/config.ini") { PlayerFiles.eden(it, players, chosen) }
             "flycast" -> change("emu.cfg") {
                 // It would take a file with only these for all of its settings.
                 if (it.isBlank()) throw IOException("It was never started")
@@ -261,18 +265,23 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
                 fun file(at: Int) = "controllerProfiles/controller$at.xml"
                 val made = kept.getStringSet("cemu", null).orEmpty()
                 val mine = made.toMutableSet()
+                val there = players.indices.map { files.read(file(it)) }
+                there.reversed().forEach { if (it != null) PlayerFiles.cemuChosen(it, chosen) }
                 players.forEachIndexed { at, pad ->
-                    val before = files.read(file(at))
-                    val after = PlayerFiles.cemu(before, at, pad)
-                    if (before == null) mine += "$at"
-                    if (after != before) files.write(file(at), after)
+                    val after = PlayerFiles.cemu(there[at], at, pad, chosen)
+                    if (there[at] == null) mine += "$at"
+                    if (after != there[at]) files.write(file(at), after)
                 }
                 // A player nobody is any more would still count as connected in a game.
                 for (at in made.map(String::toInt)) if (at >= players.size) { files.delete(file(at)); mine -= "$at" }
                 kept.edit().putStringSet("cemu", mine).apply()
             }
         }
+        val after = Json.encodeToString<Map<String, Map<String, String>>>(chosen)
+        if (chosen.isNotEmpty() && after != before) kept.edit().putString(chosenKey(with), after).apply()
     }
+
+    private fun chosenKey(with: InstalledEmulator) = "chosen/${with.packageName}"
 
     private class InTree(private val tree: DocumentTree) : EmulatorFiles {
         private fun folder(path: String) = tree.folder(path.substringBeforeLast('/', ""))

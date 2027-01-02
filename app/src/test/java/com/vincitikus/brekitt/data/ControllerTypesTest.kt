@@ -81,6 +81,30 @@ class ControllerTypesTest {
         types.forEach { assertEquals(it.name, "`Axis 14-`", of(it, "C-Stick/Up")) }
     }
 
+    /** What the person set up for one controller is there again when it plays again, also after another took its place. */
+    @Test fun ownButtonsComeBack() {
+        val own = pad(types[0]).copy(descriptor = "own"); val xbox = pad(types[3]).copy(descriptor = "xbox")
+        val chosen = mutableMapOf<String, Map<String, String>>()
+
+        val dolphin = "[GCPad1]\nDevice = Android/1/Built-in\nButtons/A = `Button Y`\nTriggers/L = `Axis 23+`\n"
+        val dolphinAfter = PlayerFiles.dolphin(PlayerFiles.dolphin(dolphin, listOf(xbox), chosen = chosen), listOf(own), chosen = chosen)
+        assertEquals(listOf("Buttons/A = `Button Y`", "Triggers/L = `Axis 23+`"), dolphinAfter.lines().map { it.trim() }.filter { "/A" in it || "/L " in it })
+
+        fun eden(text: String) = text.lines().first { it.startsWith("player_0_button_a") && "default" !in it }.substringAfter("button:").removeSuffix("\"")
+        val first = PlayerFiles.eden("", listOf(own)).replace("button:96", "button:107")
+        assertEquals("107", eden(first))
+        val edenOther = PlayerFiles.eden(first, listOf(xbox), chosen)
+        assertEquals("97", eden(edenOther))
+        assertEquals("107", eden(PlayerFiles.eden(edenOther, listOf(own), chosen)))
+
+        fun cemuA(text: String) = Regex("<mapping>1</mapping>\\s*<button>(\\d+)</button>").find(text)!!.groupValues[1]
+        val mine = PlayerFiles.cemu(null, 0, own).replace("<button>96</button>", "<button>107</button>")
+        PlayerFiles.cemuChosen(mine, chosen)
+        val other = PlayerFiles.cemu(mine, 0, xbox, chosen)
+        assertEquals("the buttons of another kind are not taken over", PlayerFiles.cemu(null, 0, xbox), other)
+        assertEquals("107", cemuA(PlayerFiles.cemu(other, 0, own, chosen)))
+    }
+
     /** One player's buttons can name another controller, which would then move both. */
     @Test fun noControllerMovesTwoPlayersInDolphin() {
         val one = pad(types[6]).copy(id = "1", number = 1); val two = pad(types[1]).copy(id = "2", number = 2)
