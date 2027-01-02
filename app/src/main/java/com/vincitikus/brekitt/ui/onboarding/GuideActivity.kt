@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import com.vincitikus.brekitt.BrekittApp
 import com.vincitikus.brekitt.MainActivity
 import com.vincitikus.brekitt.data.bridge.GuideService
@@ -75,6 +76,17 @@ class GuideActivity : ComponentActivity() {
         }
     }
 
+    /** Left half way before and opened again: this window comes back alone, without Android's page beside it. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        lifecycleScope.launch {
+            // Android says only a moment later whether it still shares the screen.
+            withResumed { }
+            delay(SettledAfterMs)
+            if (!isInMultiWindowMode) container.guide.start()
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         container.guide.inView.value = true
@@ -93,5 +105,8 @@ class GuideActivity : ComponentActivity() {
         startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
     }.onFailure { AppLog.warn("Guide", "${page.action} did not open", it) }.isSuccess
 
-    private companion object { const val CoveredWithinMs = 5_000L }
+    private companion object {
+        const val CoveredWithinMs = 5_000L
+        const val SettledAfterMs = 400L
+    }
 }
