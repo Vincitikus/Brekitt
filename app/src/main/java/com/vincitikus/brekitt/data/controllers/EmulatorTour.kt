@@ -54,6 +54,8 @@ sealed interface Stop {
     data class Tap(val labels: Set<String>) : Stop
     /** A choice in a dialog, which is open once nothing is called [behind] any more. */
     data class Choose(val labels: Set<String>, val behind: Set<String>) : Stop
+    /** The first choice in the dialog that is called one of [labels]. */
+    data class First(val labels: Set<String>, val behind: Set<String>) : Stop
     /** The button with three lines, which often has no name. */
     data class Menu(val labels: Set<String> = emptySet()) : Stop
     data class Switch(val labels: Set<String>, val on: Boolean) : Stop
@@ -70,9 +72,10 @@ interface Hands {
 
 /**
  * Changes a setting that an emulator keeps to itself, the way a person would: through its own pages. [way] leads there, and
- * pages that are open already are skipped. [then] is done in order, and each has to be found.
+ * pages that are open already are skipped. [then] is done in order, and each has to be found. [undo] puts back what was
+ * changed until then where only a part of it would be worse than nothing.
  */
-class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
+class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>, val undo: EmulatorTour? = null) {
     suspend fun walk(hands: Hands) {
         var at = 0
         var missed = 0
@@ -112,7 +115,11 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
     private suspend fun miss(hands: Hands, screen: List<Shown>, count: Int, wanted: Stop) {
         if (count > MostTries) throw IOException("Not found: $wanted")
         val page = screen.filter { it.scrolls && it.height > it.width / 4 }.maxByOrNull { it.width.toLong() * it.height }
-        if (count > 2 && page != null) hands.swipe(page.x, page.top + page.height * 3 / 4, page.top + page.height / 4)
+        // Down first. An emulator may also open a page where it was left, so then all the way up.
+        if (count > 2 && page != null) {
+            val (low, high) = page.top + page.height * 3 / 4 to page.top + page.height / 4
+            if (count <= TriesDown) hands.swipe(page.x, low, high) else hands.swipe(page.x, high, low)
+        }
         delay(SettleMs)
     }
 
@@ -121,6 +128,9 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
         is Stop.Switch -> screen.named(stop.labels)
         is Stop.Choose -> screen.named(stop.labels).takeIf { screen.named(stop.behind) == null }
         is Stop.See -> screen.named(stop.labels)
+        is Stop.First -> screen.named(stop.labels)?.takeIf { screen.named(stop.behind) == null }?.let { title ->
+            screen.filter { it.label.isNotEmpty() && it.top >= title.top + title.height }.minByOrNull { it.top }
+        }
         is Stop.Menu -> screen.named(stop.labels + "☰") ?: screen.filter { it.isImageButton }.minByOrNull { it.top + it.left }
     }
 
@@ -128,7 +138,8 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
 
     companion object {
         private const val SettleMs = 600L
-        private const val MostTries = 10
+        private const val MostTries = 16
+        private const val TriesDown = 8
 
         /** Emulators with a setting that several players need, and no other way to it. */
         val Needed = setOf("armsx2", "hakux", "m64plus")
@@ -150,6 +161,11 @@ class EmulatorTour(private val way: List<Stop>, private val then: List<Stop>) {
                     EmulatorTour(
                         listOf(Stop.Tap(named("settings_title", "Settings")), Stop.Tap(title)),
                         (1..4).flatMap { listOf(Stop.Tap(setOf("Player $it")), Stop.Choose(setOf("${Pads.OwnName} $it"), title)) } + Stop.See(title),
+                        // A player who is left with a controller that is not always there can't play at all.
+                        EmulatorTour(
+                            listOf(Stop.Tap(named("settings_title", "Settings")), Stop.Tap(title), Stop.Tap(setOf("Cancel", context.getString(android.R.string.cancel)))),
+                            (1..4).flatMap { listOf(Stop.Tap(setOf("Player $it")), Stop.First(setOf("Player $it"), title)) } + Stop.See(title),
+                        ),
                     )
                 }
                 "armsx2" -> {

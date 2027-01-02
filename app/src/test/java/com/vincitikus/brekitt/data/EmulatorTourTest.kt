@@ -70,6 +70,26 @@ class EmulatorTourTest {
         assertEquals(listOf(250, 750), emulator.taps)
     }
 
+    @Test fun `a page that was left further down is scrolled up`() = runTest {
+        val list = """<node text="" package="emu" scrollable="true" bounds="[0,0][1000,900]"/>"""
+        val hands = object : Hands {
+            var at = 2
+            val taps = ArrayList<Int>()
+            override suspend fun look() = Shown.read(if (at == 0) page(list, node("Player 1", 200)) else page(list, node("Player 4", 200)), "emu")
+            override suspend fun tap(x: Int, y: Int) { taps += y }
+            override suspend fun swipe(x: Int, fromY: Int, toY: Int) { at = (at + if (fromY > toY) 1 else -1).coerceIn(0, 3) }
+        }
+        EmulatorTour(emptyList(), listOf(Stop.Tap(setOf("Player 1")))).walk(hands)
+        assertEquals(listOf(250), hands.taps)
+    }
+
+    @Test fun `the first choice of a dialog is the one below its title`() = runTest {
+        val title = setOf("Controllers")
+        val emulator = Emulator(page(node("Player 1", 100), node("Automatic: next", 300), node("Pad", 500), node("Cancel", 700))) { xml = page(node("Controllers", 0)) }
+        EmulatorTour(emptyList(), listOf(Stop.First(setOf("Player 1"), title), Stop.See(title))).walk(emulator)
+        assertEquals(listOf(350), emulator.taps)
+    }
+
     @Test fun `a switch of another label is left alone`() = runTest {
         fun switch(y: Int) = """<node text="" package="emu" checkable="true" checked="false" bounds="[900,${y}][960,${y + 90}]"/>"""
         val list = """<node text="" package="emu" scrollable="true" bounds="[0,0][1000,900]"/>"""

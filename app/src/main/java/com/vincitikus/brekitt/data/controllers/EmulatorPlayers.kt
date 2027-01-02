@@ -13,6 +13,7 @@ import com.vincitikus.brekitt.data.emulators.InstalledEmulator
 import com.vincitikus.brekitt.data.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -169,7 +170,15 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
             say(R.string.pads_tour, with)
             // It can only choose controllers that are there.
             if (with.emulator.id == "hakux" && !own.begin(speak = false, atLeast = 4)) return
-            withTimeout(TourWithinMs) { bridge.tour(with.packageName) { tour.walk(it) } }
+            bridge.tour(with.packageName) { hands ->
+                try { withTimeout(TourWithinMs) { tour.walk(hands) } } catch (e: Exception) {
+                    tour.undo?.let { undo ->
+                        AppLog.info(Tag, "Putting back: ${e.message}")
+                        withContext(NonCancellable) { runCatching { withTimeout(TourWithinMs) { undo.walk(hands) } }.onFailure { AppLog.warn(Tag, "It could not be put back", it) } }
+                    }
+                    throw e
+                }
+            }
             // Android lets only an app in front open a game.
             delay(BackWithinMs)
             kept.edit().putString(settledKey(with), "$on ${installed(with)?.firstInstallTime}").apply()
@@ -310,7 +319,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         const val Extra = "controller_players"
         /** Emulators that number the players by who presses a button first. */
         private val ByFirstPress = setOf("armsx2", "xendroid", "m64plus")
-        private const val TourWithinMs = 60_000L
+        private const val TourWithinMs = 90_000L
         private const val BackWithinMs = 1_000L
         /** Emulators that take the players with the start of a game, and since which version. */
         private val TakesPlayers = mapOf("armsx3" to "1.10.5", "dufolium" to "")
