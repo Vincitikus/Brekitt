@@ -81,6 +81,7 @@ class PlayerFilesTest {
         val chosen = byPlace.replace("button:97", "button:105")
         assertEquals(chosen, PlayerFiles.eden(chosen, listOf(pro.copy(byName = true))))
         assertTrue(Pads.rightIsA("# x\nkey 304   BUTTON_B\nkey 305   BUTTON_A\n"))
+        assertTrue(Pads.rightIsA("key 0x130   BUTTON_B\nkey 0x131   BUTTON_A\n"))
         assertFalse(Pads.rightIsA("key 305 BUTTON_B"))
         assertEquals(listOf(true, true, false, null), listOf(305 to 96, 304 to 97, 305 to 97, 307 to 99).map { (scan, key) -> Pads.rightIsA(scan, key) })
     }

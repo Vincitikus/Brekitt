@@ -272,7 +272,10 @@ class Pads(
         private fun nintendo(device: InputDevice, kept: android.content.SharedPreferences): Int? {
             val key = "nintendo/${device.name}"
             if (device.vendorId == Nintendo) return device.productId.also { if (kept.getInt(key, 0) != it) kept.edit().putInt(key, it).apply() }
-            return kept.getInt(key, 0).takeIf { it != 0 } ?: 0x2009.takeIf { device.name == "Pro Controller" }
+            val before = kept.getInt(key, 0)
+            if (before != 0 || device.name != "Pro Controller") return before.takeIf { it != 0 }
+            // Connected before the app started: it is a copy when the handheld's own controls have the same numbers.
+            return 0x2009.takeIf { InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.any { it.vendorId == device.vendorId && it.productId == device.productId && it.name != device.name } }
         }
 
         /** Android's list for a Nintendo controller differs between devices: A is the right button in some, and the lower one in others. */
@@ -291,7 +294,9 @@ class Pads(
         private val LayoutFolders = listOf("/odm", "/vendor", "/system", "/product").map { "$it/usr/keylayout" }
 
         /** Whether the button on the right, which Linux counts as 305, is A in the key layout [text]. */
-        fun rightIsA(text: String) = text.lines().any { it.trim().split(Regex("\\s+")).take(3) == listOf("key", "305", "BUTTON_A") }
+        fun rightIsA(text: String) = text.lines().any { it.trim().split(Regex("\\s+")).take(3) in RightIsA }
+        // Both ways of writing it are around.
+        private val RightIsA = listOf(listOf("key", "305", "BUTTON_A"), listOf("key", "0x131", "BUTTON_A"))
 
         private fun isExternal(device: InputDevice): Boolean =
             if (Build.VERSION.SDK_INT >= 29) device.isExternal
