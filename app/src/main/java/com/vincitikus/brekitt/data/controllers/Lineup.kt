@@ -45,6 +45,24 @@ data class Lineup(
         return Lineup(places, benched, settled)
     }
 
+    /**
+     * The lineup with [id], which just came, in the place at [at] that one of the same kind left a moment ago. Some handhelds put a copy
+     * in the place of a controller that connects. Whoever moved up since ([after] tells) moves back; anyone else keeps the place.
+     */
+    fun takeBack(id: String, at: Int, after: (String) -> Boolean): Lineup {
+        val from = players.indexOf(id)
+        val there = players[at]
+        if (from <= at || (there != null && !after(there))) return this
+        val places = players.toMutableList()
+        if (there == null) { places[at] = id; places[from] = null } else {
+            // Those that came since keep their order, each one place further, around those that were there before.
+            val theirs = (at..from).filter { places[it]?.let { who -> who == id || after(who) } == true }
+            val before = theirs.map { players[it] }
+            theirs.forEachIndexed { nth, place -> places[place] = if (nth == 0) id else before[nth - 1] }
+        }
+        return copy(players = places)
+    }
+
     /** Makes [id] Player [player], from 1; whoever was that takes its old place. */
     fun move(id: String, player: Int, builtIn: Set<String> = emptySet()): Lineup {
         val from = players.indexOf(id)

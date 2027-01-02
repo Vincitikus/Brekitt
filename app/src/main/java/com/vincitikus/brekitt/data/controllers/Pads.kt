@@ -6,6 +6,7 @@ import android.content.Context
 import android.hardware.input.InputManager
 import android.hardware.usb.UsbManager
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -110,6 +111,7 @@ class Pads(
     private fun learn(changed: Boolean) {
         if (!changed) return
         kept.edit().putStringSet(MovingKey, triggers.moving.toSet()).apply()
+        AppLog.info(Tag, "Triggers with a moving axis: ${triggers.moving.size}")
         refresh()
     }
 
@@ -134,12 +136,41 @@ class Pads(
         refresh()
     }
 
+    /** A controller that went away: who was there then, and its place. */
+    private class Left(val name: String, val at: Int, val stayed: Set<String>, val time: Long)
+    private val lately = ArrayList<Left>()
+    /** When each controller came. */
+    private val came = HashMap<String, Long>()
+
+    /** [now] with every controller that only changed its id back in its place. */
+    private fun backInPlace(before: PadsState, now: PadsState): Lineup {
+        val time = SystemClock.elapsedRealtime()
+        lately.removeAll { time - it.time > ComesBackWithinMs }
+        val ids = now.pads.mapTo(HashSet(), Pad::id)
+        for (pad in before.pads) if (pad.id !in ids && pad.link != PadLink.BuiltIn) {
+            val at = before.lineup.players.indexOf(pad.id)
+            if (at >= 0) lately += Left(pad.name, at, before.pads.mapTo(HashSet(), Pad::id) - pad.id, time)
+        }
+        val known = before.pads.mapTo(HashSet(), Pad::id)
+        for (pad in now.pads) if (pad.id !in known) came[pad.id] = time
+        came.keys.retainAll(ids)
+        // The copy can also be there a moment before its controller goes.
+        fun isNew(pad: Pad) = pad.id !in known || lately.any { it.time == time } && time - (came[pad.id] ?: 0) <= ComesBackWithinMs
+        return now.pads.filter { it.link != PadLink.BuiltIn && isNew(it) }.fold(now.lineup) { lineup, pad ->
+            val left = lately.firstOrNull { it.name == pad.name } ?: return@fold lineup
+            lately -= left
+            lineup.takeBack(pad.id, left.at) { it !in left.stayed || it == pad.id }
+        }
+    }
+
     /** Looks at what is connected right now, and at how full the batteries are. */
     fun refresh() {
         if (held) return
         val pads = runCatching { read(arrived) }.map { all -> all.filter { it.deviceId !in ignored } }.onFailure { AppLog.warn(Tag, "The controllers could not be read", it) }.getOrNull() ?: return
         val before = _state.value
-        change { PadsState(pads, it.lineup.with(pads.map(Pad::id), pads.filter { pad -> pad.link == PadLink.BuiltIn }.mapTo(HashSet()) { pad -> pad.id })) }
+        val now = PadsState(pads, before.lineup.with(pads.map(Pad::id), pads.filter { pad -> pad.link == PadLink.BuiltIn }.mapTo(HashSet()) { pad -> pad.id }))
+        val lineup = backInPlace(before, now)
+        change { now.copy(lineup = lineup) }
         // The controls of the device itself never leave.
         val gone = before.pads.map(Pad::descriptor) - pads.mapTo(HashSet(), Pad::descriptor)
         if (gone.isNotEmpty()) kept.edit().putStringSet(LeftKey, kept.getStringSet(LeftKey, null).orEmpty() + gone).apply()
@@ -170,6 +201,7 @@ class Pads(
 
     companion object {
         private const val Tag = "Controllers"
+        private const val ComesBackWithinMs = 5_000L
         /** What the app calls the controllers it makes itself. */
         const val OwnName = "Brekitt Player"
 

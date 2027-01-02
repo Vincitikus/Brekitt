@@ -203,8 +203,8 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
                     val authority = authority(with)
                     if (authority == null && with.emulator.id != "flycast") return@withContext false
                     val tree = authority?.let(::opened)
-                    // Going through Android's Wireless Debugging takes a moment, so only when someone changed.
-                    val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number}" }
+                    // Going through Android's Wireless Debugging takes a moment, so only when someone changed or more is known about a controller.
+                    val told = now.forGame.joinToString("|") { "${it.descriptor},${it.port},${it.number},${it.byName},${it.movingTriggers}" }
                     when {
                         // Nobody changed since the last time. Only the folder is quick enough to look again.
                         tree == null && kept.getString(key(with), null) == told -> return@withContext true
