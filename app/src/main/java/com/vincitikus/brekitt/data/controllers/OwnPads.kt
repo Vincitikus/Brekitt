@@ -51,6 +51,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
     private var watching: Job? = null
     private var leaving: Job? = null
     private var seats = Seats(emptyList())
+    private var plugs = Plugs.InOrder
     /** The device node of each controller that is hidden now. */
     private val hidden = HashMap<String, String>()
 
@@ -67,9 +68,10 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
      * in order while the emulator starts, as the first to press is its first player. There are [atLeast] so many.
      * False when it did not work.
      */
-    suspend fun begin(speak: Boolean, atLeast: Int = 1): Boolean = withContext(Dispatchers.IO) {
+    suspend fun begin(speak: Boolean, atLeast: Int = 1, plugs: Plugs = Plugs.InOrder): Boolean = withContext(Dispatchers.IO) {
         oneAtATime.withLock {
             leaving?.cancel()
+            this@OwnPads.plugs = plugs
             try {
                 try { withTimeout(StartWithinMs) { start(speak, atLeast) } } catch (e: IOException) {
                     AppLog.warn(Tag, "Once more", e)
@@ -95,7 +97,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         try {
             val before = InputDevice.getDeviceIds().toSet()
             val spare = kept.getBoolean(SpareKey, true)
-            program.ask("play ${maxOf(seats.seats.size, atLeast)} ${if (spare) 1 else 0}", "playing")
+            program.ask("play ${maxOf(plugs.count(seats.seats.size), atLeast)} ${if (spare) 1 else 0}", "playing")
             val copies = InputDevice.getDeviceIds().filter { it !in before && InputDevice.getDevice(it)?.name?.startsWith(Pads.OwnName) == false }
             kept.edit().putBoolean(SpareKey, copies.isNotEmpty()).apply()
             pads.ignored = copies.toSet()
@@ -111,7 +113,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
                 oneAtATime.withLock {
                     val now = seats.with(playing)
                     try {
-                        if (now.seats.size > seats.seats.size) program.ask("play ${now.seats.size} 0", "playing")
+                        if (now.seats.size > seats.seats.size) program.ask("play ${maxOf(plugs.count(now.seats.size), plugs.count(seats.seats.size))} 0", "playing")
                         seats = now
                         arrange(program)
                     } catch (e: IOException) { AppLog.warn(Tag, "A controller could not be added", e) }
@@ -127,7 +129,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
         val here = pads.state.value.pads.mapNotNull { pad -> pathOf(pad, devices)?.let { pad to it } }
         for ((id, path) in hidden.toMap()) if (here.none { it.first.id == id && it.second.path == path }) { program.say("free $path"); hidden -= id }
         for ((pad, node) in here) {
-            val player = seats.seats.indexOf(pad.id) + 1
+            val player = seats.seats.indexOf(pad.id).let { if (it < 0) "0" else plugs.of(it, seats.seats.size).joinToString("+") }
             val maps = PadLayout.maps(program.ask("layout ${node.layout.ifEmpty { Generic }}", "end").ifEmpty { program.ask("layout $Generic", "end") }.map { it.removePrefix("layout ") }, axisNames(pad))
             if (maps.isEmpty()) { AppLog.warn(Tag, "No layout for ${pad.name}"); continue }
             program.say("take ${node.path} $player ${maps.joinToString(" ")}")
@@ -281,7 +283,7 @@ class OwnPads(private val context: Context, private val pads: Pads, private val 
     /** Passes on "rumble <player> <strong> <weak> <ms>" to the controller in the player's hands. */
     private fun rumble(line: String) {
         val (player, strong, weak, ms) = line.split(' ').drop(1).mapNotNull(String::toIntOrNull).takeIf { it.size == 4 } ?: return
-        val device = pads.state.value.pad(seats.seats.getOrNull(player - 1))?.let { InputDevice.getDevice(it.deviceId) } ?: return
+        val device = pads.state.value.pad(plugs.playerOf(player, seats.seats.size)?.let(seats.seats::get))?.let { InputDevice.getDevice(it.deviceId) } ?: return
         fun effect(strength: Int) = VibrationEffect.createOneShot(if (ms in 1..MostMs) ms.toLong() else MostMs.toLong(), (strength / 257).coerceIn(1, 255))
         runCatching {
             if (Build.VERSION.SDK_INT >= 31) {

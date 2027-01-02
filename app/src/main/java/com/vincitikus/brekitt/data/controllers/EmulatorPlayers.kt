@@ -188,7 +188,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         val now = pads.state.value
         if (bridge.supported && bridge.reachable) tourFor(with, now)?.let { settle(with, it) }
         val wanted = bridge.supported && needsOwn(with, now) && own.available && !(failed && PlayersQuestion.Failed in playAnyway)
-        val ownPads = wanted && own.begin(speak = with.emulator.id in ByFirstPress || with.emulator.id in TakesPlayers)
+        val ownPads = wanted && own.begin(speak = with.emulator.id in ByFirstPress || with.emulator.id in TakesPlayers, plugs = if (with.emulator.id == "armsx2" && settled(with, true)) Plugs.Multitap else Plugs.InOrder)
         failed = wanted && !ownPads
         if (failed && question(with) != null) return false
         // The game before may have been played with them just now.

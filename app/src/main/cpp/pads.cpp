@@ -11,7 +11,7 @@
  *                                them: info <Path, Descriptor or KeyLayoutFile>: <value>
  *   layout <file>                what the buttons of a device are called: layout <line>
  *   play <n> <spare>             makes controllers for players 1 to n. Spare makes one more first, see [spare]
- *   take <path> <player> <map>.. hides a device and passes it on to a player, or to nobody for player 0
+ *   take <path> <player> <map>.. hides a device and passes it on to a player, or to nobody for player 0. 2+3 is both
  *   free <path>                  shows a device again
  *   first <ms>                   for so long, a press of a later player has the earlier ones press first
  *   speak                        one short press on every controller, in order
@@ -48,7 +48,7 @@ static const int SpareKind = 0x0291;
 struct Map { int fromType, from, toType, to, way; };
 struct Axis { int low, high; };
 struct Real {
-  char path[64]; int fd; int player; bool hidden; long long since;
+  char path[64]; int fd; int player; int also; bool hidden; long long since;
   Map maps[64]; int count; Axis axes[ABS_CNT];
   /** Whether the axis of the left and right trigger was seen moving. Some devices list one that stays still and only send the button. */
   bool pulls[2];
@@ -103,13 +103,13 @@ static void speak(int upTo) {
 }
 
 /** Passes one event of [r] on. */
-static void pass(Real& r, const input_event& e) {
-  if (r.player < 1 || r.player > ownCount) return;
-  int out = owns[r.player - 1].fd;
+static void passTo(Real& r, int player, const input_event& e) {
+  if (player < 1 || player > ownCount) return;
+  int out = owns[player - 1].fd;
   if (e.type == EV_SYN) { if (e.code == SYN_REPORT) flush(out); return; }
   if (e.type != EV_KEY && e.type != EV_ABS) return;
   // Emulators count by who presses first, so the players before this one have to be first.
-  if (e.type == EV_KEY && e.value == 1 && r.player > 1 && now() < speakUntil && now() - spokeAt > 5000) speak(r.player - 1);
+  if (e.type == EV_KEY && e.value == 1 && player > 1 && now() < speakUntil && now() - spokeAt > 5000) speak(player - 1);
   for (int i = 0; i < r.count; i++) {
     const Map& m = r.maps[i];
     if (m.fromType != e.type || m.from != e.code) continue;
@@ -134,6 +134,8 @@ static void pass(Real& r, const input_event& e) {
   }
 }
 
+static void pass(Real& r, const input_event& e) { passTo(r, r.player, e); if (r.also) passTo(r, r.also, e); }
+
 /** Lets go of everything on a player's controller, so that no button stays down when its real one goes. */
 static void letGo(int player) {
   if (player < 1 || player > ownCount) return;
@@ -144,9 +146,9 @@ static void letGo(int player) {
 }
 
 static void drop(int at) {
-  Real& r = reals[at]; int player = r.player;
+  Real& r = reals[at]; int player = r.player, also = r.also;
   if (r.hidden) ioctl(r.fd, EVIOCGRAB, 0);
-  close(r.fd); reals[at] = reals[--realCount]; letGo(player);
+  close(r.fd); reals[at] = reals[--realCount]; letGo(player); letGo(also);
 }
 
 static void stopAll() {
@@ -164,7 +166,7 @@ static void hide(Real& r) {
   r.hidden = true; input_event e; while (read(r.fd, &e, sizeof e) > 0) {}
   // Where the sticks are right now; they only tell when they move.
   for (int i = 0; i < r.count; i++) if (r.maps[i].fromType == EV_ABS) { input_absinfo a{}; if (!ioctl(r.fd, EVIOCGABS(r.maps[i].from), &a)) { input_event now{}; now.type = EV_ABS; now.code = r.maps[i].from; now.value = a.value; pass(r, now); } }
-  if (r.player >= 1 && r.player <= ownCount) flush(owns[r.player - 1].fd);
+  for (int player : {r.player, r.also}) if (player >= 1 && player <= ownCount) flush(owns[player - 1].fd);
   say("taken %s", r.path);
 }
 
@@ -173,14 +175,15 @@ static void take(char* words) {
   if (!path || !player || strncmp(path, "/dev/input/event", 16)) return;
   Real* r = nullptr;
   for (int i = 0; i < realCount; i++) if (!strcmp(reals[i].path, path)) r = &reals[i];
-  if (r) letGo(r->player);
+  if (r) { letGo(r->player); letGo(r->also); }
   else {
     if (realCount == MostDevices) return;
     int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) { say("failed %s %s", path, strerror(errno)); return; }
     r = &reals[realCount++]; *r = Real{}; r->fd = fd; r->since = now(); snprintf(r->path, sizeof r->path, "%s", path);
   }
-  r->player = atoi(player); r->count = 0;
+  const char* second = strchr(player, '+');
+  r->player = atoi(player); r->also = second ? atoi(second + 1) : 0; r->count = 0;
   while (char* word = strtok(nullptr, " ")) {
     char a, b; int from, to, way = 1;
     if (sscanf(word, "%c%d>%c%d:%d", &a, &from, &b, &to, &way) < 4 || r->count == 64 || from < 0) continue;

@@ -59,6 +59,31 @@ object PadLayout {
     private fun number(word: String): Int? = if (word.startsWith("0x", ignoreCase = true)) word.drop(2).toIntOrNull(16) else word.toIntOrNull()
 }
 
+/** Which of the app's own controllers each player of a game has. */
+enum class Plugs {
+    /** One after the other. */
+    InOrder,
+    /**
+     * As on a PlayStation 2 with a Multitap: the second controller is the one in port 2, and the third to fifth are the other
+     * three of the Multitap in port 1, where games for three and more look for players 2 to 4. Player 2 is in both places for
+     * those, as a game for two looks in port 2.
+     */
+    Multitap;
+
+    /** The own controllers of player [at], from 0, with [players] in all. Counted from 1, in the order they press. */
+    fun of(at: Int, players: Int): List<Int> = when {
+        this == InOrder || players < 3 || at == 0 -> listOf(at + 1)
+        at == 1 && players < 5 -> listOf(2, 3)
+        at < 4 -> listOf(at + 2)
+        at == 4 -> listOf(2)
+        else -> listOf(at + 1)
+    }
+    /** How many there have to be for [players]. */
+    fun count(players: Int): Int = (0 until players).maxOfOrNull { of(it, players).max() } ?: 0
+    /** Who has the own controller [number]. */
+    fun playerOf(number: Int, players: Int): Int? = (0 until players).firstOrNull { number in of(it, players) }
+}
+
 /**
  * Who sits where during a game: [seats] holds the id of each player's controller, null while it is gone. Nobody moves up in the
  * middle of a game; whoever connects takes the first empty seat, or a new one.

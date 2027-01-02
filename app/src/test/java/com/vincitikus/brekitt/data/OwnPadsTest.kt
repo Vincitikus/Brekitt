@@ -4,6 +4,7 @@ import com.vincitikus.brekitt.data.controllers.OwnPads
 import com.vincitikus.brekitt.data.controllers.Pad
 import com.vincitikus.brekitt.data.controllers.PadLayout
 import com.vincitikus.brekitt.data.controllers.PadLink
+import com.vincitikus.brekitt.data.controllers.Plugs
 import com.vincitikus.brekitt.data.controllers.Seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,6 +39,17 @@ class OwnPadsTest {
         assertEquals("/dev/input/event5", OwnPads.pathOf(pad("d#2"), nodes)?.path)
         assertNull("only controllers", OwnPads.pathOf(pad("k"), nodes))
         assertTrue(nodes.all { it.layout == "/vendor/usr/keylayout/V.kl" })
+    }
+
+    @Test fun whereAMultitapHasItsPlayers() {
+        fun all(players: Int) = (0 until players).map { Plugs.Multitap.of(it, players) }
+        assertEquals(listOf(listOf(1), listOf(2)), all(2))
+        assertEquals(listOf(listOf(1), listOf(2, 3), listOf(4)), all(3))
+        assertEquals(listOf(listOf(1), listOf(2, 3), listOf(4), listOf(5)), all(4))
+        assertEquals(listOf(1, 3, 4, 5, 2, 6, 7, 8), all(8).map { it.single() })
+        assertEquals(listOf(1, 2, 4, 5, 5, 8), listOf(1, 2, 3, 4, 5, 8).map(Plugs.Multitap::count))
+        assertEquals(1, Plugs.Multitap.playerOf(3, 4))
+        assertEquals(listOf(1, 2, 3), (0..2).map { Plugs.InOrder.of(it, 3).single() })
     }
 
     @Test fun nobodyMovesUpDuringAGame() {

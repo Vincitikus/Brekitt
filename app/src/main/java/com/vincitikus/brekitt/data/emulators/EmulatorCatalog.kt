@@ -278,20 +278,28 @@ object EmulatorCatalog {
      */
     fun preferred(system: String): Emulator? = all.filter { system in it.systems }.minByOrNull { (it.id == "retroarch") != (system == "scummvm") }
 
+    /** The largest track that the cue sheet [sheet] names and that lies beside it. */
+    private fun trackOf(sheet: File): File? = runCatching {
+        sheet.readLines().mapNotNull { Regex("^\\s*FILE\\s+\"?(.+?)\"?\\s+\\w+\\s*$", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1) }
+            .map { File(sheet.parentFile, it.substringAfterLast('/').substringAfterLast('\\')) }.filter { it.isFile }.maxByOrNull { it.length() }
+    }.getOrNull()
+
     /**
      * The file an emulator is given for a game of [system] on this device: the game's file, or for a game
      * kept as a folder its playlist, its cue sheet, its program, else its largest game file. Never an
      * update or DLC, which can be larger than the game.
      */
     fun playFile(game: File, system: String? = null): File? {
-        if (game.isFile) return game
+        // ARMSX2 reads a disc itself, but not the sheet that lists its tracks.
+        val sheets = system != "ps2"
+        if (game.isFile) return if (sheets || !game.extension.equals("cue", ignoreCase = true)) game else trackOf(game) ?: game
         // Unpacked Switch and PS3 games are known by their folders. Looking there first also
         // keeps the thousands of files such a game can hold from being walked.
         (listOf(game) + game.listFiles().orEmpty().filter { it.isDirectory && ExtraFolders.kindOf(it.name) == null }.sortedBy { it.name }).forEach { folder ->
             for (path in listOf("exefs/main", "PS3_GAME/USRDIR/EBOOT.BIN")) File(folder, path).takeIf { it.isFile }?.let { return it }
         }
         val files = game.walkTopDown().maxDepth(3).onEnter { it.parentFile != game || ExtraFolders.kindOf(it.name) == null }.filter { it.isFile }.toList()
-        for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx", "scummvm", "dirksimple", "ogv", "ldb", "dcb")) files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
+        for (ending in listOf("m3u", "cue", "gdi", "xex", "xbe", "rpx", "scummvm", "dirksimple", "ogv", "ldb", "dcb")) if (sheets || ending != "cue") files.filter { it.extension.equals(ending, ignoreCase = true) }.minByOrNull { it.name }?.let { return it }
         files.firstOrNull { it.name.equals("EBOOT.PBP", ignoreCase = true) || it.name.equals("EBOOT.BIN", ignoreCase = true) }?.let { return it }
         val games = files.filter { GameFiles.isGameFile(it.name, system) }
         return games.filter { ExtraKind.of(null, emptyList(), it.name) == null }.ifEmpty { games }.maxByOrNull { it.length() }
