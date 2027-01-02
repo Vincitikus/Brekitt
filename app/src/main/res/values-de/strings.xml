@@ -757,7 +757,7 @@
     <string name="pads_consoles">Konsolen mit diesen Spielern</string>
     <string name="pads_all_of_these">Sie alle nutzen deine Controller-Einstellungen aus Brekitt</string>
     <string name="pads_retroarch">NES, SNES, PS1 und viele mehr</string>
-    <string name="pads_android_17">Android 17 und neuer: Wegen der Standardbeschränkungen von Android lassen sich Controller erst dann in jedem Emulator verwalten, wenn die eingeschränkten Emulatoren das unterstützen. Derzeit eingeschränkt: ARMSX2, HakuX, Xendroid+, Flycast und M64Plus FZ.\n\nAndroid 11 bis 16 unterstützen alle Emulatoren vollständig über eine eigene Hilfs-App.</string>
+    <string name="pads_android_17">Android 17 und neuer: Wegen der Standardbeschränkungen von Android lassen sich Controller erst dann in jedem Emulator verwalten, wenn die eingeschränkten Emulatoren das unterstützen. Derzeit eingeschränkt: ARMSX2, HakuX, Xendroid+, Flycast, M64Plus FZ und RetroArch.\n\nAndroid 11 bis 16 unterstützen alle Emulatoren vollständig über eine eigene Hilfs-App.</string>
     <string name="pads_folder">%1$s bewahrt seine Controller im eigenen Ordner auf. Drücke Erlauben und auf der nächsten Seite Diesen Ordner verwenden. Ab dann stellt Brekitt die Spieler dort ein.</string>
     <string name="pads_folder_skip">Ohne spielen</string>
     <string name="pads_wifi">Verbinde dich einmal mit dem WLAN, damit Brekitt deine Controller verwalten kann</string>

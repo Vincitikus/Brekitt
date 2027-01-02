@@ -757,7 +757,7 @@
     <string name="pads_consoles">Consoles avec ces joueurs</string>
     <string name="pads_all_of_these">Toutes utilisent vos réglages de manettes de Brekitt</string>
     <string name="pads_retroarch">NES, SNES, PS1 et bien d’autres</string>
-    <string name="pads_android_17">Android 17 et versions ultérieures : à cause des restrictions par défaut d’Android, les manettes ne pourront être gérées dans tous les émulateurs que lorsque les émulateurs restreints le prendront en charge. Restreints pour l’instant : ARMSX2, HakuX, Xendroid+, Flycast et M64Plus FZ.\n\nAndroid 11 à 16 prennent entièrement en charge tous les émulateurs grâce à une application auxiliaire dédiée.</string>
+    <string name="pads_android_17">Android 17 et versions ultérieures : à cause des restrictions par défaut d’Android, les manettes ne pourront être gérées dans tous les émulateurs que lorsque les émulateurs restreints le prendront en charge. Restreints pour l’instant : ARMSX2, HakuX, Xendroid+, Flycast, M64Plus FZ et RetroArch.\n\nAndroid 11 à 16 prennent entièrement en charge tous les émulateurs grâce à une application auxiliaire dédiée.</string>
     <string name="pads_folder">%1$s garde ses manettes dans son propre dossier. Appuyez sur Autoriser, puis sur Utiliser ce dossier à la page suivante. Brekitt y règle ensuite les joueurs.</string>
     <string name="pads_folder_skip">Jouer sans</string>
     <string name="pads_wifi">Connectez-vous une fois au Wi-Fi pour que Brekitt gère vos manettes</string>

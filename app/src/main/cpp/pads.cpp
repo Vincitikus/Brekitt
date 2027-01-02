@@ -103,6 +103,13 @@ static void speak(int upTo) {
   spokeAt = now();
 }
 
+/** Whether [e] is more than a stick's trembling: its directional pad, or a stick or trigger near its end. */
+static bool moved(const Axis& a, const input_event& e) {
+  if (e.code >= ABS_HAT0X && e.code <= ABS_HAT3Y) return e.value != 0;
+  // A trigger may rest at the low end, so only the high end counts for sure.
+  return a.high > a.low && (double)(e.value - a.low) / (a.high - a.low) > 0.8;
+}
+
 /** Passes one event of [r] on. */
 static void passTo(Real& r, int player, const input_event& e) {
   if (player < 1 || player > ownCount) return;
@@ -110,7 +117,7 @@ static void passTo(Real& r, int player, const input_event& e) {
   if (e.type == EV_SYN) { if (e.code == SYN_REPORT) flush(out); return; }
   if (e.type != EV_KEY && e.type != EV_ABS) return;
   // Emulators count by who presses first, so the players before this one have to be first.
-  if (e.type == EV_KEY && e.value == 1 && player > 1 && now() < speakUntil && now() - spokeAt > 5000) speak(player - 1);
+  if (player > 1 && now() < speakUntil && now() - spokeAt > 5000 && (e.type == EV_KEY ? e.value == 1 : moved(r.axes[e.code], e))) speak(player - 1);
   for (int i = 0; i < r.count; i++) {
     const Map& m = r.maps[i];
     if (m.fromType != e.type || m.from != e.code) continue;

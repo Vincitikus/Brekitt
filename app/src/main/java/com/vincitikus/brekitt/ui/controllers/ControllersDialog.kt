@@ -287,14 +287,15 @@ private val ThroughBridge = listOf(
 @Composable
 internal fun ConsolesThatFollow(everywhere: Boolean = LocalContainer.current.bridge.supported, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
-    val left = Direct + Follower(str(R.string.pads_retroarch), "RetroArch")
+    // RetroArch goes by who presses first, up to and including version 1.22.2.
+    val right = ThroughBridge + Follower(str(R.string.pads_retroarch), "RetroArch")
     val wideScreen = LocalConfiguration.current.screenWidthDp > 600
 
     @Composable fun Group(rows: List<Follower>, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         rows.forEachIndexed { index, row ->
             val shape = RoundedCornerShape(9.dp)
             Row(
-                Modifier.fillMaxWidth().then(if (index == 0 && rows === left) Modifier.focusRequester(first) else Modifier).neonClickable(shape, zoom = 1.01f, glow = false) {}
+                Modifier.fillMaxWidth().then(if (index == 0 && rows === Direct) Modifier.focusRequester(first) else Modifier).neonClickable(shape, zoom = 1.01f, glow = false) {}
                     .background(Neon.PanelHigh, shape).padding(horizontal = 12.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -307,12 +308,12 @@ internal fun ConsolesThatFollow(everywhere: Boolean = LocalContainer.current.bri
         PopupFocus(first)
         Column(Modifier.padScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (!everywhere) {
-                Group(left, Modifier.fillMaxWidth())
+                Group(Direct, Modifier.fillMaxWidth())
                 Text(str(R.string.pads_android_17), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
             } else if (wideScreen) Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Group(left, Modifier.weight(1f))
-                Group(ThroughBridge, Modifier.weight(1f))
-            } else Group(left + ThroughBridge, Modifier.fillMaxWidth())
+                Group(Direct, Modifier.weight(1f))
+                Group(right, Modifier.weight(1f))
+            } else Group(left + right, Modifier.fillMaxWidth())
         }
     }
 }

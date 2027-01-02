@@ -12,7 +12,7 @@ A work-in-progress controller-first Android frontend for your game collection. C
 
 - **Quick Setup:** everything Android has to allow, in two short levels. Android's settings open in one half of the screen and Brekitt shows what to do in the other, then takes care of the rest by itself.
 - **Controllers:** connect up to eight controllers and the first one is Player 1, like on a console. The new Controllers page in the quick menu shows who is who, lets you change players and name your controllers, and Brekitt passes it on to the emulator every time a game starts, so there is nothing to set up in each emulator. Controllers with player lights or a light bar show their player during the game.
-  - **Android 17 and newer:** because of Android's default restrictions, managing controllers will only work in every emulator once restricted emulators add support for it. Restricted for now: ARMSX2, HakuX, Xendroid+, Flycast and M64Plus FZ.
+  - **Android 17 and newer:** because of Android's default restrictions, managing controllers will only work in every emulator once restricted emulators add support for it. Restricted for now: ARMSX2, HakuX, Xendroid+, Flycast, M64Plus FZ and RetroArch.
   - **Android 11 to 16** have full support for all emulators via a custom helper app.
 - **Right stick scrolling:** push the right stick up or down to scroll any page, list or popup. The selector comes along to what you scrolled to.
 - **Scroll bar:** every page, list and popup with more than fits on the screen shows how much there is and where you are.

@@ -75,12 +75,20 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         in ByFirstPress -> true
         in TakesPlayers -> !takesPlayers(with)
         // RetroArch can't tell two controllers of the same kind apart.
-        "retroarch" -> now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size
+        "retroarch" -> byFirstPress(with) || now.forGame.distinctBy { it.vendor to it.product }.size < now.forGame.size
+        else -> false
+    }
+
+    /** Whether [with] numbers its players by who presses a button first, whatever it is told. */
+    private fun byFirstPress(with: InstalledEmulator): Boolean = when (with.emulator.id) {
+        in ByFirstPress -> true
+        in TakesPlayers -> !takesPlayers(with)
+        "retroarch" -> !atLeast(installed(with)?.versionName.orEmpty(), RetroArchReserves)
         else -> false
     }
 
     /** Whether an emulator is on this device that only gets its players through the app's own controllers. */
-    fun hereForOwnPads(): Boolean = EmulatorCatalog.all.filter { it.id in ByFirstPress || it.id in EmulatorTour.Needed }.any { emulator ->
+    fun hereForOwnPads(): Boolean = EmulatorCatalog.all.filter { it.id in ByFirstPress || it.id in EmulatorTour.Needed || it.id == "retroarch" }.any { emulator ->
         emulator.packages.any { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }
     }
 
@@ -198,7 +206,7 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         val now = pads.state.value
         if (bridge.supported && bridge.reachable) tourFor(with, now)?.let { settle(with, it) }
         val wanted = bridge.supported && needsOwn(with, now) && own.available && !(failed && PlayersQuestion.Failed in playAnyway)
-        val ownPads = wanted && own.begin(speak = with.emulator.id in ByFirstPress || with.emulator.id in TakesPlayers, plugs = if (with.emulator.id == "armsx2" && settled(with, true)) Plugs.Multitap else Plugs.InOrder)
+        val ownPads = wanted && own.begin(speak = byFirstPress(with), plugs = if (with.emulator.id == "armsx2" && settled(with, true)) Plugs.Multitap else Plugs.InOrder)
         failed = wanted && !ownPads
         if (failed && question(with) != null) return false
         // The game before may have been played with them just now.
@@ -217,8 +225,10 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
             return withContext(Dispatchers.IO) {
                 if (with.emulator.id == "retroarch") {
                     val core = EmulatorCatalog.retroArchCore(system, game) ?: return@withContext false
-                    if (!retroArch(if (ownPads) now.forGame.mapIndexed { at, pad -> pad.copy(vendor = OwnPads.Vendor, product = OwnPads.Products[at]) } else now.forGame, core)) return@withContext false
+                    val asPressed = byFirstPress(with)
+                    if (!retroArch(if (asPressed) emptyList() else if (ownPads) now.forGame.mapIndexed { at, pad -> pad.copy(vendor = OwnPads.Vendor, product = OwnPads.Products[at]) } else now.forGame, core)) return@withContext false
                     kept.edit().putString(key(with), "yes").apply()
+                    if (asPressed) return@withContext false
                 } else {
                     val authority = authority(with)
                     if (authority == null && with.emulator.id != "flycast") return@withContext false
@@ -333,6 +343,12 @@ class EmulatorPlayers(private val context: Context, private val pads: Pads, priv
         private const val BackWithinMs = 1_000L
         /** Emulators that take the players with the start of a game, and since which version. */
         private val TakesPlayers = mapOf("armsx3" to "1.10.5", "dufolium" to "")
+
+        /**
+         * The first RetroArch that can give a player another controller than the one that pressed first. In the ones before, the
+         * buttons stay with the first player then while the directional pad moves on, so that neither controller works as a whole.
+         */
+        private const val RetroArchReserves = "1.22.3"
 
         /** Whether version [name], such as "v1.10.5-beta", is [since] or newer. */
         internal fun atLeast(name: String, since: String): Boolean {
