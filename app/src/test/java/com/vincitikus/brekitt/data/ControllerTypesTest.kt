@@ -67,6 +67,20 @@ class ControllerTypesTest {
         assertEquals(emptySet<String>(), habits.moving)
     }
 
+    /** What was set up on one kind of controller has to work on the one that plays now. */
+    @Test fun dolphinsButtonsFitTheController() {
+        val text = "[GCPad1]\nDevice = Android/1/Built-in\nButtons/A = `Button A`\nTriggers/L = `Axis 23+` | `Button L2` | `Android/9/Other:Trigger L`\nTriggers/R-Analog = `Axis 22+`\nC-Stick/Up = `Axis 14-`\n"
+        fun of(type: Type, key: String) = PlayerFiles.dolphin(text, listOf(pad(type))).lines().first { it.startsWith("$key ") || it.startsWith("$key=") }.substringAfter('=').trim()
+        fun type(name: String) = types.first { it.name == name }
+        assertEquals("`Axis 23+` | `Button L2` | `Android/9/Other:Trigger L`", of(type("Built-in"), "Triggers/L"))
+        assertEquals("`Axis 17+` | `Android/9/Other:Trigger L`", of(type("Xbox Series"), "Triggers/L"))
+        assertEquals("`Axis 18+`", of(type("Xbox Series"), "Triggers/R-Analog"))
+        assertEquals("`Button L2` | `Android/9/Other:Trigger L`", of(type("Switch Pro"), "Triggers/L"))
+        assertEquals("`Button R2`", of(type("Switch Pro"), "Triggers/R-Analog"))
+        assertEquals("`Axis 17+` | `Button L2` | `Android/9/Other:Trigger L`", of(type("DualSense"), "Triggers/L"))
+        types.forEach { assertEquals(it.name, "`Axis 14-`", of(it, "C-Stick/Up")) }
+    }
+
     /** One player's buttons can name another controller, which would then move both. */
     @Test fun noControllerMovesTwoPlayersInDolphin() {
         val one = pad(types[6]).copy(id = "1", number = 1); val two = pad(types[1]).copy(id = "2", number = 2)

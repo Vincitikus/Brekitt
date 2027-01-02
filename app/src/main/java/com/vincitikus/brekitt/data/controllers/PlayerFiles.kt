@@ -94,10 +94,35 @@ object PlayerFiles {
         pads.take(4).forEachIndexed { at, pad ->
             // What was chosen for this kind of controller goes with it to its new place.
             val sameKind = before.indices.firstOrNull { mapped(it) != null && before[it]["Device"]?.substringAfterLast('/') == pad.name }
-            val buttons = (sameKind ?: at).let(::mapped)?.let { alone(it, pads - pad) } ?: if (section == "GCPad") dolphinButtons(pad) else mapped(0) ?: return@forEachIndexed
+            val buttons = (sameKind ?: at).let(::mapped)?.let { fitting(alone(it, pads - pad), pad) } ?: if (section == "GCPad") dolphinButtons(pad) else mapped(0) ?: return@forEachIndexed
             changes["$section${at + 1}"] = mapOf("Device" to dolphinDevice(pad)) + (buttons - "Device")
         }
         return if (changes.isEmpty()) text else GameSettingsFiles.merge(text, changes)
+    }
+
+    /** One input of the player's own controller, as in "`Axis 23+`". */
+    private val DolphinInput = Regex("`(Axis (\\d+)([+-])|Button [LR]2)`")
+
+    /** [buttons], which may have been chosen on another kind of controller, with the axes and trigger buttons that [pad] has. */
+    private fun fitting(buttons: Map<String, String>, pad: Pad): Map<String, String> {
+        val pulls = triggers(pad)
+        val (x, y) = rightStick(pad)
+        /** The same input on [pad]. */
+        fun same(found: MatchResult): String {
+            val axis = found.groupValues[2].toIntOrNull()
+            val sign = found.groupValues[3]
+            fun trigger(at: Int?, button: String) = if (at == null) "`Button $button`" else "`Axis $at+`"
+            return when {
+                axis == null -> if (pad.triggerKeys) found.value else if ("L2" in found.value) trigger(pulls?.first, "L2") else trigger(pulls?.second, "R2")
+                axis in pad.axes -> found.value
+                axis == TriggerL || axis == Brake -> trigger(pulls?.first, "L2")
+                axis == TriggerR || axis == Gas -> trigger(pulls?.second, "R2")
+                axis == AxisZ || axis == AxisRx -> "`Axis $x$sign`"
+                axis == AxisRz || axis == AxisRy -> "`Axis $y$sign`"
+                else -> found.value
+            }
+        }
+        return buttons.mapValues { (_, value) -> if (DolphinInput.containsMatchIn(value)) value.replace(DolphinInput, ::same).split(" | ").distinct().joinToString(" | ") else value }
     }
 
     /** [buttons] without what names one of [others] in full, who would move this player too. */
