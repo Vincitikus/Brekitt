@@ -57,6 +57,8 @@ class PadKeys(
     private val log: (String) -> Unit = {},
     /** Gets the device id of every controller a button goes down on. */
     private val from: (KeyEvent) -> Unit = {},
+    /** Gets the device id of every controller whose trigger axis is pulled. */
+    private val pulls: (Int) -> Unit = {},
 ) {
     /** A trigger can be held as a key, as an axis, or as both at once, depending on the pad. */
     private class TriggerState(val button: PadButton) {
@@ -139,6 +141,7 @@ class PadKeys(
         RightStick.onMotion(event)
         val left = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
         val right = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS))
+        if (maxOf(left, right) > TriggerRelease) pulls(event.deviceId)
         trigger(leftTrigger, event.eventTime, axis = pulled(left, leftTrigger.axis))
         trigger(rightTrigger, event.eventTime, axis = pulled(right, rightTrigger.axis))
     }

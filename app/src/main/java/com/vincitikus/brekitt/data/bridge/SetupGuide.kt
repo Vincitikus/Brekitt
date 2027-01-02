@@ -82,7 +82,11 @@ class SetupGuide(
 
     @Synchronized
     fun start() {
-        if (job?.isActive == true) return
+        if (job?.isActive == true) {
+            // Left half way before. The guide goes on where it was, and needs its page beside it again.
+            scope.launch { if (_state.value?.step?.let { it != GuideStep.Code && it != GuideStep.Working } == true) openPage() }
+            return
+        }
         port.value = -1
         _active.value = true
         job = scope.launch {

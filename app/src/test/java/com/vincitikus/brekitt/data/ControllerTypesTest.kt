@@ -44,6 +44,30 @@ class ControllerTypesTest {
         assertEquals(type.name, listOf("16-", "16+", "15-", "15+"), listOf("dup", "ddown", "dleft", "dright").map { of("button_$it").let { at -> at["axis"] + at["invert"] } })
     }
 
+    /** Eden's own choice is the trigger's button wherever there is one. */
+    @Test fun edensTriggersFollowWhatTheControllerSends() = types.filter { it.keys }.forEach { type ->
+        val buttons = pad(type).copy(stillTriggers = true)
+        fun zl(text: String) = text.lines().first { it.startsWith("player_0_button_zl") && "default" !in it }.substringAfter('"').removeSuffix("\"")
+        val byButton = PlayerFiles.eden("", listOf(buttons))
+        assertEquals(type.name, "104", zl(byButton).substringAfter("button:"))
+        val byAxis = PlayerFiles.eden(byButton, listOf(pad(type)))
+        assertEquals(type.name, type.triggers()?.let { "axis:${it.first},threshold:0.25,invert:+" } ?: "button:104", zl(byAxis).substringAfter("port:0,"))
+        assertEquals(type.name, zl(byButton), zl(PlayerFiles.eden(byAxis, listOf(buttons))))
+        // The person's own choice stays.
+        val own = byButton.replace("button:104", "button:106")
+        assertEquals(type.name, zl(own), zl(PlayerFiles.eden(own, listOf(pad(type)))))
+    }
+
+    @Test fun triggersThatNeverMoveAreLearned() {
+        val habits = com.vincitikus.brekitt.data.controllers.TriggerHabits()
+        assertEquals(listOf(false, false), listOf(habits.pressed("a"), habits.pulled("a")))
+        assertEquals("the axis moved after the first press", false, habits.pressed("a"))
+        assertEquals(true, habits.pressed("a"))
+        assertEquals(setOf("a"), habits.still)
+        assertEquals(true, habits.pulled("a"))
+        assertEquals(emptySet<String>(), habits.still)
+    }
+
     @Test fun cemu() = types.forEach { type ->
         val file = PlayerFiles.cemu(null, 0, pad(type))
         val buttons = Regex("<mapping>(\\d+)</mapping>\\s*<button>(\\d+)</button>").findAll(file).associate { it.groupValues[1].toInt() to it.groupValues[2].toInt() }

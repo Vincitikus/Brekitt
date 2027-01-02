@@ -40,6 +40,8 @@ data class Pad(
     val byName: Boolean = false,
     /** Whether its triggers are buttons too, or only axes. */
     val triggerKeys: Boolean = true,
+    /** Whether the axes of its triggers stay still, as on handhelds that are set to pass them on as buttons. */
+    val stillTriggers: Boolean = false,
 ) {
     /** What fits on a card: "Xbox Wireless Controller" is "Xbox" there. */
     val shortName: String
@@ -52,6 +54,28 @@ data class PadsState(val pads: List<Pad> = emptyList(), val lineup: Lineup = Lin
     val builtIn: Set<String> get() = pads.filter { it.link == PadLink.BuiltIn }.mapTo(HashSet()) { it.id }
     /** The controllers a game gets, the first one Player 1. */
     val forGame: List<Pad> get() = lineup.forGame.mapNotNull(::pad)
+}
+
+/** Learns which controllers only send buttons for their triggers, although they have axes too. [still] has their descriptors. */
+class TriggerHabits(still: Set<String> = emptySet()) {
+    var still: Set<String> = still
+        private set
+    /** Those whose trigger went down and whose axis was not seen moving since. */
+    private val waiting = HashSet<String>()
+
+    /** A trigger went down as a button. The axis may come after it, so only the next press tells. Returns whether [still] changed. */
+    fun pressed(pad: String): Boolean {
+        if (waiting.add(pad) || pad in still) return false
+        still = still + pad
+        return true
+    }
+
+    fun pulled(pad: String): Boolean {
+        waiting -= pad
+        if (pad !in still) return false
+        still = still - pad
+        return true
+    }
 }
 
 /** Keeps track of the controllers that come and go, and of which player each one is. */
@@ -71,11 +95,21 @@ class Pads(
     val pressed: SharedFlow<Int> = _pressed.asSharedFlow()
     fun press(event: KeyEvent) {
         _pressed.tryEmit(event.deviceId)
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || event.keyCode == KeyEvent.KEYCODE_BUTTON_R2) event.device?.descriptor?.let { learn(triggers.pressed(it)) }
         val device = event.device?.takeIf { it.vendorId == Nintendo } ?: return
         val byName = rightIsA(event.scanCode, event.keyCode) ?: return
         val key = byNameKey(device.productId)
         if (kept.contains(key) && kept.getBoolean(key, false) == byName) return
         kept.edit().putBoolean(key, byName).apply()
+        refresh()
+    }
+
+    private val triggers = TriggerHabits(kept.getStringSet(StillKey, null).orEmpty())
+    /** A trigger of the controller with Android's number [deviceId] moved its axis. */
+    fun pull(deviceId: Int) { InputDevice.getDevice(deviceId)?.descriptor?.let { learn(triggers.pulled(it)) } }
+    private fun learn(changed: Boolean) {
+        if (!changed) return
+        kept.edit().putStringSet(StillKey, triggers.still.toSet()).apply()
         refresh()
     }
 
@@ -146,6 +180,7 @@ class Pads(
             val paired = pairedNames(context)
             val kept = context.getSharedPreferences("controllers", Context.MODE_PRIVATE)
             val left = kept.getStringSet(LeftKey, null).orEmpty()
+            val still = kept.getStringSet(StillKey, null).orEmpty()
             val listed = InputDevice.getDeviceIds().filter { id -> InputDevice.getDevice(id)?.let(::hasControls) == true }
             var ownControls = false
             // Some handhelds take their own controls away for a moment, as when their button layout is changed.
@@ -171,6 +206,7 @@ class Pads(
                     device.motionRanges.mapTo(HashSet()) { it.axis }, listed.indexOf(device.id).coerceAtLeast(0),
                     device.vendorId == Nintendo && namedByLabel(context, device.productId),
                     device.hasKeys(KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2).all { it },
+                    device.descriptor in still,
                 )
             }.also { if (known != before) kept.edit().putString(OwnKey, known).apply() }
         }
@@ -225,6 +261,7 @@ class Pads(
         // Its controllers get another name from Linux than the one they are paired by.
         private const val Nintendo = 0x057e
         private const val LeftKey = "left"
+        private const val StillKey = "still triggers"
         private const val OwnKey = "own controls"
 
         @SuppressLint("MissingPermission")

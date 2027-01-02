@@ -92,6 +92,16 @@ class SetupGuideTest {
         assertEquals(GuideStep.Switch, until { it != null }!!.step)
     }
 
+    @Test fun openedAgainItBringsThePageBack() {
+        device.developer = true
+        guide.start()
+        at(GuideStep.Switch)
+        runBlocking { withTimeout(5_000) { while (opened.size < 1) kotlinx.coroutines.delay(5) } }
+        guide.start()
+        runBlocking { withTimeout(5_000) { while (opened.size < 2) kotlinx.coroutines.delay(5) } }
+        assertEquals(listOf("Switch", "Switch"), opened)
+    }
+
     @Test fun aWrongCodeGoesBackAndSaysSo() {
         device.developer = true
         guide.start()
